@@ -1,0 +1,86 @@
+# FoodQualid
+
+## Requirements
+
+* Node.js 20+
+* pnpm
+* Docker
+
+## Workspace Structure
+
+This project uses a **pnpm workspace** with two packages:
+
+```text
+apps/
+├── server/   # Backend
+└── mobile/   # Mobile application
+```
+
+## Setup
+
+### 1. Install dependencies
+
+```bash
+pnpm install
+```
+
+### 2. Configure environment variables
+
+Copy the example environment file to create your local `.env`:
+
+```bash
+cp .env.example .env
+```
+
+### 3. Start the database
+
+Create the PostgreSQL 17 container:
+
+```bash
+docker run -d \
+  --name foodqualid-db \
+  -e POSTGRES_USER=root \
+  -e POSTGRES_PASSWORD=root \
+  -e POSTGRES_DB=foodqualid \
+  -p 5432:5432 \
+  -v foodqualid-db-data:/var/lib/postgresql/data \
+  postgres:17
+```
+
+For subsequent development sessions, start the existing container with:
+
+```bash
+docker start foodqualid-db
+```
+
+### 4. Run the development environment
+
+Refer to the useful commands below for each package.
+
+## Useful Commands
+
+### Database
+
+```bash
+pnpm db:generate  # generate typescript types after schema updates
+pnpm db:migrate   # create new migration after schema updates
+pnpm db:deploy    # apply pending migrations
+pnpm db:reset     # reset the database
+pnpm db:studio    # open Prisma Studio
+pnpm db:seed      # populate the database with seed data
+```
+
+### Backend
+
+```bash
+# Within "./apps/server"
+pnpm dev    # start development server
+pnpm build  # build the backend
+```
+
+### Mobile
+
+```bash
+# Within "./apps/mobile"
+pnpm dev  # start Expo development server
+```
