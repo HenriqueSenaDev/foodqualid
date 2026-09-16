@@ -47,4 +47,4 @@ prisma/*.db-journal
 
 # Temporary files
 .tmp/
-.temp/
+.temp/.env
