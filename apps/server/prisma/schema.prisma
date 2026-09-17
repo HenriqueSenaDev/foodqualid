@@ -34,6 +34,7 @@ model User {
   company   Company? @relation("CompanyUsers", fields: [companyId], references: [id])
 
   consultedCompanies Company[] @relation("ConsultantCompanies")
+  ownedCompanies     Company[] @relation("CompanyOwner")
 
   stockEntries     StockEntry[]
   stockOuts        StockOut[]
@@ -48,21 +49,28 @@ model User {
 }
 
 model Company {
-  id   String @id @default(uuid())
-  name String
-  cnpj String @unique
+  id      String  @id @default(uuid())
+  name    String
+  cnpj    String  @unique
+  address String?
 
-  consultantId String
+  consultantId String @map("consultant_id")
   consultant   User   @relation("ConsultantCompanies", fields: [consultantId], references: [id])
   users        User[] @relation("CompanyUsers")
+
+  ownerId String @map("owner_id")
+  owner   User   @relation("CompanyOwner", fields: [ownerId], references: [id])
 
   products   Product[]
   trainings  Training[]
   checklists Checklist[]
   reports    Report[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@map("companies")
 }
 
 model Product {
