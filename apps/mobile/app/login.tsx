@@ -20,7 +20,7 @@ export default function LoginScreen() {
       const data = await login(email, password);
       await SecureStore.setItemAsync('token', data.access_token);
       await SecureStore.setItemAsync('user', JSON.stringify(data.user));
-      router.replace('/');
+      router.replace(data.user.role === 'CONSULTOR' ? '/consultant-home' : '/');
     } catch (err) {
       Alert.alert('Erro', err instanceof Error ? err.message : 'Falha no login');
     } finally {
