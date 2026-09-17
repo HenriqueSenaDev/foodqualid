@@ -1,0 +1,73 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { colors } from '@/constants/colors';
+
+const AUTO_DISMISS_DELAY = 4000;
+
+type ToastProps = {
+  message: string;
+  visible: boolean;
+  onDismiss: () => void;
+};
+
+export function Toast({ message, visible, onDismiss }: ToastProps) {
+  useEffect(() => {
+    if (!visible) {
+      return;
+    }
+
+    const timeout = setTimeout(onDismiss, AUTO_DISMISS_DELAY);
+    return () => clearTimeout(timeout);
+  }, [visible, onDismiss]);
+
+  if (!visible) {
+    return null;
+  }
+
+  return (
+    <View accessibilityLiveRegion="polite" style={styles.container}>
+      <MaterialCommunityIcons name="checkbox-marked-outline" size={20} color={colors.toastText} />
+      <Text style={styles.message}>{message}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Fechar aviso"
+        hitSlop={12}
+        onPress={onDismiss}
+        style={styles.close}
+      >
+        <MaterialCommunityIcons name="close" size={20} color={colors.toastText} />
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: 'center',
+    backgroundColor: colors.toastBg,
+    borderRadius: 8,
+    bottom: 0,
+    flexDirection: 'row',
+    gap: 12,
+    left: 20,
+    minHeight: 45,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    position: 'absolute',
+    right: 20,
+  },
+  message: {
+    color: colors.toastText,
+    flex: 1,
+    fontSize: 13,
+  },
+  close: {
+    alignItems: 'center',
+    height: 44,
+    justifyContent: 'center',
+    marginVertical: -12,
+    width: 44,
+  },
+});
