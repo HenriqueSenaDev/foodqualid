@@ -1,18 +1,18 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { PrismaService } from '../prisma/prisma.service';
-import { LoginDto } from './dto/login.dto';
+import { UserRepository } from '../repositories/user.repository';
+import { LoginDto } from '../dtos/login.dto';
 
 @Injectable()
-export class AuthService {
+export class LoginUseCase {
   constructor(
-    private prisma: PrismaService,
-    private jwt: JwtService,
+    private readonly users: UserRepository,
+    private readonly jwt: JwtService,
   ) {}
 
-  async login({ email, password }: LoginDto) {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+  async execute({ email, password }: LoginDto) {
+    const user = await this.users.findByEmail(email);
     if (!user || !(await bcrypt.compare(password, user.password))) {
       throw new UnauthorizedException('E-mail ou senha inválidos');
     }
