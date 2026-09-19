@@ -6,17 +6,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { Role } from '@prisma/client';
-import type { Request } from 'express';
-import { JwtAuthGuard } from '../../../../auth/jwt-auth.guard';
+import { UserRole } from '@prisma/client';
+import {
+  AuthenticatedRequest,
+  JwtAuthGuard,
+} from '../../../../common/auth/jwt-auth.guard';
 import { CreateCompanyDto } from './dto';
 import { CreateCompanyResponse, CreateCompanyUseCase } from './use-case';
-
-interface AuthenticatedUser {
-  userId: string;
-  email: string;
-  role: string;
-}
 
 @Controller('companies')
 export class CreateCompanyController {
@@ -26,16 +22,14 @@ export class CreateCompanyController {
   @UseGuards(JwtAuthGuard)
   handle(
     @Body() dto: CreateCompanyDto,
-    @Req() request: Request,
+    @Req() request: AuthenticatedRequest,
   ): Promise<CreateCompanyResponse> {
-    const user = request.user as AuthenticatedUser;
-
-    if (user.role !== Role.CONSULTOR) {
+    if (request.user.role !== UserRole.CONSULTANT) {
       throw new ForbiddenException(
         'Apenas consultores podem cadastrar empresas',
       );
     }
 
-    return this.createCompany.execute(dto, user.userId);
+    return this.createCompany.execute(dto, request.user.sub);
   }
 }

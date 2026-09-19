@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer';
 import { IsEmail, IsOptional, IsString, Length, Matches } from 'class-validator';
 
 export class CreateCompanyDto {
@@ -18,6 +19,9 @@ export class CreateCompanyDto {
   @Length(2, 120)
   ownerName!: string;
 
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
   @IsEmail()
   ownerEmail!: string;
 }

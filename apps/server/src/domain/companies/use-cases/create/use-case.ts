@@ -1,8 +1,8 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { randomInt } from 'crypto';
-import { PrismaService } from '../../../../prisma/prisma.service';
+import { PrismaService } from '../../../../common/database/prisma.service';
 import { MailerService } from '../../../../shared/mailer/service';
 import { platformInviteTemplate } from '../../../../shared/mailer/templates/platform-invite';
 import { CreateCompanyDto } from './dto';
@@ -56,14 +56,14 @@ export class CreateCompanyUseCase {
     const company = await this.prisma.$transaction(async (tx) => {
       const owner = await tx.user.create({
         data: {
-          name: dto.ownerName,
+          fullName: dto.ownerName,
           email: dto.ownerEmail,
           password: passwordHash,
-          role: Role.PROPRIETARIO,
+          role: UserRole.OWNER,
         },
       });
 
-      const created = await tx.company.create({
+      return tx.company.create({
         data: {
           name: dto.name,
           cnpj: dto.cnpj,
@@ -72,13 +72,6 @@ export class CreateCompanyUseCase {
           ownerId: owner.id,
         },
       });
-
-      await tx.user.update({
-        where: { id: owner.id },
-        data: { companyId: created.id },
-      });
-
-      return created;
     });
 
     await this.sendInvite(dto, company.name, temporaryPassword);
