@@ -84,10 +84,10 @@ export default function CreateCompanyScreen() {
     setSubmitError(null);
 
     try {
-      await createCompany(values);
+      const company = await createCompany(values);
       router.replace({
         pathname: '/consultant-home',
-        params: { created: Date.now().toString() },
+        params: { created: company.id },
       });
     } catch (error) {
       const apiError =

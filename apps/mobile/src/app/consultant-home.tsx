@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,15 +14,10 @@ export default function ConsultantHomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { created } = useLocalSearchParams<{ created?: string }>();
-  const [isToastVisible, setIsToastVisible] = useState(false);
+  const [dismissedCreated, setDismissedCreated] = useState<string | null>(null);
+  const isToastVisible = Boolean(created) && created !== dismissedCreated;
 
-  useEffect(() => {
-    if (created) {
-      setIsToastVisible(true);
-    }
-  }, [created]);
-
-  const handleDismissToast = useCallback(() => setIsToastVisible(false), []);
+  const handleDismissToast = useCallback(() => setDismissedCreated(created ?? null), [created]);
 
   return (
     <View style={styles.screen}>
