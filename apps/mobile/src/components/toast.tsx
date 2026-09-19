@@ -1,10 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/colors';
 
 const AUTO_DISMISS_DELAY = 4000;
+const BOTTOM_GAP = 20;
 
 type ToastProps = {
   message: string;
@@ -13,6 +15,8 @@ type ToastProps = {
 };
 
 export function Toast({ message, visible, onDismiss }: ToastProps) {
+  const insets = useSafeAreaInsets();
+
   useEffect(() => {
     if (!visible) {
       return;
@@ -27,7 +31,10 @@ export function Toast({ message, visible, onDismiss }: ToastProps) {
   }
 
   return (
-    <View accessibilityLiveRegion="polite" style={styles.container}>
+    <View
+      accessibilityLiveRegion="polite"
+      style={[styles.container, { bottom: insets.bottom + BOTTOM_GAP }]}
+    >
       <MaterialCommunityIcons name="checkbox-marked-outline" size={20} color={colors.toastText} />
       <Text style={styles.message}>{message}</Text>
       <Pressable
@@ -48,7 +55,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.toastBg,
     borderRadius: 8,
-    bottom: 0,
     flexDirection: 'row',
     gap: 12,
     left: 20,

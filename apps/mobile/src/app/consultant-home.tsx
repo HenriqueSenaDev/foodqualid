@@ -37,13 +37,13 @@ export default function ConsultantHomeScreen() {
             icon={<MaterialCommunityIcons name="plus" size={18} color={colors.brandDeep} />}
           />
         </View>
-
-        <Toast
-          message="Empresa cadastrada com sucesso"
-          visible={isToastVisible}
-          onDismiss={handleDismissToast}
-        />
       </View>
+
+      <Toast
+        message="Empresa cadastrada com sucesso"
+        visible={isToastVisible}
+        onDismiss={handleDismissToast}
+      />
     </View>
   );
 }
