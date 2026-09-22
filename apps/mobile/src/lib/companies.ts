@@ -35,3 +35,18 @@ export async function createCompany(payload: CreateCompanyPayload): Promise<Comp
     throw toApiError(error, 'Não foi possível cadastrar a empresa. Tente novamente.');
   }
 }
+
+export type CompanyListItem = {
+  id: string;
+  name: string;
+  address: string | null;
+};
+
+export async function listCompanies(): Promise<CompanyListItem[]> {
+  try {
+    const response = await httpClient.get<CompanyListItem[]>('/companies');
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível carregar as empresas. Tente novamente.');
+  }
+}
