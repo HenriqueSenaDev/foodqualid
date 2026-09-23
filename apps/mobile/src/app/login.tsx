@@ -71,7 +71,7 @@ export default function LoginScreen() {
         render={({ field }) => (
           <TextField
             label="E-mail"
-            placeholder="nomeexemplo@empresa.com"
+            placeholder="nome@empresa.com"
             autoCapitalize="none"
             autoComplete="email"
             autoCorrect={false}
@@ -92,6 +92,7 @@ export default function LoginScreen() {
           <PasswordField
             label="Senha"
             autoComplete="password"
+            placeholder="********"
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}

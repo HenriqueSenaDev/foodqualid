@@ -15,8 +15,18 @@ export type SignInResponse = {
   user: AuthenticatedUser;
 };
 
+export type MessageResponse = {
+  message: string;
+};
+
 export async function signIn(email: string, password: string): Promise<SignInResponse> {
   const { data } = await httpClient.post<SignInResponse>('/auth/sign-in', { email, password });
+
+  return data;
+}
+
+export async function recoverPassword(email: string): Promise<MessageResponse> {
+  const { data } = await httpClient.post<MessageResponse>('/auth/recover-password', { email });
 
   return data;
 }
