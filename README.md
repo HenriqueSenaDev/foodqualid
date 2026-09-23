@@ -26,11 +26,14 @@ pnpm install
 
 ### 2. Configure environment variables
 
-Copy the example environment file to create your local `.env`:
+Copy the example environment files to create your local `.env` files:
 
 ```bash
 cp .env.example .env
+cp apps/mobile/.env.example apps/mobile/.env
 ```
+
+The root `.env` holds the database URL and the JWT secrets used by the backend. The mobile `.env` holds `EXPO_PUBLIC_BASE_URL`, the backend address reachable from the device or emulator.
 
 ### 3. Start the database
 
