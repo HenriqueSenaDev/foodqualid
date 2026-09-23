@@ -12,31 +12,53 @@ export function setAuthorizationHeader(accessToken: string): void {
   httpClient.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
 }
 
-export function readErrorMessage(error: unknown, fallback: string): string {
-  if (!isAxiosError(error)) {
-    return fallback;
+export class ApiError extends Error {
+  readonly status: number;
+  readonly messages: string[];
+
+  constructor(messages: string[], status: number) {
+    super(messages[0]);
+    Object.setPrototypeOf(this, ApiError.prototype);
+    this.name = 'ApiError';
+    this.status = status;
+    this.messages = messages;
   }
+}
 
-  if (!error.response) {
-    return NETWORK_ERROR_MESSAGE;
-  }
+function readErrorMessages(data: unknown, fallback: string): string[] {
+  if (typeof data === 'object' && data !== null && 'message' in data) {
+    const { message } = data as { message: unknown };
 
-  const data = error.response.data as { message?: unknown } | undefined;
-  const message = data?.message;
+    if (typeof message === 'string' && message.trim().length > 0) {
+      return [message];
+    }
 
-  if (typeof message === 'string' && message.trim().length > 0) {
-    return message;
-  }
+    if (Array.isArray(message)) {
+      const messages = message.filter(
+        (item): item is string => typeof item === 'string' && item.trim().length > 0,
+      );
 
-  if (Array.isArray(message)) {
-    const texts = message.filter(
-      (item): item is string => typeof item === 'string' && item.trim().length > 0,
-    );
-
-    if (texts.length > 0) {
-      return texts.join('\n');
+      if (messages.length > 0) {
+        return messages;
+      }
     }
   }
 
-  return fallback;
+  return [fallback];
+}
+
+export function toApiError(error: unknown, fallback: string): ApiError {
+  if (error instanceof ApiError) {
+    return error;
+  }
+
+  if (isAxiosError(error)) {
+    if (!error.response) {
+      return new ApiError([NETWORK_ERROR_MESSAGE], 0);
+    }
+
+    return new ApiError(readErrorMessages(error.response.data, fallback), error.response.status);
+  }
+
+  return new ApiError([fallback], 0);
 }

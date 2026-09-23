@@ -5,18 +5,29 @@ import { colors } from '@/constants/colors';
 
 export type TextFieldProps = TextInputProps & {
   label: string;
+  required?: boolean;
   error?: string;
   rightAccessory?: ReactNode;
 };
 
-export function TextField({ label, error, rightAccessory, style, ...inputProps }: TextFieldProps) {
+export function TextField({
+  label,
+  required = false,
+  error,
+  rightAccessory,
+  style,
+  ...inputProps
+}: TextFieldProps) {
   const hasError = Boolean(error);
 
   return (
     <View style={styles.wrapper}>
       <View style={[styles.field, hasError && styles.fieldWithError]}>
         <View style={styles.control}>
-          <Text style={styles.label}>{label}</Text>
+          <Text style={styles.label}>
+            {label}
+            {required ? <Text style={styles.asterisk}> *</Text> : null}
+          </Text>
           <TextInput
             accessibilityLabel={label}
             placeholderTextColor={colors.textMuted}
@@ -56,6 +67,10 @@ const styles = StyleSheet.create({
     color: colors.fieldLabel,
     fontSize: 10,
     lineHeight: 12,
+  },
+  asterisk: {
+    color: colors.danger,
+    fontSize: 10,
   },
   input: {
     color: colors.fieldValue,

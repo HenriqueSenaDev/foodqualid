@@ -25,5 +25,27 @@ model User {
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
+  consultedCompanies Company[] @relation("CompanyConsultant")
+  ownedCompanies     Company[] @relation("CompanyOwner")
+
   @@map("users")
+}
+
+model Company {
+  id      String  @id @default(uuid()) @db.Uuid
+  name    String
+  cnpj    String  @unique
+  address String?
+
+  consultantId String @map("consultant_id") @db.Uuid
+  consultant   User   @relation("CompanyConsultant", fields: [consultantId], references: [id])
+
+  ownerId String @map("owner_id") @db.Uuid
+  owner   User   @relation("CompanyOwner", fields: [ownerId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@map("companies")
 }

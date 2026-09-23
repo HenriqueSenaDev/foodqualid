@@ -12,7 +12,7 @@ import { PasswordField } from '@/components/password-field';
 import { TextField } from '@/components/text-field';
 import { colors } from '@/constants/colors';
 import { signIn } from '@/lib/auth';
-import { readErrorMessage, setAuthorizationHeader } from '@/lib/http-client';
+import { setAuthorizationHeader, toApiError } from '@/lib/http-client';
 import { saveTokens } from '@/lib/session';
 
 const loginSchema = z.object({
@@ -51,13 +51,13 @@ export default function LoginScreen() {
     setSubmitError(null);
 
     try {
-      const { accessToken, refreshToken } = await signIn(email, password);
+      const { accessToken, refreshToken, user } = await signIn(email, password);
 
       await saveTokens(accessToken, refreshToken);
       setAuthorizationHeader(accessToken);
-      router.replace('/home');
+      router.replace(user.role === 'CONSULTANT' ? '/consultant-home' : '/home');
     } catch (error) {
-      setSubmitError(readErrorMessage(error, 'Não foi possível entrar. Tente novamente.'));
+      setSubmitError(toApiError(error, 'Não foi possível entrar. Tente novamente.').message);
     }
   });
 
