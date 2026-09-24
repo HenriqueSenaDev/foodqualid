@@ -55,7 +55,9 @@ export default function LoginScreen() {
 
       await saveTokens(accessToken, refreshToken);
       setAuthorizationHeader(accessToken);
-      router.replace(user.role === 'CONSULTANT' ? '/consultant-home' : '/home');
+      router.replace(user.role === 'CONSULTANT'
+        ? '/consultant-home'
+        : { pathname: '/home', params: { role: user.role } });
     } catch (error) {
       setSubmitError(toApiError(error, 'Não foi possível entrar. Tente novamente.').message);
     }
