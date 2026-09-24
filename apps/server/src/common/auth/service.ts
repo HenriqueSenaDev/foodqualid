@@ -99,7 +99,7 @@ export class AuthService {
 
     return {
       accessToken: this.jwtService.signAccessToken(tokenPayload),
-      refreshToken: this.jwtService.signRefreshToken(tokenPayload),
+      refreshToken,
       user: {
         id: user.id,
         fullName: user.fullName,
