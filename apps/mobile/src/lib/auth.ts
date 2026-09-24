@@ -1,4 +1,4 @@
-import { httpClient } from './http-client';
+import { handleLogout, httpClient } from './http-client';
 
 export type UserRole = 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
 
@@ -29,4 +29,8 @@ export async function recoverPassword(email: string): Promise<MessageResponse> {
   const { data } = await httpClient.post<MessageResponse>('/auth/recover-password', { email });
 
   return data;
+}
+
+export async function logout(): Promise<void> {
+  await handleLogout();
 }

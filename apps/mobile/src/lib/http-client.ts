@@ -1,5 +1,7 @@
 import { create, isAxiosError } from 'axios';
 
+import { clearTokens } from './session';
+
 const NETWORK_ERROR_MESSAGE =
   'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.';
 
@@ -10,6 +12,23 @@ export const httpClient = create({
 
 export function setAuthorizationHeader(accessToken: string): void {
   httpClient.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
+}
+
+export function clearAuthorizationHeader(): void {
+  delete httpClient.defaults.headers.common.Authorization;
+}
+
+type LogoutHandler = () => void;
+let onLogoutHandler: LogoutHandler | null = null;
+
+export function setLogoutHandler(handler: LogoutHandler): void {
+  onLogoutHandler = handler;
+}
+
+export async function handleLogout(): Promise<void> {
+  await clearTokens();
+  clearAuthorizationHeader();
+  onLogoutHandler?.();
 }
 
 export class ApiError extends Error {
