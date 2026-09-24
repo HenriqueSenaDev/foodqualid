@@ -9,6 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { RecoverPasswordDto } from './recover-password.dto';
+import { RefreshTokenDto } from './refresh-token.dto';
 import { ResetPasswordDto } from './reset-password.dto';
 import { AuthService, SignInResult } from './service';
 import { SignInDto } from './sign-in.dto';
@@ -22,6 +23,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   signIn(@Body() dto: SignInDto): Promise<SignInResult> {
     return this.authService.signIn(dto);
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  refresh(@Body() dto: RefreshTokenDto): Promise<SignInResult> {
+    return this.authService.refreshToken(dto);
   }
 
   @Post('recover-password')

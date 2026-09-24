@@ -5,9 +5,9 @@ import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { CompanyCard } from '@/components/company-card';
-import { Logo } from '@/components/logo';
 import { Spinner } from '@/components/spinner';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
@@ -72,11 +72,7 @@ export default function ConsultantHomeScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: insets.top }]}>
-        <View style={styles.headerContent}>
-          <Logo size={24} />
-        </View>
-      </View>
+      <AppHeader />
 
       {state.status === 'loading' ? (
         <View style={styles.centeredContainer}>
@@ -128,14 +124,6 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.surface,
     flex: 1,
-  },
-  header: {
-    backgroundColor: colors.brandDeep,
-  },
-  headerContent: {
-    height: 70,
-    justifyContent: 'center',
-    paddingHorizontal: 20,
   },
   centeredContainer: {
     flex: 1,

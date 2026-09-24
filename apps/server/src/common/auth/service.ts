@@ -11,8 +11,9 @@ import { randomBytes } from 'crypto';
 import { MailerService } from '../../shared/mailer/service';
 import { passwordRecoveryTemplate } from '../../shared/mailer/templates/password-recovery';
 import { PrismaService } from '../database/prisma.service';
-import { JWTService, TokenPayload } from './jwt.service';
+import { AUTH_ERROR_CODES, JWTService, TokenPayload } from './jwt.service';
 import { RecoverPasswordDto } from './recover-password.dto';
+import { RefreshTokenDto } from './refresh-token.dto';
 import { ResetPasswordDto } from './reset-password.dto';
 import { SignInDto } from './sign-in.dto';
 
@@ -66,6 +67,39 @@ export class AuthService {
     return {
       accessToken: this.jwtService.signAccessToken(payload),
       refreshToken: this.jwtService.signRefreshToken(payload),
+      user: {
+        id: user.id,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+      },
+    };
+  }
+
+  async refreshToken({ refreshToken }: RefreshTokenDto): Promise<SignInResult> {
+    const payload = this.jwtService.verifyRefreshToken(refreshToken);
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+    });
+
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        message: 'Usuário não encontrado ou inativo',
+        code: AUTH_ERROR_CODES.INVALID_REFRESH_TOKEN,
+      });
+    }
+
+    const tokenPayload: TokenPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    };
+
+    return {
+      accessToken: this.jwtService.signAccessToken(tokenPayload),
+      refreshToken,
       user: {
         id: user.id,
         fullName: user.fullName,
