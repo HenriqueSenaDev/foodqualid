@@ -25,10 +25,15 @@ model User {
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
+  consultedCompanies Company[] @relation("CompanyConsultant")
+  ownedCompanies     Company[] @relation("CompanyOwner")
+  employer           Company?  @relation("CompanyEmployee", fields: [companyId], references: [id])
+  companyId          String?   @map("company_id") @db.Uuid
   consultedCompanies Company[]           @relation("CompanyConsultant")
   ownedCompanies     Company[]           @relation("CompanyOwner")
   verificationTokens VerificationToken[]
 
+  @@index([companyId])
   @@map("users")
 }
 
@@ -52,8 +57,9 @@ model Company {
   consultantId String @map("consultant_id") @db.Uuid
   consultant   User   @relation("CompanyConsultant", fields: [consultantId], references: [id])
 
-  ownerId String @map("owner_id") @db.Uuid
-  owner   User   @relation("CompanyOwner", fields: [ownerId], references: [id])
+  ownerId   String @map("owner_id") @db.Uuid
+  owner     User   @relation("CompanyOwner", fields: [ownerId], references: [id])
+  employees User[] @relation("CompanyEmployee")
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")

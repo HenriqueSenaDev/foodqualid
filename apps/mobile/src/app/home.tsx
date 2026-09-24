@@ -1,19 +1,35 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Logo } from '@/components/logo';
+import { Button } from '@/components/button';
 import { AppHeader } from '@/components/app-header';
 import { UnderConstruction } from '@/components/under-construction';
 import { colors } from '@/constants/colors';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { role } = useLocalSearchParams<{ role?: string }>();
 
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
       <View style={[styles.body, { paddingBottom: insets.bottom }]}>
+        {role === 'OWNER' ? (
+          <View style={styles.employeeAction}>
+            <Text style={styles.sectionTitle}>FUNCIONÁRIOS</Text>
+            <Button
+              label="Novo funcionário"
+              onPress={() => router.push('/create-employee')}
+              icon={<MaterialCommunityIcons name="plus" size={18} color={colors.brandDeep} />}
+            />
+          </View>
+        ) : null}
         <UnderConstruction />
       </View>
     </View>
@@ -30,4 +46,13 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
   },
+  employeeAction: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    width: '100%',
+  },
+  sectionTitle: { color: colors.brandDeep, fontSize: 14, fontWeight: '500' },
 });
