@@ -1,7 +1,7 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/constants/colors';
+import iconPng from '../../assets/images/brand/icon.png';
 
 type LogoProps = {
   size?: number;
@@ -13,20 +13,11 @@ export function Logo({ size = 24, color = colors.white }: LogoProps) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.glyph, { width: glyphSize, height: glyphSize }]}>
-        <MaterialCommunityIcons
-          name="silverware-fork"
-          size={glyphSize * 0.66}
-          color={color}
-          style={styles.fork}
-        />
-        <MaterialCommunityIcons
-          name="check"
-          size={glyphSize * 0.9}
-          color={color}
-          style={styles.check}
-        />
-      </View>
+      <Image
+        source={iconPng}
+        style={{ width: glyphSize, height: glyphSize }}
+        resizeMode="contain"
+      />
       <Text style={[styles.wordmark, { fontSize: size, color }]}>FoodQualid</Text>
     </View>
   );
@@ -37,19 +28,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 4,
-  },
-  glyph: {
-    justifyContent: 'center',
-  },
-  fork: {
-    left: 0,
-    position: 'absolute',
-    top: 0,
-  },
-  check: {
-    bottom: 0,
-    position: 'absolute',
-    right: 0,
   },
   wordmark: {
     fontWeight: '700',

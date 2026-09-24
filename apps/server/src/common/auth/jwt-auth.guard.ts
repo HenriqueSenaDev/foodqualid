@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { JWTService, TokenPayload } from './jwt.service';
+import { AUTH_ERROR_CODES, JWTService, TokenPayload } from './jwt.service';
 
 export type AuthenticatedRequest = Request & { user: TokenPayload };
 
@@ -20,7 +20,11 @@ export class JwtAuthGuard implements CanActivate {
     const token = this.extractBearerToken(request);
 
     if (!token) {
-      throw new UnauthorizedException('Token de acesso não informado');
+      throw new UnauthorizedException({
+        statusCode: 401,
+        message: 'Token de acesso não informado',
+        code: AUTH_ERROR_CODES.MISSING_ACCESS_TOKEN,
+      });
     }
 
     request.user = this.jwtService.verifyAccessToken(token);

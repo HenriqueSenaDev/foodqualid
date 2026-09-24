@@ -29,9 +29,23 @@ model User {
   ownedCompanies     Company[] @relation("CompanyOwner")
   employer           Company?  @relation("CompanyEmployee", fields: [companyId], references: [id])
   companyId          String?   @map("company_id") @db.Uuid
+  consultedCompanies Company[]           @relation("CompanyConsultant")
+  ownedCompanies     Company[]           @relation("CompanyOwner")
+  verificationTokens VerificationToken[]
 
   @@index([companyId])
   @@map("users")
+}
+
+model VerificationToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  token     String   @unique
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("verification_tokens")
 }
 
 model Company {
