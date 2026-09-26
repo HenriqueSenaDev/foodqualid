@@ -8,6 +8,7 @@ export type TextFieldProps = TextInputProps & {
   required?: boolean;
   error?: string;
   rightAccessory?: ReactNode;
+  showLimitReached?: boolean;
 };
 
 export function TextField({
@@ -15,10 +16,15 @@ export function TextField({
   required = false,
   error,
   rightAccessory,
+  showLimitReached = false,
   style,
   ...inputProps
 }: TextFieldProps) {
   const hasError = Boolean(error);
+  const { maxLength, value } = inputProps;
+  const limitReached =
+    showLimitReached && maxLength !== undefined && (value?.length ?? 0) >= maxLength;
+  const message = error ?? (limitReached ? 'Limite de caracteres atingido.' : undefined);
 
   return (
     <View style={styles.wrapper}>
@@ -37,7 +43,7 @@ export function TextField({
         </View>
         {rightAccessory}
       </View>
-      {hasError ? <Text style={styles.error}>{error}</Text> : null}
+      {message ? <Text style={styles.error}>{message}</Text> : null}
     </View>
   );
 }
