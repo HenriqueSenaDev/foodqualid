@@ -9,6 +9,7 @@ export const AUTH_ERROR_CODES = {
   INVALID_ACCESS_TOKEN: 'INVALID_ACCESS_TOKEN',
   MISSING_ACCESS_TOKEN: 'MISSING_ACCESS_TOKEN',
   INVALID_REFRESH_TOKEN: 'INVALID_REFRESH_TOKEN',
+  USER_INACTIVE: 'USER_INACTIVE',
 } as const;
 
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[keyof typeof AUTH_ERROR_CODES];
@@ -134,6 +135,12 @@ httpClient.interceptors.response.use(
       | undefined;
 
     const errorCode = readErrorCode(error.response?.data);
+
+    if (error.response?.status === 401 && errorCode === AUTH_ERROR_CODES.USER_INACTIVE) {
+      await handleLogout();
+      return Promise.reject(toApiError(error, 'Sessão encerrada. Faça login novamente.'));
+    }
+
     const isTokenInvalid =
       error.response?.status === 401 &&
       (errorCode === AUTH_ERROR_CODES.INVALID_ACCESS_TOKEN ||
