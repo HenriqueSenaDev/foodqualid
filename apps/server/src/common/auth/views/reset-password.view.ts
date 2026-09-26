@@ -1,3 +1,5 @@
+import { PASSWORD_MAX_BYTES } from '../credential-limits';
+
 export interface ResetPasswordViewParams {
   token?: string;
   errorMessage?: string;
@@ -259,6 +261,8 @@ export function renderResetPasswordPage({
                   autocomplete="new-password"
                   required
                   minlength="6"
+                  maxlength="${PASSWORD_MAX_BYTES}"
+                  oninput="handlePasswordInput(this)"
                   placeholder="********"
                 />
               </div>
@@ -280,6 +284,8 @@ export function renderResetPasswordPage({
                   autocomplete="new-password"
                   required
                   minlength="6"
+                  maxlength="${PASSWORD_MAX_BYTES}"
+                  oninput="handlePasswordInput(this)"
                   placeholder="********"
                 />
               </div>
@@ -329,6 +335,24 @@ export function renderResetPasswordPage({
       }
     }
 
+    var PASSWORD_MAX_BYTES = ${PASSWORD_MAX_BYTES};
+    var LIMIT_REACHED_MESSAGE = 'Limite de caracteres atingido.';
+
+    function byteLength(value) {
+      return new TextEncoder().encode(value).length;
+    }
+
+    function handlePasswordInput(input) {
+      var err = document.getElementById('err-' + input.id);
+      var limitReached = byteLength(input.value) >= PASSWORD_MAX_BYTES;
+      if (limitReached) {
+        err.innerText = LIMIT_REACHED_MESSAGE;
+        err.style.display = 'block';
+      } else if (err.innerText === LIMIT_REACHED_MESSAGE) {
+        err.style.display = 'none';
+      }
+    }
+
     async function handleFormSubmit(event) {
       event.preventDefault();
 
@@ -348,6 +372,13 @@ export function renderResetPasswordPage({
 
       if (!password || password.length < 6) {
         errPass.innerText = 'A senha deve ter pelo menos 6 caracteres.';
+        errPass.style.display = 'block';
+        document.getElementById('box-password').classList.add('error');
+        return;
+      }
+
+      if (byteLength(password) > PASSWORD_MAX_BYTES) {
+        errPass.innerText = 'A senha deve ter no máximo ' + PASSWORD_MAX_BYTES + ' caracteres.';
         errPass.style.display = 'block';
         document.getElementById('box-password').classList.add('error');
         return;
