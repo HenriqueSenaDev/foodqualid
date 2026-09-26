@@ -1,5 +1,5 @@
-import { ReactNode } from 'react';
-import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { ReactNode, useRef } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
 import { colors } from '@/constants/colors';
 
@@ -20,6 +20,7 @@ export function TextField({
   style,
   ...inputProps
 }: TextFieldProps) {
+  const inputRef = useRef<TextInput>(null);
   const hasError = Boolean(error);
   const { maxLength, value } = inputProps;
   const limitReached =
@@ -28,13 +29,18 @@ export function TextField({
 
   return (
     <View style={styles.wrapper}>
-      <View style={[styles.field, hasError && styles.fieldWithError]}>
+      <Pressable
+        accessible={false}
+        onPress={() => inputRef.current?.focus()}
+        style={[styles.field, hasError && styles.fieldWithError]}
+      >
         <View style={styles.control}>
           <Text style={styles.label}>
             {label}
             {required ? <Text style={styles.asterisk}> *</Text> : null}
           </Text>
           <TextInput
+            ref={inputRef}
             accessibilityLabel={label}
             placeholderTextColor={colors.textMuted}
             style={[styles.input, style]}
@@ -42,7 +48,7 @@ export function TextField({
           />
         </View>
         {rightAccessory}
-      </View>
+      </Pressable>
       {message ? <Text style={styles.error}>{message}</Text> : null}
     </View>
   );
