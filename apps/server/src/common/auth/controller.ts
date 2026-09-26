@@ -7,7 +7,9 @@ import {
   HttpStatus,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
+import { AuthThrottlerGuard } from './auth-throttler.guard';
 import { RecoverPasswordDto } from './recover-password.dto';
 import { RefreshTokenDto } from './refresh-token.dto';
 import { ResetPasswordDto } from './reset-password.dto';
@@ -20,6 +22,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('sign-in')
+  @UseGuards(AuthThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   signIn(@Body() dto: SignInDto): Promise<SignInResult> {
     return this.authService.signIn(dto);
@@ -32,6 +35,7 @@ export class AuthController {
   }
 
   @Post('recover-password')
+  @UseGuards(AuthThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   recoverPassword(@Body() dto: RecoverPasswordDto): Promise<{ message: string }> {
     return this.authService.recoverPassword(dto);
@@ -59,6 +63,7 @@ export class AuthController {
   }
 
   @Post('reset-password')
+  @UseGuards(AuthThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   resetPassword(@Body() dto: ResetPasswordDto): Promise<{ message: string }> {
     return this.authService.resetPassword(dto);
