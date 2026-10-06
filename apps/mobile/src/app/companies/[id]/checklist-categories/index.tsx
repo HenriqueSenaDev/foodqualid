@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { CompanyHeader } from '@/components/company-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
@@ -220,11 +221,19 @@ export default function ChecklistCategoriesScreen() {
           }
           contentContainerStyle={[
             styles.listContent,
-            { paddingBottom: Math.max(48, insets.bottom + 24) },
+            { paddingBottom: Math.max(16, insets.bottom + 8) },
           ]}
           showsVerticalScrollIndicator={false}
         />
       )}
+
+      {companyId ? (
+        <CompanyBottomNav
+          companyId={companyId}
+          companyName={currentCompanyName}
+          activeTab="checklists"
+        />
+      ) : null}
 
       <Toast
         message="Categoria cadastrada com sucesso"
