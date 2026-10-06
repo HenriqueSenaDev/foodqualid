@@ -10,9 +10,10 @@ import { ArchivedCompanyCard } from '@/components/archived-company-card';
 import { Button } from '@/components/button';
 import { CompanyCard } from '@/components/company-card';
 import { Spinner } from '@/components/spinner';
+import { UnarchiveCompanyModal } from '@/components/unarchive-company-modal';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
-import { CompanyListItem, listCompanies, unarchiveCompany } from '@/lib/companies';
+import { CompanyListItem, listCompanies } from '@/lib/companies';
 import { ApiError } from '@/lib/http-client';
 
 type Tab = 'active' | 'archived';
@@ -33,8 +34,7 @@ export default function ConsultantHomeScreen() {
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [tab, setTab] = useState<Tab>('active');
-  const [reactivatingId, setReactivatingId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [companyToUnarchive, setCompanyToUnarchive] = useState<string | null>(null);
 
   const fetchCompanies = useCallback(async () => {
     setState({ status: 'loading' });
@@ -57,26 +57,10 @@ export default function ConsultantHomeScreen() {
     }, [fetchCompanies]),
   );
 
-  const handleReactivate = useCallback(
-    async (companyId: string) => {
-      setReactivatingId(companyId);
-      setActionError(null);
-
-      try {
-        await unarchiveCompany(companyId);
-        await fetchCompanies();
-      } catch (error) {
-        const message =
-          error instanceof ApiError
-            ? error.message
-            : 'Não foi possível reativar a empresa. Tente novamente.';
-        setActionError(message);
-      } finally {
-        setReactivatingId(null);
-      }
-    },
-    [fetchCompanies],
-  );
+  const handleUnarchived = useCallback(() => {
+    setCompanyToUnarchive(null);
+    void fetchCompanies();
+  }, [fetchCompanies]);
 
   const renderTab = (value: Tab, label: string) => {
     const isSelected = tab === value;
@@ -111,7 +95,6 @@ export default function ConsultantHomeScreen() {
           />
         ) : null}
       </View>
-      {actionError ? <Text style={styles.actionError}>{actionError}</Text> : null}
     </View>
   );
 
@@ -170,8 +153,7 @@ export default function ConsultantHomeScreen() {
                 name={item.name}
                 address={item.address}
                 archivedAt={item.archivedAt}
-                reactivating={reactivatingId === item.id}
-                onReactivate={() => void handleReactivate(item.id)}
+                onReactivate={() => setCompanyToUnarchive(item.id)}
               />
             )
           }
@@ -184,6 +166,13 @@ export default function ConsultantHomeScreen() {
           showsVerticalScrollIndicator={false}
         />
       )}
+
+      <UnarchiveCompanyModal
+        visible={companyToUnarchive !== null}
+        companyId={companyToUnarchive ?? ''}
+        onCancel={() => setCompanyToUnarchive(null)}
+        onUnarchived={handleUnarchived}
+      />
 
       <Toast
         message="Empresa cadastrada com sucesso"
@@ -230,12 +219,6 @@ const styles = StyleSheet.create({
   },
   tabLabelIdle: {
     color: colors.textDark,
-  },
-  actionError: {
-    color: colors.danger,
-    fontSize: 13,
-    paddingBottom: 12,
-    paddingHorizontal: 20,
   },
   titleRow: {
     alignItems: 'center',

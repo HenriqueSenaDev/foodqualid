@@ -4,13 +4,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '@/constants/colors';
 import { formatShortDate } from '@/lib/format-date';
 
-import { Spinner } from './spinner';
-
 type ArchivedCompanyCardProps = {
   name: string;
   address: string | null;
   archivedAt: string;
-  reactivating: boolean;
   onReactivate: () => void;
 };
 
@@ -18,7 +15,6 @@ export function ArchivedCompanyCard({
   name,
   address,
   archivedAt,
-  reactivating,
   onReactivate,
 }: ArchivedCompanyCardProps) {
   const archivedLabel = `Arquivada em: ${formatShortDate(archivedAt)}`;
@@ -34,17 +30,11 @@ export function ArchivedCompanyCard({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Reativar ${name}`}
-        accessibilityState={{ busy: reactivating, disabled: reactivating }}
-        disabled={reactivating}
         hitSlop={8}
         onPress={onReactivate}
         style={styles.action}
       >
-        {reactivating ? (
-          <Spinner color={colors.brandDeep} />
-        ) : (
-          <MaterialCommunityIcons name="tray-arrow-up" size={24} color={colors.brandDeep} />
-        )}
+        <MaterialCommunityIcons name="tray-arrow-up" size={24} color={colors.brandDeep} />
       </Pressable>
     </View>
   );
