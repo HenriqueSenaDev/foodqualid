@@ -24,10 +24,18 @@ export type ChecklistTemplate = {
   categories: ChecklistTemplateCategory[];
 };
 
+export type ChecklistPhoto = {
+  uri: string;
+  name: string;
+  mimeType: string;
+  file?: Blob;
+};
+
 export type ChecklistAnswerPayload = {
   itemId: string;
   type: ChecklistAnswerType;
   notes?: string;
+  photo?: ChecklistPhoto;
 };
 
 export async function listChecklists(companyId: string): Promise<ChecklistHistoryItem[]> {
@@ -57,15 +65,37 @@ export async function createChecklist(
   answers: ChecklistAnswerPayload[],
 ): Promise<void> {
   try {
-    await httpClient.post(`/companies/${companyId}/checklists`, {
-      answers: answers.map((answer) => {
-        const notes = answer.notes?.trim();
-        return {
-          itemId: answer.itemId,
-          type: answer.type,
-          ...(notes ? { notes } : {}),
-        };
-      }),
+    const photos: ChecklistPhoto[] = [];
+    const formData = new FormData();
+
+    const serializedAnswers = answers.map((answer) => {
+      const notes = answer.notes?.trim();
+      const photoIndex = answer.photo ? photos.push(answer.photo) - 1 : undefined;
+
+      return {
+        itemId: answer.itemId,
+        type: answer.type,
+        ...(notes ? { notes } : {}),
+        ...(photoIndex === undefined ? {} : { photoIndex }),
+      };
+    });
+
+    formData.append('answers', JSON.stringify(serializedAnswers));
+
+    photos.forEach((photo) => {
+      if (photo.file) {
+        formData.append('photos', photo.file, photo.name);
+      } else {
+        formData.append('photos', {
+          uri: photo.uri,
+          name: photo.name,
+          type: photo.mimeType,
+        } as unknown as Blob);
+      }
+    });
+
+    await httpClient.post(`/companies/${companyId}/checklists`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
     });
   } catch (error) {
     throw toApiError(error, 'Não foi possível salvar o checklist. Tente novamente.');

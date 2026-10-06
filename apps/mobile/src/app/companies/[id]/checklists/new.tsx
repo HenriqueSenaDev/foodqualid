@@ -1,8 +1,12 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,13 +14,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { ChecklistHeader } from '@/components/checklist-header';
+import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { colors } from '@/constants/colors';
 import {
   ChecklistAnswerType,
+  ChecklistPhoto,
   ChecklistTemplate,
   calculateConformity,
   createChecklist,
@@ -24,7 +29,7 @@ import {
 } from '@/lib/checklists';
 import { ApiError } from '@/lib/http-client';
 
-type Answer = { type: ChecklistAnswerType; notes: string };
+type Answer = { type: ChecklistAnswerType; notes: string; photo?: ChecklistPhoto };
 
 type ScreenState =
   | { status: 'loading' }
@@ -45,7 +50,6 @@ const OPTION_SELECTED_STYLE = {
 
 export default function NewChecklistScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { id: companyId } = useLocalSearchParams<{ id: string }>();
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
@@ -53,6 +57,7 @@ export default function NewChecklistScreen() {
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   const [attempt, setAttempt] = useState(0);
 
@@ -112,8 +117,52 @@ export default function NewChecklistScreen() {
   const selectType = (itemId: string, type: ChecklistAnswerType) => {
     setAnswers((current) => ({
       ...current,
-      [itemId]: { type, notes: type === 'NON_COMPLIANT' ? (current[itemId]?.notes ?? '') : '' },
+      [itemId]:
+        type === 'NON_COMPLIANT'
+          ? { type, notes: current[itemId]?.notes ?? '', photo: current[itemId]?.photo }
+          : { type, notes: '' },
     }));
+  };
+
+  const changePhoto = (itemId: string, photo: ChecklistPhoto | undefined) => {
+    setAnswers((current) => ({ ...current, [itemId]: { ...current[itemId], photo } }));
+  };
+
+  const pickPhoto = async (itemId: string) => {
+    setPhotoError(null);
+
+    try {
+      let result: ImagePicker.ImagePickerResult;
+
+      if (Platform.OS === 'web') {
+        result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          quality: 0.7,
+        });
+      } else {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+
+        if (!permission.granted) {
+          setPhotoError('Permita o acesso à câmera para anexar a foto.');
+          return;
+        }
+
+        result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
+      }
+
+      const asset = result.canceled ? undefined : result.assets[0];
+
+      if (asset) {
+        changePhoto(itemId, {
+          uri: asset.uri,
+          name: asset.fileName ?? `photo-${itemId}.jpg`,
+          mimeType: asset.mimeType ?? 'image/jpeg',
+          file: asset.file,
+        });
+      }
+    } catch {
+      setPhotoError('Não foi possível abrir a câmera. Tente novamente.');
+    }
   };
 
   const changeNotes = (itemId: string, notes: string) => {
@@ -140,6 +189,7 @@ export default function NewChecklistScreen() {
           itemId,
           type: answer.type,
           notes: answer.notes,
+          photo: answer.photo,
         })),
       );
       router.replace({
@@ -255,26 +305,61 @@ export default function NewChecklistScreen() {
                 </View>
                 {answer?.type === 'NON_COMPLIANT' ? (
                   <View style={styles.notesBox}>
-                    <Text style={styles.notesLabel}>Observações</Text>
-                    <TextInput
-                      accessibilityLabel={`Observações do item ${index + 1}`}
-                      maxLength={255}
-                      multiline
-                      onChangeText={(text) => changeNotes(item.id, text)}
-                      placeholder="Descreva a não conformidade encontrada..."
-                      placeholderTextColor={colors.textDarkMuted}
-                      style={styles.notesInput}
-                      value={answer.notes}
-                    />
+                    <View style={styles.notesContent}>
+                      <Text style={styles.notesLabel}>Observações</Text>
+                      <TextInput
+                        accessibilityLabel={`Observações do item ${index + 1}`}
+                        maxLength={255}
+                        multiline
+                        onChangeText={(text) => changeNotes(item.id, text)}
+                        placeholder="Descreva a não conformidade encontrada..."
+                        placeholderTextColor={colors.textDarkMuted}
+                        style={styles.notesInput}
+                        value={answer.notes}
+                      />
+                    </View>
+                    {answer.photo ? (
+                      <View style={styles.photoWrapper}>
+                        <Image
+                          accessibilityLabel={`Foto do item ${index + 1}`}
+                          source={{ uri: answer.photo.uri }}
+                          style={styles.photoThumb}
+                        />
+                        <Pressable
+                          accessibilityLabel={`Remover foto do item ${index + 1}`}
+                          accessibilityRole="button"
+                          hitSlop={8}
+                          onPress={() => changePhoto(item.id, undefined)}
+                          style={styles.photoRemove}
+                        >
+                          <MaterialCommunityIcons name="close" size={12} color={colors.white} />
+                        </Pressable>
+                      </View>
+                    ) : (
+                      <Pressable
+                        accessibilityLabel={`Anexar foto ao item ${index + 1}`}
+                        accessibilityRole="button"
+                        hitSlop={8}
+                        onPress={() => void pickPhoto(item.id)}
+                        style={styles.cameraButton}
+                      >
+                        <MaterialCommunityIcons
+                          name="camera-outline"
+                          size={26}
+                          color={colors.brandDeep}
+                        />
+                      </Pressable>
+                    )}
                   </View>
                 ) : null}
               </View>
             );
           })}
+          {photoError ? <Text style={styles.errorText}>{photoError}</Text> : null}
           {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
         </ScrollView>
 
-        <View style={[styles.footer, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>
+        <View style={styles.footer}>
           <Button
             label={categoryIndex > 0 ? 'Anterior' : 'Cancelar'}
             variant="outline-dark"
@@ -304,6 +389,13 @@ export default function NewChecklistScreen() {
         onBack={goBackToList}
       />
       {renderBody()}
+      {companyId ? (
+        <CompanyBottomNav
+          companyId={companyId}
+          companyName={state.status === 'ready' ? state.template.companyName : undefined}
+          activeTab="checklists"
+        />
+      ) : null}
     </View>
   );
 }
@@ -395,11 +487,43 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   notesBox: {
+    alignItems: 'center',
     borderColor: colors.danger,
     borderRadius: 6,
     borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
     marginTop: 12,
     padding: 10,
+  },
+  notesContent: {
+    flex: 1,
+  },
+  cameraButton: {
+    alignItems: 'center',
+    height: 36,
+    justifyContent: 'center',
+    width: 36,
+  },
+  photoWrapper: {
+    height: 40,
+    width: 40,
+  },
+  photoThumb: {
+    borderRadius: 4,
+    height: 40,
+    width: 40,
+  },
+  photoRemove: {
+    alignItems: 'center',
+    backgroundColor: colors.danger,
+    borderRadius: 8,
+    height: 16,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: -6,
+    top: -6,
+    width: 16,
   },
   notesLabel: {
     color: colors.danger,
@@ -417,6 +541,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     flexDirection: 'row',
     gap: 12,
+    paddingBottom: 16,
     paddingHorizontal: 20,
     paddingTop: 12,
   },
