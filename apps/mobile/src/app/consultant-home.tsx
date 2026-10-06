@@ -99,7 +99,11 @@ export default function ConsultantHomeScreen() {
           data={state.companies}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <CompanyCard name={item.name} address={item.address} />
+            <CompanyCard
+              name={item.name}
+              address={item.address}
+              onPress={() => router.push(`/companies/${item.id}/checklist-categories` as any)}
+            />
           )}
           ListHeaderComponent={renderHeader}
           ListEmptyComponent={renderEmpty}

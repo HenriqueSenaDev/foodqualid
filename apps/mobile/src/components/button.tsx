@@ -5,7 +5,7 @@ import { colors } from '@/constants/colors';
 
 import { Spinner } from './spinner';
 
-type ButtonVariant = 'primary' | 'outline';
+export type ButtonVariant = 'primary' | 'outline' | 'dark' | 'outline-dark';
 
 type ButtonProps = {
   label: string;
@@ -26,8 +26,49 @@ export function Button({
   icon,
   style,
 }: ButtonProps) {
-  const isPrimary = variant === 'primary';
   const isBlocked = disabled || loading;
+
+  const getVariantStyle = () => {
+    switch (variant) {
+      case 'dark':
+        return styles.dark;
+      case 'outline-dark':
+        return styles.outlineDark;
+      case 'outline':
+        return styles.outline;
+      case 'primary':
+      default:
+        return styles.primary;
+    }
+  };
+
+  const getLabelStyle = () => {
+    switch (variant) {
+      case 'dark':
+        return styles.darkLabel;
+      case 'outline-dark':
+        return styles.outlineDarkLabel;
+      case 'outline':
+        return styles.outlineLabel;
+      case 'primary':
+      default:
+        return styles.primaryLabel;
+    }
+  };
+
+  const getSpinnerColor = () => {
+    switch (variant) {
+      case 'dark':
+        return colors.white;
+      case 'outline-dark':
+        return colors.brandDeep;
+      case 'outline':
+        return colors.brandLime;
+      case 'primary':
+      default:
+        return colors.brandDeep;
+    }
+  };
 
   return (
     <Pressable
@@ -38,20 +79,18 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        isPrimary ? styles.primary : styles.outline,
+        getVariantStyle(),
         pressed && styles.pressed,
         isBlocked && styles.blocked,
         style,
       ]}
     >
       {loading ? (
-        <Spinner color={isPrimary ? colors.brandDeep : colors.brandLime} />
+        <Spinner color={getSpinnerColor()} />
       ) : (
         <>
           {icon}
-          <Text style={[styles.label, isPrimary ? styles.primaryLabel : styles.outlineLabel]}>
-            {label}
-          </Text>
+          <Text style={[styles.label, getLabelStyle()]}>{label}</Text>
         </>
       )}
     </Pressable>
@@ -61,9 +100,9 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
-    borderRadius: 8,
+    borderRadius: 7,
     flexDirection: 'row',
-    gap: 8,
+    gap: 7,
     justifyContent: 'center',
     minHeight: 40,
     paddingHorizontal: 16,
@@ -77,6 +116,14 @@ const styles = StyleSheet.create({
     borderColor: colors.brandLime,
     borderWidth: 1,
   },
+  dark: {
+    backgroundColor: colors.brandDeep,
+  },
+  outlineDark: {
+    backgroundColor: 'transparent',
+    borderColor: colors.brandDeep,
+    borderWidth: 1,
+  },
   pressed: {
     opacity: 0.85,
   },
@@ -84,7 +131,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   label: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '500',
   },
   primaryLabel: {
@@ -92,5 +139,11 @@ const styles = StyleSheet.create({
   },
   outlineLabel: {
     color: colors.brandLime,
+  },
+  darkLabel: {
+    color: colors.white,
+  },
+  outlineDarkLabel: {
+    color: colors.brandDeep,
   },
 });

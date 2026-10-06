@@ -1,18 +1,19 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/constants/colors';
 
 type CompanyCardProps = {
   name: string;
   address: string | null;
+  onPress?: () => void;
 };
 
-export function CompanyCard({ name, address }: CompanyCardProps) {
+export function CompanyCard({ name, address, onPress }: CompanyCardProps) {
   return (
-    <View style={styles.card}>
+    <Pressable style={styles.card} onPress={onPress}>
       <Text style={styles.name}>{name}</Text>
       {address ? <Text style={styles.address}>{address}</Text> : null}
-    </View>
+    </Pressable>
   );
 }
 
