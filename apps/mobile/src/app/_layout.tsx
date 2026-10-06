@@ -28,7 +28,7 @@ export default function RootLayout() {
           headerShown: false,
           animation: 'none',
           detachPreviousScreen: false,
-          cardStyle: { backgroundColor: colors.surface },
+          cardStyle: { backgroundColor: colors.surface, flex: 1 },
         }}
       />
       <StatusBar style="light" />
