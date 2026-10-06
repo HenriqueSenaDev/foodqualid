@@ -2,12 +2,19 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  BackHandler,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { CompanyHeader } from '@/components/company-header';
-import { Spinner } from '@/components/spinner';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import {
@@ -42,11 +49,15 @@ export default function ChecklistCategoriesScreen() {
   );
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const fetchCategories = useCallback(async () => {
     if (!companyId) return;
 
-    setState({ status: 'loading' });
+    // Only set full-screen loading state if no success data is present yet
+    setState((prevState) =>
+      prevState.status === 'success' ? prevState : { status: 'loading' },
+    );
 
     try {
       const response = await listChecklistCategories(companyId);
@@ -56,18 +67,56 @@ export default function ChecklistCategoriesScreen() {
         categories: response.categories,
       });
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : 'Não foi possível carregar as categorias. Tente novamente.';
-      setState({ status: 'error', message });
+      setState((prevState) => {
+        if (prevState.status === 'success') return prevState;
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : 'Não foi possível carregar as categorias. Tente novamente.';
+        return { status: 'error', message };
+      });
     }
   }, [companyId]);
+
+  const handleRefresh = useCallback(async () => {
+    if (!companyId) return;
+    setIsRefreshing(true);
+    try {
+      const response = await listChecklistCategories(companyId);
+      setState({
+        status: 'success',
+        companyName: response.companyName,
+        categories: response.categories,
+      });
+    } catch {
+      // keep existing state on refresh error
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [companyId]);
+
+  const handleBack = useCallback(() => {
+    router.replace('/consultant-home');
+  }, [router]);
 
   useFocusEffect(
     useCallback(() => {
       void fetchCategories();
-    }, [fetchCategories]),
+
+      const onBackPress = () => {
+        handleBack();
+        return true;
+      };
+
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        onBackPress,
+      );
+
+      return () => {
+        subscription.remove();
+      };
+    }, [fetchCategories, handleBack]),
   );
 
   const currentCompanyName =
@@ -116,13 +165,18 @@ export default function ChecklistCategoriesScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <CompanyHeader companyName={currentCompanyName} title="Checklists" />
+      <CompanyHeader
+        companyName={currentCompanyName}
+        title="Checklists"
+        onBack={handleBack}
+      />
 
       {state.status === 'loading' ? (
         <View style={styles.centeredContainer}>
           {renderHeader()}
-          <View style={styles.spinnerContainer}>
-            <Spinner size="large" />
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={colors.brandDeep} />
+            <Text style={styles.loadingText}>Carregando categorias...</Text>
           </View>
         </View>
       ) : state.status === 'error' ? (
@@ -156,6 +210,14 @@ export default function ChecklistCategoriesScreen() {
           )}
           ListHeaderComponent={renderHeader}
           ListEmptyComponent={renderEmpty}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.brandDeep}
+              colors={[colors.brandDeep]}
+            />
+          }
           contentContainerStyle={[
             styles.listContent,
             { paddingBottom: Math.max(48, insets.bottom + 24) },
@@ -222,10 +284,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 4,
   },
-  spinnerContainer: {
+  loadingContainer: {
     alignItems: 'center',
     flex: 1,
+    gap: 12,
     justifyContent: 'center',
+    paddingBottom: 60,
+  },
+  loadingText: {
+    color: colors.textDarkMuted,
+    fontSize: 13,
   },
   errorContainer: {
     alignItems: 'center',
@@ -233,6 +301,7 @@ const styles = StyleSheet.create({
     gap: 12,
     justifyContent: 'center',
     paddingHorizontal: 30,
+    paddingBottom: 60,
   },
   errorText: {
     color: colors.danger,

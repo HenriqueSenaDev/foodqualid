@@ -90,7 +90,9 @@ export function Button({
       ) : (
         <>
           {icon}
-          <Text style={[styles.label, getLabelStyle()]}>{label}</Text>
+          <Text style={[styles.label, getLabelStyle()]} numberOfLines={1}>
+            {label}
+          </Text>
         </>
       )}
     </Pressable>
@@ -102,11 +104,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 7,
     flexDirection: 'row',
-    gap: 7,
+    gap: 8,
     justifyContent: 'center',
-    minHeight: 40,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    minHeight: 42,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
   },
   primary: {
     backgroundColor: colors.brandLime,
@@ -131,8 +133,8 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   label: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 14,
+    fontWeight: '600',
   },
   primaryLabel: {
     color: colors.textDark,

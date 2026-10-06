@@ -21,7 +21,11 @@ export function CompanyHeader({ companyName, title, onBack }: CompanyHeaderProps
     <View style={[styles.header, { paddingTop: insets.top }]}>
       <View style={styles.content}>
         <View style={styles.titleRow}>
-          <Pressable onPress={handleBack} style={styles.backButton} hitSlop={8}>
+          <Pressable
+            onPress={handleBack}
+            hitSlop={12}
+            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          >
             <MaterialCommunityIcons name="arrow-left" size={24} color={colors.white} />
           </Pressable>
           <View style={styles.titleTextContainer}>
@@ -50,7 +54,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   backButton: {
-    padding: 4,
+    padding: 6,
+    borderRadius: 20,
+  },
+  pressed: {
+    opacity: 0.7,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
   titleTextContainer: {
     flex: 1,

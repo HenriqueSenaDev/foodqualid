@@ -1,49 +1,72 @@
 import { ReactNode, useRef } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  View,
+  ViewStyle,
+} from 'react-native';
 
 import { colors } from '@/constants/colors';
+
+export type TextFieldVariant = 'dark' | 'light';
 
 export type TextFieldProps = TextInputProps & {
   label: string;
   required?: boolean;
   error?: string;
+  variant?: TextFieldVariant;
   rightAccessory?: ReactNode;
   showLimitReached?: boolean;
+  containerStyle?: StyleProp<ViewStyle>;
 };
 
 export function TextField({
   label,
   required = false,
   error,
+  variant = 'dark',
   rightAccessory,
   showLimitReached = false,
   style,
+  containerStyle,
+  placeholderTextColor,
   ...inputProps
 }: TextFieldProps) {
   const inputRef = useRef<TextInput>(null);
   const hasError = Boolean(error);
+  const isLight = variant === 'light';
   const { maxLength, value } = inputProps;
   const limitReached =
     showLimitReached && maxLength !== undefined && (value?.length ?? 0) >= maxLength;
   const message = error ?? (limitReached ? 'Limite de caracteres atingido.' : undefined);
 
+  const defaultPlaceholderColor = isLight ? '#878787' : colors.textMuted;
+
   return (
-    <View style={styles.wrapper}>
+    <View style={[styles.wrapper, containerStyle]}>
       <Pressable
         accessible={false}
         onPress={() => inputRef.current?.focus()}
-        style={[styles.field, hasError && styles.fieldWithError]}
+        style={[
+          styles.field,
+          isLight ? styles.fieldLight : styles.fieldDark,
+          hasError && styles.fieldWithError,
+        ]}
       >
         <View style={styles.control}>
-          <Text style={styles.label}>
+          <Text style={[styles.label, isLight ? styles.labelLight : styles.labelDark]}>
             {label}
             {required ? <Text style={styles.asterisk}> *</Text> : null}
           </Text>
           <TextInput
             ref={inputRef}
             accessibilityLabel={label}
-            placeholderTextColor={colors.textMuted}
-            style={[styles.input, style]}
+            placeholderTextColor={placeholderTextColor ?? defaultPlaceholderColor}
+            style={[styles.input, isLight ? styles.inputLight : styles.inputDark, style]}
             {...inputProps}
           />
         </View>
@@ -56,18 +79,24 @@ export function TextField({
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: 19,
+    marginBottom: 12,
   },
   field: {
     alignItems: 'center',
-    backgroundColor: colors.fieldBg,
-    borderColor: colors.fieldBorder,
-    borderRadius: 8,
+    borderRadius: 7,
     borderWidth: 1,
     flexDirection: 'row',
-    minHeight: 43,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    minHeight: 45,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  fieldDark: {
+    backgroundColor: colors.fieldBg,
+    borderColor: colors.fieldBorder,
+  },
+  fieldLight: {
+    backgroundColor: colors.white,
+    borderColor: '#DFE4EA',
   },
   fieldWithError: {
     borderColor: colors.danger,
@@ -76,24 +105,35 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   label: {
-    color: colors.fieldLabel,
     fontSize: 10,
     lineHeight: 12,
+  },
+  labelDark: {
+    color: colors.fieldLabel,
+  },
+  labelLight: {
+    color: colors.brandDeep,
+    fontWeight: '600',
   },
   asterisk: {
     color: colors.danger,
     fontSize: 10,
   },
   input: {
-    color: colors.fieldValue,
     fontSize: 13,
-    lineHeight: 17,
-    marginTop: 1,
+    lineHeight: 18,
+    marginTop: 2,
     padding: 0,
+  },
+  inputDark: {
+    color: colors.fieldValue,
+  },
+  inputLight: {
+    color: colors.brandDeep,
   },
   error: {
     color: colors.danger,
     fontSize: 11,
-    marginTop: 6,
+    marginTop: 4,
   },
 });
