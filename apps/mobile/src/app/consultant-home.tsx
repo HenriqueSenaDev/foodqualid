@@ -31,17 +31,20 @@ export default function ConsultantHomeScreen() {
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
 
   const fetchCompanies = useCallback(async () => {
-    setState({ status: 'loading' });
+    setState((prev) => (prev.status === 'success' ? prev : { status: 'loading' }));
 
     try {
       const companies = await listCompanies();
       setState({ status: 'success', companies });
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : 'Não foi possível carregar as empresas. Tente novamente.';
-      setState({ status: 'error', message });
+      setState((prev) => {
+        if (prev.status === 'success') return prev;
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : 'Não foi possível carregar as empresas. Tente novamente.';
+        return { status: 'error', message };
+      });
     }
   }, []);
 
