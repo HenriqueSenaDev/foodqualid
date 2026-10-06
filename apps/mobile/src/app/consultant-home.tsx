@@ -155,7 +155,16 @@ export default function ConsultantHomeScreen() {
           keyExtractor={(item) => item.id}
           renderItem={({ item }) =>
             tab === 'active' || !item.archivedAt ? (
-              <CompanyCard name={item.name} address={item.address} />
+              <CompanyCard
+                name={item.name}
+                address={item.address}
+                onPress={() =>
+                  router.push({
+                    pathname: '/company-home',
+                    params: { id: item.id, name: item.name, address: item.address ?? '' },
+                  })
+                }
+              />
             ) : (
               <ArchivedCompanyCard
                 name={item.name}
