@@ -9,6 +9,11 @@ export interface ChecklistCategoryListItem {
   createdAt: Date;
 }
 
+export interface ListChecklistCategoriesResponse {
+  companyName: string;
+  categories: ChecklistCategoryListItem[];
+}
+
 @Injectable()
 export class ListChecklistCategoriesUseCase {
   constructor(private readonly prisma: PrismaService) {}
@@ -16,7 +21,7 @@ export class ListChecklistCategoriesUseCase {
   async execute(
     companyId: string,
     consultantId: string,
-  ): Promise<ChecklistCategoryListItem[]> {
+  ): Promise<ListChecklistCategoriesResponse> {
     const company = await this.prisma.company.findFirst({
       where: {
         id: companyId,
@@ -54,12 +59,15 @@ export class ListChecklistCategoriesUseCase {
       },
     });
 
-    return categories.map((cat) => ({
-      id: cat.id,
-      name: cat.name,
-      notes: cat.notes,
-      itemsCount: cat._count.items,
-      createdAt: cat.createdAt,
-    }));
+    return {
+      companyName: company.name,
+      categories: categories.map((cat) => ({
+        id: cat.id,
+        name: cat.name,
+        notes: cat.notes,
+        itemsCount: cat._count.items,
+        createdAt: cat.createdAt,
+      })),
+    };
   }
 }

@@ -12,7 +12,7 @@ import {
   JwtAuthGuard,
 } from '../../../../common/auth/jwt-auth.guard';
 import {
-  ChecklistCategoryListItem,
+  ListChecklistCategoriesResponse,
   ListChecklistCategoriesUseCase,
 } from './use-case';
 
@@ -27,7 +27,7 @@ export class ListChecklistCategoriesController {
   handle(
     @Param('companyId') companyId: string,
     @Req() request: AuthenticatedRequest,
-  ): Promise<ChecklistCategoryListItem[]> {
+  ): Promise<ListChecklistCategoriesResponse> {
     if (request.user.role !== UserRole.CONSULTANT) {
       throw new ForbiddenException(
         'Apenas consultores podem listar categorias de checklist',
