@@ -96,3 +96,17 @@ model ChecklistCategoryItem {
   @@index([categoryId])
   @@map("checklist_category_items")
 }
+
+model StorageFile {
+  id         String    @id @default(uuid()) @db.Uuid
+  externalId String    @unique @map("external_id")
+  mimetype   String
+  size       Int
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  @@map("storage_files")
+}
+
+

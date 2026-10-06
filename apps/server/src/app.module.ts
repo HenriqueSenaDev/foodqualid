@@ -5,6 +5,7 @@ import { DatabaseModule } from './common/database/database.module';
 import { ChecklistCategoriesModule } from './domain/checklist-categories/module';
 import { CompaniesModule } from './domain/companies/module';
 import { EmployeesModule } from './domain/employees/module';
+import { StorageModule } from './shared/storage/storage.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { EmployeesModule } from './domain/employees/module';
     CompaniesModule,
     EmployeesModule,
     ChecklistCategoriesModule,
+    StorageModule,
   ],
 })
 export class AppModule {}
