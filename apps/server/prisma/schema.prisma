@@ -60,6 +60,7 @@ model Company {
   employees           User[]              @relation("CompanyEmployee")
   checklistCategories ChecklistCategory[]
   checklists          Checklist[]
+  monthlyReports      MonthlyReport[]
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
@@ -135,3 +136,44 @@ model ChecklistCategoryItemAnswer {
   @@index([itemId])
   @@map("checklist_category_item_answers")
 }
+
+enum MonthlyReportStatus {
+  SATISFACTORY
+  WARNING
+  POOR
+
+  @@map("monthly_report_status")
+}
+
+model StorageFile {
+  id         String    @id @default(uuid()) @db.Uuid
+  externalId String    @unique @map("external_id")
+  mimetype   String
+  size       Int
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  monthlyReports MonthlyReport[]
+
+  @@map("storage_files")
+}
+
+model MonthlyReport {
+  id            String              @id @default(uuid()) @db.Uuid
+  name          String
+  status        MonthlyReportStatus
+  companyId     String              @map("company_id") @db.Uuid
+  company       Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  storageFileId String              @map("storage_file_id") @db.Uuid
+  storageFile   StorageFile         @relation(fields: [storageFileId], references: [id], onDelete: Restrict)
+
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+  deletedAt     DateTime?           @map("deleted_at")
+
+  @@index([companyId])
+  @@index([storageFileId])
+  @@map("monthly_reports")
+}
+

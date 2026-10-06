@@ -105,7 +105,12 @@ export default function ConsultantHomeScreen() {
             <CompanyCard
               name={item.name}
               address={item.address}
-              onPress={() => router.push(`/companies/${item.id}/checklist-categories` as any)}
+              onPress={() =>
+                router.push({
+                  pathname: '/company-home',
+                  params: { id: item.id, name: item.name, address: item.address ?? '' },
+                })
+              }
             />
           )}
           ListHeaderComponent={renderHeader}
