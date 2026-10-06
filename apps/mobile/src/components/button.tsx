@@ -5,7 +5,7 @@ import { colors } from '@/constants/colors';
 
 import { Spinner } from './spinner';
 
-type ButtonVariant = 'primary' | 'outline';
+type ButtonVariant = 'primary' | 'outline' | 'outlineDark' | 'danger';
 
 type ButtonProps = {
   label: string;
@@ -26,7 +26,7 @@ export function Button({
   icon,
   style,
 }: ButtonProps) {
-  const isPrimary = variant === 'primary';
+  const variantStyle = variantStyles[variant];
   const isBlocked = disabled || loading;
 
   return (
@@ -38,18 +38,18 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        isPrimary ? styles.primary : styles.outline,
+        variantStyle.container,
         pressed && styles.pressed,
         isBlocked && styles.blocked,
         style,
       ]}
     >
       {loading ? (
-        <Spinner color={isPrimary ? colors.brandDeep : colors.brandLime} />
+        <Spinner color={variantStyle.spinner} />
       ) : (
         <>
           {icon}
-          <Text style={[styles.label, isPrimary ? styles.primaryLabel : styles.outlineLabel]}>
+          <Text style={[styles.label, variantStyle.label]}>
             {label}
           </Text>
         </>
@@ -77,6 +77,14 @@ const styles = StyleSheet.create({
     borderColor: colors.brandLime,
     borderWidth: 1,
   },
+  outlineDark: {
+    backgroundColor: 'transparent',
+    borderColor: colors.brandDeep,
+    borderWidth: 1,
+  },
+  danger: {
+    backgroundColor: colors.danger,
+  },
   pressed: {
     opacity: 0.85,
   },
@@ -93,4 +101,17 @@ const styles = StyleSheet.create({
   outlineLabel: {
     color: colors.brandLime,
   },
+  outlineDarkLabel: {
+    color: colors.brandDeep,
+  },
+  dangerLabel: {
+    color: colors.white,
+  },
 });
+
+const variantStyles = {
+  primary: { spinner: colors.brandDeep, container: styles.primary, label: styles.primaryLabel },
+  outline: { spinner: colors.brandLime, container: styles.outline, label: styles.outlineLabel },
+  outlineDark: { spinner: colors.brandDeep, container: styles.outlineDark, label: styles.outlineDarkLabel },
+  danger: { spinner: colors.white, container: styles.danger, label: styles.dangerLabel },
+} as const;
