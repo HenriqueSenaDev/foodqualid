@@ -11,6 +11,7 @@ import { TextField } from '@/components/text-field';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import { recoverPassword } from '@/lib/auth';
+import { EMAIL_MAX_LENGTH } from '@/lib/credentials';
 import { toApiError } from '@/lib/http-client';
 
 const recoverPasswordSchema = z.object({
@@ -18,6 +19,7 @@ const recoverPasswordSchema = z.object({
     .string()
     .trim()
     .min(1, 'Informe seu e-mail.')
+    .max(EMAIL_MAX_LENGTH, `O e-mail deve ter no máximo ${EMAIL_MAX_LENGTH} caracteres.`)
     .pipe(z.email('Informe um e-mail válido.')),
 });
 
@@ -86,6 +88,8 @@ export default function RecoverPasswordScreen() {
             autoCorrect={false}
             keyboardType="email-address"
             textContentType="emailAddress"
+            maxLength={EMAIL_MAX_LENGTH}
+            showLimitReached
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
