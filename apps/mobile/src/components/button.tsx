@@ -5,7 +5,7 @@ import { colors } from '@/constants/colors';
 
 import { Spinner } from './spinner';
 
-type ButtonVariant = 'primary' | 'outline' | 'outlineDark' | 'danger';
+export type ButtonVariant = 'primary' | 'outline' | 'dark' | 'outline-dark' | 'danger';
 
 type ButtonProps = {
   label: string;
@@ -26,8 +26,54 @@ export function Button({
   icon,
   style,
 }: ButtonProps) {
-  const variantStyle = variantStyles[variant];
   const isBlocked = disabled || loading;
+
+  const getVariantStyle = () => {
+    switch (variant) {
+      case 'dark':
+        return styles.dark;
+      case 'danger':
+        return styles.danger;
+      case 'outline-dark':
+        return styles.outlineDark;
+      case 'outline':
+        return styles.outline;
+      case 'primary':
+      default:
+        return styles.primary;
+    }
+  };
+
+  const getLabelStyle = () => {
+    switch (variant) {
+      case 'dark':
+        return styles.darkLabel;
+      case 'danger':
+        return styles.dangerLabel;
+      case 'outline-dark':
+        return styles.outlineDarkLabel;
+      case 'outline':
+        return styles.outlineLabel;
+      case 'primary':
+      default:
+        return styles.primaryLabel;
+    }
+  };
+
+  const getSpinnerColor = () => {
+    switch (variant) {
+      case 'dark':
+      case 'danger':
+        return colors.white;
+      case 'outline-dark':
+        return colors.brandDeep;
+      case 'outline':
+        return colors.brandLime;
+      case 'primary':
+      default:
+        return colors.brandDeep;
+    }
+  };
 
   return (
     <Pressable
@@ -38,18 +84,18 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        variantStyle.container,
+        getVariantStyle(),
         pressed && styles.pressed,
         isBlocked && styles.blocked,
         style,
       ]}
     >
       {loading ? (
-        <Spinner color={variantStyle.spinner} />
+        <Spinner color={getSpinnerColor()} />
       ) : (
         <>
           {icon}
-          <Text style={[styles.label, variantStyle.label]}>
+          <Text style={[styles.label, getLabelStyle()]} numberOfLines={1}>
             {label}
           </Text>
         </>
@@ -61,13 +107,13 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
-    borderRadius: 8,
+    borderRadius: 7,
     flexDirection: 'row',
     gap: 8,
     justifyContent: 'center',
-    minHeight: 40,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    minHeight: 42,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
   },
   primary: {
     backgroundColor: colors.brandLime,
@@ -77,13 +123,16 @@ const styles = StyleSheet.create({
     borderColor: colors.brandLime,
     borderWidth: 1,
   },
+  dark: {
+    backgroundColor: colors.brandDeep,
+  },
+  danger: {
+    backgroundColor: colors.danger,
+  },
   outlineDark: {
     backgroundColor: 'transparent',
     borderColor: colors.brandDeep,
     borderWidth: 1,
-  },
-  danger: {
-    backgroundColor: colors.danger,
   },
   pressed: {
     opacity: 0.85,
@@ -93,7 +142,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   primaryLabel: {
     color: colors.textDark,
@@ -101,17 +150,13 @@ const styles = StyleSheet.create({
   outlineLabel: {
     color: colors.brandLime,
   },
-  outlineDarkLabel: {
-    color: colors.brandDeep,
-  },
   dangerLabel: {
     color: colors.white,
   },
+  darkLabel: {
+    color: colors.white,
+  },
+  outlineDarkLabel: {
+    color: colors.brandDeep,
+  },
 });
-
-const variantStyles = {
-  primary: { spinner: colors.brandDeep, container: styles.primary, label: styles.primaryLabel },
-  outline: { spinner: colors.brandLime, container: styles.outline, label: styles.outlineLabel },
-  outlineDark: { spinner: colors.brandDeep, container: styles.outlineDark, label: styles.outlineDarkLabel },
-  danger: { spinner: colors.white, container: styles.danger, label: styles.dangerLabel },
-} as const;

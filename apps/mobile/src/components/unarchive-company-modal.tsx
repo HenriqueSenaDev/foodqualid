@@ -59,7 +59,7 @@ export function UnarchiveCompanyModal({
           <View style={styles.actions}>
             <Button
               label="Cancelar"
-              variant="outlineDark"
+              variant="outline-dark"
               disabled={loading}
               onPress={handleCancel}
               style={styles.action}

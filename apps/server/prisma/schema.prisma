@@ -58,6 +58,8 @@ model Company {
   ownerId   String @map("owner_id") @db.Uuid
   owner     User   @relation("CompanyOwner", fields: [ownerId], references: [id])
   employees User[] @relation("CompanyEmployee")
+  checklistCategories ChecklistCategory[]
+  monthlyReports      MonthlyReport[]
 
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
@@ -66,3 +68,75 @@ model Company {
 
   @@map("companies")
 }
+
+model ChecklistCategory {
+  id        String                  @id @default(uuid()) @db.Uuid
+  name      String
+  notes     String?
+  companyId String                  @map("company_id") @db.Uuid
+  company   Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  items     ChecklistCategoryItem[]
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([companyId])
+  @@map("checklist_categories")
+}
+
+model ChecklistCategoryItem {
+  id         String            @id @default(uuid()) @db.Uuid
+  statement  String
+  categoryId String            @map("category_id") @db.Uuid
+  category   ChecklistCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([categoryId])
+  @@map("checklist_category_items")
+}
+
+enum MonthlyReportStatus {
+  SATISFACTORY
+  WARNING
+  POOR
+
+  @@map("monthly_report_status")
+}
+
+model StorageFile {
+  id         String    @id @default(uuid()) @db.Uuid
+  externalId String    @unique @map("external_id")
+  mimetype   String
+  size       Int
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  monthlyReports MonthlyReport[]
+
+  @@map("storage_files")
+}
+
+model MonthlyReport {
+  id            String              @id @default(uuid()) @db.Uuid
+  name          String
+  status        MonthlyReportStatus
+  companyId     String              @map("company_id") @db.Uuid
+  company       Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  storageFileId String              @map("storage_file_id") @db.Uuid
+  storageFile   StorageFile         @relation(fields: [storageFileId], references: [id], onDelete: Restrict)
+
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+  deletedAt     DateTime?           @map("deleted_at")
+
+  @@index([companyId])
+  @@index([storageFileId])
+  @@map("monthly_reports")
+}
+
+

@@ -37,17 +37,20 @@ export default function ConsultantHomeScreen() {
   const [companyToUnarchive, setCompanyToUnarchive] = useState<string | null>(null);
 
   const fetchCompanies = useCallback(async () => {
-    setState({ status: 'loading' });
+    setState((prev) => (prev.status === 'success' ? prev : { status: 'loading' }));
 
     try {
       const [active, archived] = await Promise.all([listCompanies(), listCompanies(true)]);
       setState({ status: 'success', active, archived });
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : 'Não foi possível carregar as empresas. Tente novamente.';
-      setState({ status: 'error', message });
+      setState((prev) => {
+        if (prev.status === 'success') return prev;
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : 'Não foi possível carregar as empresas. Tente novamente.';
+        return { status: 'error', message };
+      });
     }
   }, []);
 
