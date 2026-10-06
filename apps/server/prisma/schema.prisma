@@ -122,18 +122,21 @@ model Checklist {
 }
 
 model ChecklistCategoryItemAnswer {
-  id          String                @id @default(uuid()) @db.Uuid
-  checklistId String                @map("checklist_id") @db.Uuid
-  checklist   Checklist             @relation(fields: [checklistId], references: [id], onDelete: Cascade)
-  itemId      String                @map("item_id") @db.Uuid
-  item        ChecklistCategoryItem @relation(fields: [itemId], references: [id])
-  type        ChecklistAnswerType
-  notes       String?
+  id            String                @id @default(uuid()) @db.Uuid
+  checklistId   String                @map("checklist_id") @db.Uuid
+  checklist     Checklist             @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  itemId        String                @map("item_id") @db.Uuid
+  item          ChecklistCategoryItem @relation(fields: [itemId], references: [id])
+  type          ChecklistAnswerType
+  notes         String?
+  storageFileId String?               @map("storage_file_id") @db.Uuid
+  storageFile   StorageFile?          @relation(fields: [storageFileId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now()) @map("created_at")
 
   @@unique([checklistId, itemId])
   @@index([itemId])
+  @@index([storageFileId])
   @@map("checklist_category_item_answers")
 }
 
@@ -155,6 +158,7 @@ model StorageFile {
   deletedAt  DateTime? @map("deleted_at")
 
   monthlyReports MonthlyReport[]
+  checklistAnswers ChecklistCategoryItemAnswer[]
 
   @@map("storage_files")
 }
@@ -176,4 +180,3 @@ model MonthlyReport {
   @@index([storageFileId])
   @@map("monthly_reports")
 }
-
