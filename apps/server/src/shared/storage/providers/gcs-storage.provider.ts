@@ -6,6 +6,7 @@ import {
   PresignedUploadUrlResult,
   GeneratePresignedDownloadUrlInput,
   PresignedDownloadUrlResult,
+  UploadFileInput,
 } from '../storage.interface';
 
 @Injectable()
@@ -26,6 +27,10 @@ export class GcsStorageProvider implements StorageProvider {
     throw new NotImplementedException(
       'GCS storage provider is not yet enabled for presigned downloads. Configure Google Cloud SDK credentials.',
     );
+  }
+
+  async uploadFile(_input: UploadFileInput): Promise<void> {
+    throw new NotImplementedException('GCS storage provider is not yet enabled.');
   }
 
   async deleteFile(_key: string): Promise<void> {

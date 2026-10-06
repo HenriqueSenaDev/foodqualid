@@ -15,6 +15,7 @@ import {
   PresignedUploadUrlResult,
   GeneratePresignedDownloadUrlInput,
   PresignedDownloadUrlResult,
+  UploadFileInput,
 } from '../storage.interface';
 
 const S3_CONFIG = {
@@ -107,6 +108,17 @@ export class S3StorageProvider implements StorageProvider, OnModuleInit {
       downloadUrl,
       expiresAt,
     };
+  }
+
+  async uploadFile(input: UploadFileInput): Promise<void> {
+    const command = new PutObjectCommand({
+      Bucket: this.bucket,
+      Key: input.key,
+      Body: input.body,
+      ContentType: input.contentType,
+    });
+
+    await this.client.send(command);
   }
 
   async deleteFile(key: string): Promise<void> {

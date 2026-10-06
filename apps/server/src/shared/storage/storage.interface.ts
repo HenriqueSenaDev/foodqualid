@@ -25,6 +25,12 @@ export interface PresignedDownloadUrlResult {
   expiresAt: Date;
 }
 
+export interface UploadFileInput {
+  key: string;
+  body: Buffer | Uint8Array;
+  contentType: string;
+}
+
 export interface StorageProvider {
   generatePresignedUploadUrl(
     input: GeneratePresignedUploadUrlInput,
@@ -33,6 +39,8 @@ export interface StorageProvider {
   generatePresignedDownloadUrl(
     input: GeneratePresignedDownloadUrlInput,
   ): Promise<PresignedDownloadUrlResult>;
+
+  uploadFile(input: UploadFileInput): Promise<void>;
 
   deleteFile(key: string): Promise<void>;
 
