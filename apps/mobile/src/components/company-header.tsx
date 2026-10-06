@@ -1,40 +1,40 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/colors';
 
 type CompanyHeaderProps = {
-  companyName?: string;
-  title: string;
-  onBack?: () => void;
+  name: string;
+  address?: string | null;
+  onBack: () => void;
 };
 
-export function CompanyHeader({ companyName, title, onBack }: CompanyHeaderProps) {
+export function CompanyHeader({ name, address, onBack }: CompanyHeaderProps) {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
-
-  const handleBack = onBack ?? (() => router.back());
 
   return (
     <View style={[styles.header, { paddingTop: insets.top }]}>
-      <View style={styles.content}>
+      <View style={styles.headerContent}>
         <View style={styles.titleRow}>
           <Pressable
-            onPress={handleBack}
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
             hitSlop={12}
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+            onPress={onBack}
+            style={({ pressed }) => pressed && styles.pressed}
           >
-            <MaterialCommunityIcons name="arrow-left" size={24} color={colors.white} />
+            <MaterialCommunityIcons name="arrow-left" size={26} color={colors.white} />
           </Pressable>
-          <View style={styles.titleTextContainer}>
-            {companyName ? (
-              <Text style={styles.companyName}>{companyName.toUpperCase()}</Text>
-            ) : null}
-            <Text style={styles.title}>{title}</Text>
-          </View>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
+          </Text>
         </View>
+        {address ? (
+          <Text style={styles.address} numberOfLines={1}>
+            {address}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -44,36 +44,29 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: colors.brandDeep,
   },
-  content: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+  headerContent: {
+    paddingBottom: 24,
+    paddingHorizontal: 20,
+    paddingTop: 24,
   },
   titleRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 8,
+    gap: 12,
   },
-  backButton: {
-    padding: 6,
-    borderRadius: 20,
+  name: {
+    color: colors.white,
+    flex: 1,
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  address: {
+    color: colors.textMuted,
+    fontSize: 12,
+    marginLeft: 38,
+    marginTop: 4,
   },
   pressed: {
-    opacity: 0.7,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  titleTextContainer: {
-    flex: 1,
-  },
-  companyName: {
-    color: colors.brandLime,
-    fontSize: 11,
-    fontWeight: '500',
-    letterSpacing: 0.5,
-    marginBottom: 1,
-  },
-  title: {
-    color: colors.white,
-    fontSize: 20,
-    fontWeight: '600',
+    opacity: 0.6,
   },
 });

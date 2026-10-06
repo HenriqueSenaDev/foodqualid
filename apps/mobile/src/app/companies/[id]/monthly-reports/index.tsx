@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
-import { CompanyHeader } from '@/components/company-header';
+import { ChecklistHeader } from '@/components/checklist-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
@@ -214,7 +214,7 @@ export default function MonthlyReportsScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <CompanyHeader
+      <ChecklistHeader
         companyName={currentCompanyName}
         title="Relatórios"
         onBack={handleBack}
