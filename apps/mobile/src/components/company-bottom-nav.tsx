@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ComponentProps } from 'react';
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -37,10 +38,52 @@ const TABS: TabConfig[] = [
 type CompanyBottomNavProps = {
   activeTab: CompanyTab;
   onTabPress?: (tab: CompanyTab) => void;
+  companyId?: string;
+  companyName?: string;
 };
 
-export function CompanyBottomNav({ activeTab, onTabPress }: CompanyBottomNavProps) {
+export function CompanyBottomNav({
+  activeTab,
+  onTabPress,
+  companyId,
+  companyName,
+}: CompanyBottomNavProps) {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+
+  const handleTabPress = (tab: CompanyTab) => {
+    if (onTabPress) {
+      onTabPress(tab);
+      return;
+    }
+
+    if (!companyId || tab === activeTab) return;
+
+    const params = companyName ? { companyName } : {};
+
+    switch (tab) {
+      case 'home':
+        router.replace({
+          pathname: '/company-home',
+          params: { id: companyId, name: companyName ?? '' },
+        });
+        break;
+      case 'checklists':
+        router.replace({
+          pathname: `/companies/${companyId}/checklist-categories` as any,
+          params,
+        } as any);
+        break;
+      case 'reports':
+        router.replace({
+          pathname: `/companies/${companyId}/monthly-reports` as any,
+          params,
+        } as any);
+        break;
+      default:
+        break;
+    }
+  };
 
   return (
     <View
@@ -57,7 +100,7 @@ export function CompanyBottomNav({ activeTab, onTabPress }: CompanyBottomNavProp
             accessibilityLabel={tab.label}
             accessibilityState={{ selected }}
             hitSlop={8}
-            onPress={() => onTabPress?.(tab.key)}
+            onPress={() => handleTabPress(tab.key)}
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
           >
             <MaterialCommunityIcons

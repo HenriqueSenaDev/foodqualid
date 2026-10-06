@@ -6,6 +6,7 @@ import {
   PresignedUploadUrlResult,
   GeneratePresignedDownloadUrlInput,
   PresignedDownloadUrlResult,
+  UploadFileInput,
 } from './storage.interface';
 
 @Injectable()
@@ -25,6 +26,10 @@ export class StorageService implements StorageProvider {
     input: GeneratePresignedDownloadUrlInput,
   ): Promise<PresignedDownloadUrlResult> {
     return this.provider.generatePresignedDownloadUrl(input);
+  }
+
+  async uploadFile(input: UploadFileInput): Promise<void> {
+    return this.provider.uploadFile(input);
   }
 
   async deleteFile(key: string): Promise<void> {

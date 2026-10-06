@@ -124,6 +124,7 @@ describe('Storage Module', () => {
           downloadUrl: 'http://signed-dl-url',
           expiresAt: new Date(),
         }),
+        uploadFile: jest.fn().mockResolvedValue(undefined),
         deleteFile: jest.fn().mockResolvedValue(undefined),
         fileExists: jest.fn().mockResolvedValue(true),
       };
@@ -135,6 +136,13 @@ describe('Storage Module', () => {
 
       await service.generatePresignedDownloadUrl({ key: 'key' });
       expect(mockProvider.generatePresignedDownloadUrl).toHaveBeenCalled();
+
+      await service.uploadFile({
+        key: 'key',
+        body: Buffer.from('test'),
+        contentType: 'application/pdf',
+      });
+      expect(mockProvider.uploadFile).toHaveBeenCalled();
 
       await service.deleteFile('key');
       expect(mockProvider.deleteFile).toHaveBeenCalledWith('key');
