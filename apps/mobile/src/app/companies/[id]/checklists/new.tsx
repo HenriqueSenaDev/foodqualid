@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -60,6 +60,11 @@ export default function NewChecklistScreen() {
   const [photoError, setPhotoError] = useState<string | null>(null);
 
   const [attempt, setAttempt] = useState(0);
+  const scrollRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [categoryIndex]);
 
   useEffect(() => {
     if (!companyId) {
@@ -250,6 +255,7 @@ export default function NewChecklistScreen() {
     return (
       <>
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -357,25 +363,26 @@ export default function NewChecklistScreen() {
           })}
           {photoError ? <Text style={styles.errorText}>{photoError}</Text> : null}
           {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
+
+          <View style={styles.footer}>
+            <Button
+              label={categoryIndex > 0 ? 'Anterior' : 'Cancelar'}
+              variant="outline-dark"
+              disabled={submitting}
+              onPress={handleCancelOrPrevious}
+              style={styles.footerButton}
+            />
+            <Button
+              label={isLastCategory ? 'Finalizar' : 'Próxima categoria'}
+              variant="primary"
+              disabled={!isCategoryComplete}
+              loading={submitting}
+              onPress={() => void handleAdvance()}
+              style={styles.footerButtonWide}
+            />
+          </View>
         </ScrollView>
 
-        <View style={styles.footer}>
-          <Button
-            label={categoryIndex > 0 ? 'Anterior' : 'Cancelar'}
-            variant="outline-dark"
-            disabled={submitting}
-            onPress={handleCancelOrPrevious}
-            style={styles.footerButton}
-          />
-          <Button
-            label={isLastCategory ? 'Finalizar' : 'Próxima categoria'}
-            variant="primary"
-            disabled={!isCategoryComplete}
-            loading={submitting}
-            onPress={() => void handleAdvance()}
-            style={styles.footerButtonWide}
-          />
-        </View>
       </>
     );
   };
@@ -538,12 +545,9 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   footer: {
-    backgroundColor: colors.surface,
     flexDirection: 'row',
     gap: 12,
-    paddingBottom: 16,
-    paddingHorizontal: 20,
-    paddingTop: 12,
+    marginTop: 8,
   },
   footerButton: {
     flex: 1,
