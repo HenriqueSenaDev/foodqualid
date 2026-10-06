@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Request } from 'express';
+import { PrismaService } from '../database/prisma.service';
 import { AUTH_ERROR_CODES, JWTService, TokenPayload } from './jwt.service';
 
 export type AuthenticatedRequest = Request & { user: TokenPayload };
@@ -13,9 +14,12 @@ const BEARER_SCHEME = 'Bearer';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  constructor(private readonly jwtService: JWTService) {}
+  constructor(
+    private readonly jwtService: JWTService,
+    private readonly prisma: PrismaService,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const token = this.extractBearerToken(request);
 
@@ -27,7 +31,22 @@ export class JwtAuthGuard implements CanActivate {
       });
     }
 
-    request.user = this.jwtService.verifyAccessToken(token);
+    const payload = this.jwtService.verifyAccessToken(token);
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { deletedAt: true },
+    });
+
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        message: 'Usuário não encontrado ou inativo',
+        code: AUTH_ERROR_CODES.USER_INACTIVE,
+      });
+    }
+
+    request.user = payload;
 
     return true;
   }

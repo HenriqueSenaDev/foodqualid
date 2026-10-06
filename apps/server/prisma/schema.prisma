@@ -25,12 +25,10 @@ model User {
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
-  consultedCompanies Company[] @relation("CompanyConsultant")
-  ownedCompanies     Company[] @relation("CompanyOwner")
-  employer           Company?  @relation("CompanyEmployee", fields: [companyId], references: [id])
-  companyId          String?   @map("company_id") @db.Uuid
   consultedCompanies Company[]           @relation("CompanyConsultant")
   ownedCompanies     Company[]           @relation("CompanyOwner")
+  employer           Company?            @relation("CompanyEmployee", fields: [companyId], references: [id])
+  companyId          String?             @map("company_id") @db.Uuid
   verificationTokens VerificationToken[]
 
   @@index([companyId])

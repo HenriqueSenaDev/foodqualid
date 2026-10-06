@@ -87,7 +87,7 @@ export class AuthService {
       throw new UnauthorizedException({
         statusCode: 401,
         message: 'Usuário não encontrado ou inativo',
-        code: AUTH_ERROR_CODES.INVALID_REFRESH_TOKEN,
+        code: AUTH_ERROR_CODES.USER_INACTIVE,
       });
     }
 
