@@ -2,6 +2,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -20,6 +21,7 @@ export class ListCompaniesController {
   @UseGuards(JwtAuthGuard)
   handle(
     @Req() request: AuthenticatedRequest,
+    @Query('archived') archived?: string,
   ): Promise<CompanyListItem[]> {
     if (request.user.role !== UserRole.CONSULTANT) {
       throw new ForbiddenException(
@@ -27,6 +29,6 @@ export class ListCompaniesController {
       );
     }
 
-    return this.listCompanies.execute(request.user.sub);
+    return this.listCompanies.execute(request.user.sub, archived === 'true');
   }
 }
