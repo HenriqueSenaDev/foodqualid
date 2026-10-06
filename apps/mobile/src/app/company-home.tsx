@@ -15,7 +15,7 @@ type CompanyHomeParams = {
 
 export default function CompanyHomeScreen() {
   const router = useRouter();
-  const { name, address } = useLocalSearchParams<CompanyHomeParams>();
+  const { id, name, address } = useLocalSearchParams<CompanyHomeParams>();
 
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -33,7 +33,7 @@ export default function CompanyHomeScreen() {
 
       <View style={styles.content} />
 
-      <CompanyBottomNav activeTab="home" />
+      <CompanyBottomNav activeTab="home" companyId={id} companyName={name} />
     </View>
   );
 }
