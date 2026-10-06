@@ -38,7 +38,7 @@ export function CompanyHeader({ name, address, onBack, onArchive }: CompanyHeade
               onPress={onArchive}
               style={({ pressed }) => pressed && styles.pressed}
             >
-              <MaterialCommunityIcons name="archive-outline" size={24} color={colors.white} />
+              <MaterialCommunityIcons name="archive-outline" size={24} color={colors.danger} />
             </Pressable>
           ) : null}
         </View>
