@@ -21,6 +21,11 @@ import {
   ChecklistCategoryListItem,
   listChecklistCategories,
 } from '@/lib/checklist-categories';
+import {
+  ChecklistHistoryItem,
+  formatChecklistDate,
+  listChecklists,
+} from '@/lib/checklists';
 import { ApiError } from '@/lib/http-client';
 
 type ScreenState =
@@ -30,22 +35,29 @@ type ScreenState =
       status: 'success';
       companyName: string;
       categories: ChecklistCategoryListItem[];
+      checklists: ChecklistHistoryItem[];
     };
 
 export default function ChecklistCategoriesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id: companyId, created } = useLocalSearchParams<{
+  const { id: companyId, created, checklistCreated } = useLocalSearchParams<{
     id: string;
     created?: string;
+    checklistCreated?: string;
   }>();
 
-  const [dismissedCreated, setDismissedCreated] = useState<string | null>(null);
-  const isToastVisible = Boolean(created) && created !== dismissedCreated;
+  const toastKey = checklistCreated ?? created;
+  const toastMessage = checklistCreated
+    ? 'Checklist registrado com sucesso'
+    : 'Categoria cadastrada com sucesso';
+
+  const [dismissedToast, setDismissedToast] = useState<string | null>(null);
+  const isToastVisible = Boolean(toastKey) && toastKey !== dismissedToast;
 
   const handleDismissToast = useCallback(
-    () => setDismissedCreated(created ?? null),
-    [created],
+    () => setDismissedToast(toastKey ?? null),
+    [toastKey],
   );
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
@@ -60,11 +72,15 @@ export default function ChecklistCategoriesScreen() {
     );
 
     try {
-      const response = await listChecklistCategories(companyId);
+      const [response, checklists] = await Promise.all([
+        listChecklistCategories(companyId),
+        listChecklists(companyId),
+      ]);
       setState({
         status: 'success',
         companyName: response.companyName,
         categories: response.categories,
+        checklists,
       });
     } catch (error) {
       setState((prevState) => {
@@ -82,11 +98,15 @@ export default function ChecklistCategoriesScreen() {
     if (!companyId) return;
     setIsRefreshing(true);
     try {
-      const response = await listChecklistCategories(companyId);
+      const [response, checklists] = await Promise.all([
+        listChecklistCategories(companyId),
+        listChecklists(companyId),
+      ]);
       setState({
         status: 'success',
         companyName: response.companyName,
         categories: response.categories,
+        checklists,
       });
     } catch {
       // keep existing state on refresh error
@@ -124,6 +144,26 @@ export default function ChecklistCategoriesScreen() {
 
   const renderHeader = () => (
     <View style={styles.headerSection}>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>HISTÓRICO DE CHECKLIST</Text>
+        <Button
+          label="Nova inspeção"
+          variant="primary"
+          onPress={() => router.push(`/companies/${companyId}/checklists/new` as any)}
+          icon={<MaterialCommunityIcons name="plus" size={18} color={colors.brandDeep} />}
+        />
+      </View>
+      {state.status === 'success'
+        ? state.checklists.map((checklist) => (
+            <View key={checklist.id} style={styles.card}>
+              <Text style={styles.cardName}>Checklist operacional da unidade</Text>
+              <Text style={styles.cardCount}>
+                {formatChecklistDate(checklist.createdAt)} · {checklist.categoriesCount}{' '}
+                {checklist.categoriesCount === 1 ? 'categoria' : 'categorias'}
+              </Text>
+            </View>
+          ))
+        : null}
       <View style={styles.titleRow}>
         <Text style={styles.title}>CATEGORIAS</Text>
         <Button
@@ -227,7 +267,7 @@ export default function ChecklistCategoriesScreen() {
       )}
 
       <Toast
-        message="Categoria cadastrada com sucesso"
+        message={toastMessage}
         visible={isToastVisible}
         onDismiss={handleDismissToast}
       />
