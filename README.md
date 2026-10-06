@@ -35,25 +35,22 @@ cp apps/mobile/.env.example apps/mobile/.env
 
 The root `.env` holds the database URL and the JWT secrets used by the backend. The mobile `.env` holds `EXPO_PUBLIC_BASE_URL`, the backend address reachable from the device or emulator.
 
-### 3. Start the database
+### 3. Start local services (Database & S3 Storage)
 
-Create the PostgreSQL 17 container:
+Start PostgreSQL 17 and MinIO (S3 object storage) with Docker Compose:
 
 ```bash
-docker run -d \
-  --name foodqualid-db \
-  -e POSTGRES_USER=root \
-  -e POSTGRES_PASSWORD=root \
-  -e POSTGRES_DB=foodqualid \
-  -p 5432:5432 \
-  -v foodqualid-db-data:/var/lib/postgresql/data \
-  postgres:17
+docker compose up -d
 ```
 
-For subsequent development sessions, start the existing container with:
+- **PostgreSQL**: Accessible at `localhost:5432`
+- **MinIO S3 API**: Accessible at `http://localhost:9000`
+- **MinIO Web Console**: Accessible at `http://localhost:9001` (user: `minioadmin`, password: `minioadmin`)
+
+To stop the services:
 
 ```bash
-docker start foodqualid-db
+docker compose down
 ```
 
 ### 4. Run the development environment
