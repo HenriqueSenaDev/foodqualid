@@ -59,9 +59,10 @@ model Company {
   owner     User   @relation("CompanyOwner", fields: [ownerId], references: [id])
   employees User[] @relation("CompanyEmployee")
 
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  archivedAt DateTime? @map("archived_at")
+  deletedAt  DateTime? @map("deleted_at")
 
   @@map("companies")
 }
