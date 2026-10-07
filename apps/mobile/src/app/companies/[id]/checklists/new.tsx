@@ -50,7 +50,10 @@ const OPTION_SELECTED_STYLE = {
 
 export default function NewChecklistScreen() {
   const router = useRouter();
-  const { id: companyId } = useLocalSearchParams<{ id: string }>();
+  const { id: companyId, companyName: companyNameParam } = useLocalSearchParams<{
+    id: string;
+    companyName?: string;
+  }>();
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [categoryIndex, setCategoryIndex] = useState(0);
@@ -61,6 +64,11 @@ export default function NewChecklistScreen() {
 
   const [attempt, setAttempt] = useState(0);
   const scrollRef = useRef<ScrollView>(null);
+
+  const currentCompanyName =
+    (state.status === 'ready' ? state.template.companyName : null) ??
+    companyNameParam ??
+    undefined;
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -116,8 +124,11 @@ export default function NewChecklistScreen() {
   );
 
   const goBackToList = useCallback(() => {
-    router.replace(`/companies/${companyId}/checklist-categories` as any);
-  }, [router, companyId]);
+    router.replace({
+      pathname: `/companies/${companyId}/checklist-categories` as any,
+      params: currentCompanyName ? { companyName: currentCompanyName } : {},
+    } as any);
+  }, [router, companyId, currentCompanyName]);
 
   const selectType = (itemId: string, type: ChecklistAnswerType) => {
     setAnswers((current) => ({
@@ -199,7 +210,10 @@ export default function NewChecklistScreen() {
       );
       router.replace({
         pathname: `/companies/${companyId}/checklist-categories` as any,
-        params: { checklistCreated: Date.now().toString() },
+        params: {
+          checklistCreated: Date.now().toString(),
+          ...(currentCompanyName ? { companyName: currentCompanyName } : {}),
+        },
       } as any);
     } catch (error) {
       setSubmitError(
@@ -391,7 +405,7 @@ export default function NewChecklistScreen() {
     <View style={styles.screen}>
       <StatusBar style="light" />
       <ChecklistHeader
-        companyName={state.status === 'ready' ? state.template.companyName : undefined}
+        companyName={currentCompanyName}
         title="Checklists"
         onBack={goBackToList}
       />
@@ -399,7 +413,7 @@ export default function NewChecklistScreen() {
       {companyId ? (
         <CompanyBottomNav
           companyId={companyId}
-          companyName={state.status === 'ready' ? state.template.companyName : undefined}
+          companyName={currentCompanyName}
           activeTab="checklists"
         />
       ) : null}

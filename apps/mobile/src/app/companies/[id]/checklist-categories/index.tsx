@@ -33,17 +33,23 @@ type ScreenState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | {
-      status: 'success';
-      companyName: string;
-      categories: ChecklistCategoryListItem[];
-      checklists: ChecklistHistoryItem[];
-    };
+    status: 'success';
+    companyName: string;
+    categories: { items: ChecklistCategoryListItem[]; error: string | null };
+    checklists: { items: ChecklistHistoryItem[]; error: string | null };
+  };
 
 export default function ChecklistCategoriesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id: companyId, created, checklistCreated } = useLocalSearchParams<{
+  const {
+    id: companyId,
+    companyName: companyNameParam,
+    created,
+    checklistCreated,
+  } = useLocalSearchParams<{
     id: string;
+    companyName?: string;
     created?: string;
     checklistCreated?: string;
   }>();
@@ -64,7 +70,7 @@ export default function ChecklistCategoriesScreen() {
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const fetchCategories = useCallback(async () => {
+  const fetchData = useCallback(async () => {
     if (!companyId) return;
 
     // Only set full-screen loading state if no success data is present yet
@@ -72,45 +78,109 @@ export default function ChecklistCategoriesScreen() {
       prevState.status === 'success' ? prevState : { status: 'loading' },
     );
 
-    try {
-      const [response, checklists] = await Promise.all([
-        listChecklistCategories(companyId),
-        listChecklists(companyId),
-      ]);
-      setState({
-        status: 'success',
-        companyName: response.companyName,
-        categories: response.categories,
-        checklists,
-      });
-    } catch (error) {
-      setState((prevState) => {
-        if (prevState.status === 'success') return prevState;
-        const message =
-          error instanceof ApiError
-            ? error.message
-            : 'Não foi possível carregar as categorias. Tente novamente.';
-        return { status: 'error', message };
-      });
+    const [categoriesResult, checklistsResult] = await Promise.allSettled([
+      listChecklistCategories(companyId),
+      listChecklists(companyId),
+    ]);
+
+    if (
+      categoriesResult.status === 'rejected' &&
+      checklistsResult.status === 'rejected'
+    ) {
+      const err = categoriesResult.reason;
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Não foi possível carregar as informações. Tente novamente.';
+      setState({ status: 'error', message });
+      return;
     }
+
+    const companyName =
+      categoriesResult.status === 'fulfilled'
+        ? categoriesResult.value.companyName
+        : '';
+
+    const categoriesItems =
+      categoriesResult.status === 'fulfilled'
+        ? categoriesResult.value.categories
+        : [];
+    const categoriesError =
+      categoriesResult.status === 'rejected'
+        ? categoriesResult.reason instanceof ApiError
+          ? categoriesResult.reason.message
+          : 'Não foi possível carregar as categorias.'
+        : null;
+
+    const checklistsItems =
+      checklistsResult.status === 'fulfilled'
+        ? checklistsResult.value
+        : [];
+    const checklistsError =
+      checklistsResult.status === 'rejected'
+        ? checklistsResult.reason instanceof ApiError
+          ? checklistsResult.reason.message
+          : 'Não foi possível carregar os checklists.'
+        : null;
+
+    setState({
+      status: 'success',
+      companyName,
+      categories: { items: categoriesItems, error: categoriesError },
+      checklists: { items: checklistsItems, error: checklistsError },
+    });
   }, [companyId]);
 
   const handleRefresh = useCallback(async () => {
     if (!companyId) return;
     setIsRefreshing(true);
     try {
-      const [response, checklists] = await Promise.all([
+      const [categoriesResult, checklistsResult] = await Promise.allSettled([
         listChecklistCategories(companyId),
         listChecklists(companyId),
       ]);
-      setState({
-        status: 'success',
-        companyName: response.companyName,
-        categories: response.categories,
-        checklists,
+
+      setState((prevState) => {
+        const prevCompanyName =
+          prevState.status === 'success' ? prevState.companyName : '';
+        const companyName =
+          categoriesResult.status === 'fulfilled'
+            ? categoriesResult.value.companyName
+            : prevCompanyName;
+
+        const categoriesItems =
+          categoriesResult.status === 'fulfilled'
+            ? categoriesResult.value.categories
+            : prevState.status === 'success'
+              ? prevState.categories.items
+              : [];
+        const categoriesError =
+          categoriesResult.status === 'rejected'
+            ? categoriesResult.reason instanceof ApiError
+              ? categoriesResult.reason.message
+              : 'Não foi possível carregar as categorias.'
+            : null;
+
+        const checklistsItems =
+          checklistsResult.status === 'fulfilled'
+            ? checklistsResult.value
+            : prevState.status === 'success'
+              ? prevState.checklists.items
+              : [];
+        const checklistsError =
+          checklistsResult.status === 'rejected'
+            ? checklistsResult.reason instanceof ApiError
+              ? checklistsResult.reason.message
+              : 'Não foi possível carregar os checklists.'
+            : null;
+
+        return {
+          status: 'success',
+          companyName,
+          categories: { items: categoriesItems, error: categoriesError },
+          checklists: { items: checklistsItems, error: checklistsError },
+        };
       });
-    } catch {
-      // keep existing state on refresh error
     } finally {
       setIsRefreshing(false);
     }
@@ -122,7 +192,7 @@ export default function ChecklistCategoriesScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void fetchCategories();
+      void fetchData();
 
       const onBackPress = () => {
         handleBack();
@@ -137,25 +207,58 @@ export default function ChecklistCategoriesScreen() {
       return () => {
         subscription.remove();
       };
-    }, [fetchCategories, handleBack]),
+    }, [fetchData, handleBack]),
   );
 
   const currentCompanyName =
-    state.status === 'success' ? state.companyName : undefined;
+    (state.status === 'success' ? state.companyName : null) ??
+    companyNameParam ??
+    undefined;
 
   const renderHeader = () => (
     <View style={styles.headerSection}>
       <View style={styles.titleRow}>
-        <Text style={styles.title}>HISTÓRICO DE CHECKLIST</Text>
+        <Text style={styles.title}>CHECKLISTS</Text>
         <Button
           label="Nova inspeção"
           variant="primary"
-          onPress={() => router.push(`/companies/${companyId}/checklists/new` as any)}
+          onPress={() =>
+            router.push({
+              pathname: `/companies/${companyId}/checklists/new` as any,
+              params: currentCompanyName
+                ? { companyName: currentCompanyName }
+                : {},
+            } as any)
+          }
           icon={<MaterialCommunityIcons name="plus" size={18} color={colors.brandDeep} />}
         />
       </View>
-      {state.status === 'success'
-        ? state.checklists.map((checklist) => (
+      {state.status === 'success' ? (
+        state.checklists.error ? (
+          <View style={styles.sectionErrorCard}>
+            <MaterialCommunityIcons
+              name="alert-circle-outline"
+              size={24}
+              color={colors.danger}
+            />
+            <Text style={styles.sectionErrorText}>{state.checklists.error}</Text>
+            <Button
+              label="Tentar novamente"
+              variant="outline-dark"
+              onPress={fetchData}
+            />
+          </View>
+        ) : state.checklists.items.length === 0 ? (
+          <View style={styles.sectionEmptyContainer}>
+            <MaterialCommunityIcons
+              name="clipboard-text-outline"
+              size={36}
+              color={colors.textDarkMuted}
+            />
+            <Text style={styles.emptyText}>Nenhum checklist registrado ainda.</Text>
+          </View>
+        ) : (
+          state.checklists.items.map((checklist) => (
             <View key={checklist.id} style={styles.card}>
               <Text style={styles.cardName}>Checklist operacional da unidade</Text>
               <Text style={styles.cardCount}>
@@ -164,11 +267,12 @@ export default function ChecklistCategoriesScreen() {
               </Text>
             </View>
           ))
-        : null}
+        )
+      ) : null}
       <View style={styles.titleRow}>
         <Text style={styles.title}>CATEGORIAS</Text>
         <Button
-          label="Cadastrar nova categoria"
+          label="Nova categoria"
           variant="primary"
           onPress={() =>
             router.push(
@@ -189,6 +293,21 @@ export default function ChecklistCategoriesScreen() {
           }
         />
       </View>
+      {state.status === 'success' && state.categories.error ? (
+        <View style={styles.sectionErrorCard}>
+          <MaterialCommunityIcons
+            name="alert-circle-outline"
+            size={24}
+            color={colors.danger}
+          />
+          <Text style={styles.sectionErrorText}>{state.categories.error}</Text>
+          <Button
+            label="Tentar novamente"
+            variant="outline-dark"
+            onPress={fetchData}
+          />
+        </View>
+      ) : null}
     </View>
   );
 
@@ -217,7 +336,7 @@ export default function ChecklistCategoriesScreen() {
           {renderHeader()}
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.brandDeep} />
-            <Text style={styles.loadingText}>Carregando categorias...</Text>
+            <Text style={styles.loadingText}>Carregando checklists e categorias...</Text>
           </View>
         </View>
       ) : state.status === 'error' ? (
@@ -233,13 +352,13 @@ export default function ChecklistCategoriesScreen() {
             <Button
               label="Tentar novamente"
               variant="outline-dark"
-              onPress={fetchCategories}
+              onPress={fetchData}
             />
           </View>
         </View>
       ) : (
         <FlatList
-          data={state.categories}
+          data={state.categories.error ? [] : state.categories.items}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <View style={styles.card}>
@@ -250,7 +369,7 @@ export default function ChecklistCategoriesScreen() {
             </View>
           )}
           ListHeaderComponent={renderHeader}
-          ListEmptyComponent={renderEmpty}
+          ListEmptyComponent={!state.categories.error ? renderEmpty : null}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
@@ -367,6 +486,30 @@ const styles = StyleSheet.create({
   emptyText: {
     color: colors.textDarkMuted,
     fontSize: 13,
+    textAlign: 'center',
+  },
+  sectionEmptyContainer: {
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+    marginHorizontal: 20,
+    paddingVertical: 20,
+  },
+  sectionErrorCard: {
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    borderColor: colors.danger,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 10,
+    marginBottom: 12,
+    marginHorizontal: 20,
+    padding: 16,
+  },
+  sectionErrorText: {
+    color: colors.danger,
+    fontSize: 13,
+    lineHeight: 18,
     textAlign: 'center',
   },
 });

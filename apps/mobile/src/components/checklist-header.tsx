@@ -45,7 +45,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandDeep,
   },
   content: {
-    paddingHorizontal: 16,
+    justifyContent: 'center',
+    minHeight: 70,
+    paddingHorizontal: 20,
     paddingVertical: 12,
   },
   titleRow: {
@@ -54,15 +56,18 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   backButton: {
-    padding: 6,
+    alignItems: 'center',
     borderRadius: 20,
+    justifyContent: 'center',
+    padding: 6,
   },
   pressed: {
-    opacity: 0.7,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    opacity: 0.7,
   },
   titleTextContainer: {
     flex: 1,
+    justifyContent: 'center',
   },
   companyName: {
     color: colors.brandLime,
