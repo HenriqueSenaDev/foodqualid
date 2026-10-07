@@ -8,9 +8,10 @@ type CompanyHeaderProps = {
   name: string;
   address?: string | null;
   onBack: () => void;
+  onArchive?: () => void;
 };
 
-export function CompanyHeader({ name, address, onBack }: CompanyHeaderProps) {
+export function CompanyHeader({ name, address, onBack, onArchive }: CompanyHeaderProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -29,6 +30,17 @@ export function CompanyHeader({ name, address, onBack }: CompanyHeaderProps) {
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
+          {onArchive ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Arquivar empresa"
+              hitSlop={12}
+              onPress={onArchive}
+              style={({ pressed }) => pressed && styles.pressed}
+            >
+              <MaterialCommunityIcons name="archive-outline" size={24} color={colors.danger} />
+            </Pressable>
+          ) : null}
         </View>
         {address ? (
           <Text style={styles.address} numberOfLines={1}>

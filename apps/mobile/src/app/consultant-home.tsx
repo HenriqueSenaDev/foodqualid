@@ -2,22 +2,26 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
+import { ArchivedCompanyCard } from '@/components/archived-company-card';
 import { Button } from '@/components/button';
 import { CompanyCard } from '@/components/company-card';
 import { Spinner } from '@/components/spinner';
+import { UnarchiveCompanyModal } from '@/components/unarchive-company-modal';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import { CompanyListItem, listCompanies } from '@/lib/companies';
 import { ApiError } from '@/lib/http-client';
 
+type Tab = 'active' | 'archived';
+
 type ScreenState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'success'; companies: CompanyListItem[] };
+  | { status: 'success'; active: CompanyListItem[]; archived: CompanyListItem[] };
 
 export default function ConsultantHomeScreen() {
   const router = useRouter();
@@ -29,13 +33,15 @@ export default function ConsultantHomeScreen() {
   const handleDismissToast = useCallback(() => setDismissedCreated(created ?? null), [created]);
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
+  const [tab, setTab] = useState<Tab>('active');
+  const [companyToUnarchive, setCompanyToUnarchive] = useState<string | null>(null);
 
   const fetchCompanies = useCallback(async () => {
     setState((prev) => (prev.status === 'success' ? prev : { status: 'loading' }));
 
     try {
-      const companies = await listCompanies();
-      setState({ status: 'success', companies });
+      const [active, archived] = await Promise.all([listCompanies(), listCompanies(true)]);
+      setState({ status: 'success', active, archived });
     } catch (error) {
       setState((prev) => {
         if (prev.status === 'success') return prev;
@@ -54,21 +60,53 @@ export default function ConsultantHomeScreen() {
     }, [fetchCompanies]),
   );
 
+  const handleUnarchived = useCallback(() => {
+    setCompanyToUnarchive(null);
+    void fetchCompanies();
+  }, [fetchCompanies]);
+
+  const renderTab = (value: Tab, label: string) => {
+    const isSelected = tab === value;
+
+    return (
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: isSelected }}
+        onPress={() => setTab(value)}
+        style={[styles.tab, isSelected ? styles.tabSelected : styles.tabIdle]}
+      >
+        <Text style={[styles.tabLabel, isSelected ? styles.tabLabelSelected : styles.tabLabelIdle]}>
+          {label}
+        </Text>
+      </Pressable>
+    );
+  };
+
   const renderHeader = () => (
-    <View style={styles.titleRow}>
-      <Text style={styles.title}>EMPRESAS</Text>
-      <Button
-        label="Nova empresa"
-        onPress={() => router.push('/create-company')}
-        icon={<MaterialCommunityIcons name="plus" size={18} color={colors.brandDeep} />}
-      />
+    <View>
+      <View style={styles.tabs}>
+        {renderTab('active', 'Empresas ativas')}
+        {renderTab('archived', 'Empresas arquivadas')}
+      </View>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>{tab === 'active' ? 'EMPRESAS' : 'EMPRESAS ARQUIVADAS'}</Text>
+        {tab === 'active' ? (
+          <Button
+            label="Nova empresa"
+            onPress={() => router.push('/create-company')}
+            icon={<MaterialCommunityIcons name="plus" size={18} color={colors.brandDeep} />}
+          />
+        ) : null}
+      </View>
     </View>
   );
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
       <MaterialCommunityIcons name="office-building-outline" size={48} color={colors.textDarkMuted} />
-      <Text style={styles.emptyText}>Nenhuma empresa cadastrada ainda.</Text>
+      <Text style={styles.emptyText}>
+        {tab === 'active' ? 'Nenhuma empresa cadastrada ainda.' : 'Nenhuma empresa arquivada.'}
+      </Text>
     </View>
   );
 
@@ -99,20 +137,29 @@ export default function ConsultantHomeScreen() {
         </View>
       ) : (
         <FlatList
-          data={state.companies}
+          data={tab === 'active' ? state.active : state.archived}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <CompanyCard
-              name={item.name}
-              address={item.address}
-              onPress={() =>
-                router.push({
-                  pathname: '/company-home',
-                  params: { id: item.id, name: item.name, address: item.address ?? '' },
-                })
-              }
-            />
-          )}
+          renderItem={({ item }) =>
+            tab === 'active' || !item.archivedAt ? (
+              <CompanyCard
+                name={item.name}
+                address={item.address}
+                onPress={() =>
+                  router.push({
+                    pathname: '/company-home',
+                    params: { id: item.id, name: item.name, address: item.address ?? '' },
+                  })
+                }
+              />
+            ) : (
+              <ArchivedCompanyCard
+                name={item.name}
+                address={item.address}
+                archivedAt={item.archivedAt}
+                onReactivate={() => setCompanyToUnarchive(item.id)}
+              />
+            )
+          }
           ListHeaderComponent={renderHeader}
           ListEmptyComponent={renderEmpty}
           contentContainerStyle={[
@@ -122,6 +169,13 @@ export default function ConsultantHomeScreen() {
           showsVerticalScrollIndicator={false}
         />
       )}
+
+      <UnarchiveCompanyModal
+        visible={companyToUnarchive !== null}
+        companyId={companyToUnarchive ?? ''}
+        onCancel={() => setCompanyToUnarchive(null)}
+        onUnarchived={handleUnarchived}
+      />
 
       <Toast
         message="Empresa cadastrada com sucesso"
@@ -139,6 +193,35 @@ const styles = StyleSheet.create({
   },
   centeredContainer: {
     flex: 1,
+  },
+  tabs: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+  },
+  tab: {
+    alignItems: 'center',
+    borderRadius: 8,
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+  },
+  tabSelected: {
+    backgroundColor: colors.brandDeep,
+  },
+  tabIdle: {
+    backgroundColor: colors.tabInactive,
+  },
+  tabLabel: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  tabLabelSelected: {
+    color: colors.white,
+  },
+  tabLabelIdle: {
+    color: colors.textDark,
   },
   titleRow: {
     alignItems: 'center',

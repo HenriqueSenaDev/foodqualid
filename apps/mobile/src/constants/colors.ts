@@ -10,6 +10,7 @@ export const colors = {
   textMuted: '#C4CECC',
   textDark: '#123B35',
   textDarkMuted: '#5C7875',
+  tabInactive: '#DFE5EC',
   danger: '#FF765C',
   toastBg: '#C9E8D6',
   toastText: '#123B35',

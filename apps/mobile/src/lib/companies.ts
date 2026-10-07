@@ -40,13 +40,32 @@ export type CompanyListItem = {
   id: string;
   name: string;
   address: string | null;
+  archivedAt: string | null;
 };
 
-export async function listCompanies(): Promise<CompanyListItem[]> {
+export async function listCompanies(archived = false): Promise<CompanyListItem[]> {
   try {
-    const response = await httpClient.get<CompanyListItem[]>('/companies');
+    const response = await httpClient.get<CompanyListItem[]>('/companies', {
+      params: archived ? { archived: true } : undefined,
+    });
     return response.data;
   } catch (error) {
     throw toApiError(error, 'Não foi possível carregar as empresas. Tente novamente.');
+  }
+}
+
+export async function archiveCompany(companyId: string): Promise<void> {
+  try {
+    await httpClient.patch(`/companies/${companyId}/archive`);
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível arquivar a empresa. Tente novamente.');
+  }
+}
+
+export async function unarchiveCompany(companyId: string): Promise<void> {
+  try {
+    await httpClient.patch(`/companies/${companyId}/unarchive`);
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível reativar a empresa. Tente novamente.');
   }
 }
