@@ -6,6 +6,7 @@ import { ChecklistCategoriesModule } from './domain/checklist-categories/module'
 import { CompaniesModule } from './domain/companies/module';
 import { EmployeesModule } from './domain/employees/module';
 import { MonthlyReportsModule } from './domain/monthly-reports/module';
+import { ProductsModule } from './domain/products/module';
 import { StorageModule } from './shared/storage/storage.module';
 
 @Module({
@@ -17,6 +18,7 @@ import { StorageModule } from './shared/storage/storage.module';
     EmployeesModule,
     ChecklistCategoriesModule,
     MonthlyReportsModule,
+    ProductsModule,
     StorageModule,
   ],
 })
