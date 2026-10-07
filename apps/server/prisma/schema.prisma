@@ -55,10 +55,11 @@ model Company {
   consultantId String @map("consultant_id") @db.Uuid
   consultant   User   @relation("CompanyConsultant", fields: [consultantId], references: [id])
 
-  ownerId   String @map("owner_id") @db.Uuid
-  owner     User   @relation("CompanyOwner", fields: [ownerId], references: [id])
-  employees User[] @relation("CompanyEmployee")
+  ownerId             String              @map("owner_id") @db.Uuid
+  owner               User                @relation("CompanyOwner", fields: [ownerId], references: [id])
+  employees           User[]              @relation("CompanyEmployee")
   checklistCategories ChecklistCategory[]
+  checklists          Checklist[]
   monthlyReports      MonthlyReport[]
 
   createdAt  DateTime  @default(now()) @map("created_at")
@@ -86,10 +87,11 @@ model ChecklistCategory {
 }
 
 model ChecklistCategoryItem {
-  id         String            @id @default(uuid()) @db.Uuid
+  id         String                        @id @default(uuid()) @db.Uuid
   statement  String
-  categoryId String            @map("category_id") @db.Uuid
-  category   ChecklistCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  categoryId String                        @map("category_id") @db.Uuid
+  category   ChecklistCategory             @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  answers    ChecklistCategoryItemAnswer[]
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
@@ -97,6 +99,46 @@ model ChecklistCategoryItem {
 
   @@index([categoryId])
   @@map("checklist_category_items")
+}
+
+enum ChecklistAnswerType {
+  COMPLIANT
+  NON_COMPLIANT
+  NOT_APPLICABLE
+
+  @@map("checklist_answer_type")
+}
+
+model Checklist {
+  id        String                        @id @default(uuid()) @db.Uuid
+  companyId String                        @map("company_id") @db.Uuid
+  company   Company                       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  answers   ChecklistCategoryItemAnswer[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([companyId])
+  @@map("checklists")
+}
+
+model ChecklistCategoryItemAnswer {
+  id            String                @id @default(uuid()) @db.Uuid
+  checklistId   String                @map("checklist_id") @db.Uuid
+  checklist     Checklist             @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  itemId        String                @map("item_id") @db.Uuid
+  item          ChecklistCategoryItem @relation(fields: [itemId], references: [id])
+  type          ChecklistAnswerType
+  notes         String?
+  storageFileId String?               @map("storage_file_id") @db.Uuid
+  storageFile   StorageFile?          @relation(fields: [storageFileId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([checklistId, itemId])
+  @@index([itemId])
+  @@index([storageFileId])
+  @@map("checklist_category_item_answers")
 }
 
 enum MonthlyReportStatus {
@@ -117,6 +159,7 @@ model StorageFile {
   deletedAt  DateTime? @map("deleted_at")
 
   monthlyReports MonthlyReport[]
+  checklistAnswers ChecklistCategoryItemAnswer[]
 
   @@map("storage_files")
 }
@@ -138,5 +181,3 @@ model MonthlyReport {
   @@index([storageFileId])
   @@map("monthly_reports")
 }
-
-

@@ -68,7 +68,7 @@ export default function CompanyHomeScreen() {
 
       <View style={styles.content} />
 
-      <CompanyBottomNav activeTab="home" />
+      <CompanyBottomNav activeTab="home" companyId={id} companyName={name} />
 
       <EditCompanyModal
         visible={editVisible}

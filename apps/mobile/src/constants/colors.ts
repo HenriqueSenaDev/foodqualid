@@ -14,4 +14,6 @@ export const colors = {
   danger: '#FF765C',
   toastBg: '#C9E8D6',
   toastText: '#123B35',
+  answerIdle: '#DFE5EC',
+  answerNotApplicable: '#FFC95A',
 } as const;
