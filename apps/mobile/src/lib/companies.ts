@@ -39,9 +39,41 @@ export async function createCompany(payload: CreateCompanyPayload): Promise<Comp
 export type CompanyListItem = {
   id: string;
   name: string;
+  cnpj: string;
   address: string | null;
   archivedAt: string | null;
+  ownerName: string;
+  ownerEmail: string;
 };
+
+export type UpdateCompanyPayload = {
+  name: string;
+  cnpj: string;
+  address?: string;
+  ownerName: string;
+  ownerEmail: string;
+};
+
+export async function updateCompany(
+  companyId: string,
+  payload: UpdateCompanyPayload,
+): Promise<CompanyListItem> {
+  const address = payload.address?.trim();
+
+  try {
+    const response = await httpClient.patch<CompanyListItem>(`/companies/${companyId}`, {
+      name: payload.name.trim(),
+      cnpj: onlyDigits(payload.cnpj),
+      ...(address !== undefined ? { address } : {}),
+      ownerName: payload.ownerName.trim(),
+      ownerEmail: payload.ownerEmail.trim(),
+    });
+
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível atualizar a empresa. Tente novamente.');
+  }
+}
 
 export async function listCompanies(archived = false): Promise<CompanyListItem[]> {
   try {

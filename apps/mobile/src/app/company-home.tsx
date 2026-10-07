@@ -6,7 +6,9 @@ import { StyleSheet, View } from 'react-native';
 import { ArchiveCompanyModal } from '@/components/archive-company-modal';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { CompanyHeader } from '@/components/company-header';
+import { EditCompanyModal } from '@/components/edit-company-modal';
 import { colors } from '@/constants/colors';
+import { CompanyListItem } from '@/lib/companies';
 
 type CompanyHomeParams = {
   id: string;
@@ -18,7 +20,17 @@ export default function CompanyHomeScreen() {
   const router = useRouter();
   const { id, name, address } = useLocalSearchParams<CompanyHomeParams>();
 
+  const [editVisible, setEditVisible] = useState(false);
   const [archiveVisible, setArchiveVisible] = useState(false);
+  const [updatedData, setUpdatedData] = useState<{
+    name: string;
+    address?: string | null;
+  } | null>(null);
+
+  const displayName = updatedData?.name ?? name ?? '';
+  const displayAddress = updatedData
+    ? updatedData.address || null
+    : address || null;
 
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -34,19 +46,36 @@ export default function CompanyHomeScreen() {
     router.replace('/consultant-home');
   }, [router]);
 
+  const handleSaved = useCallback(
+    (updated: CompanyListItem) => {
+      setUpdatedData({ name: updated.name, address: updated.address });
+      setEditVisible(false);
+      router.setParams({ name: updated.name, address: updated.address ?? '' });
+    },
+    [router],
+  );
+
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
       <CompanyHeader
-        name={name ?? ''}
-        address={address || null}
+        name={displayName}
+        address={displayAddress}
         onBack={handleBack}
+        onEdit={() => setEditVisible(true)}
         onArchive={() => setArchiveVisible(true)}
       />
 
       <View style={styles.content} />
 
       <CompanyBottomNav activeTab="home" />
+
+      <EditCompanyModal
+        visible={editVisible}
+        companyId={id}
+        onCancel={() => setEditVisible(false)}
+        onSaved={handleSaved}
+      />
 
       <ArchiveCompanyModal
         visible={archiveVisible}
