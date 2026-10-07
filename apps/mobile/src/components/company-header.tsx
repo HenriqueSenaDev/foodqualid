@@ -8,10 +8,11 @@ type CompanyHeaderProps = {
   name: string;
   address?: string | null;
   onBack: () => void;
+  onEdit?: () => void;
   onArchive?: () => void;
 };
 
-export function CompanyHeader({ name, address, onBack, onArchive }: CompanyHeaderProps) {
+export function CompanyHeader({ name, address, onBack, onEdit, onArchive }: CompanyHeaderProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -30,6 +31,17 @@ export function CompanyHeader({ name, address, onBack, onArchive }: CompanyHeade
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
+          {onEdit ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Editar empresa"
+              hitSlop={12}
+              onPress={onEdit}
+              style={({ pressed }) => pressed && styles.pressed}
+            >
+              <MaterialCommunityIcons name="square-edit-outline" size={24} color={colors.white} />
+            </Pressable>
+          ) : null}
           {onArchive ? (
             <Pressable
               accessibilityRole="button"
