@@ -5,7 +5,7 @@ import { colors } from '@/constants/colors';
 
 import { Spinner } from './spinner';
 
-export type ButtonVariant = 'primary' | 'outline' | 'dark' | 'outline-dark';
+export type ButtonVariant = 'primary' | 'outline' | 'dark' | 'outline-dark' | 'danger';
 
 type ButtonProps = {
   label: string;
@@ -32,6 +32,8 @@ export function Button({
     switch (variant) {
       case 'dark':
         return styles.dark;
+      case 'danger':
+        return styles.danger;
       case 'outline-dark':
         return styles.outlineDark;
       case 'outline':
@@ -46,6 +48,8 @@ export function Button({
     switch (variant) {
       case 'dark':
         return styles.darkLabel;
+      case 'danger':
+        return styles.dangerLabel;
       case 'outline-dark':
         return styles.outlineDarkLabel;
       case 'outline':
@@ -59,6 +63,7 @@ export function Button({
   const getSpinnerColor = () => {
     switch (variant) {
       case 'dark':
+      case 'danger':
         return colors.white;
       case 'outline-dark':
         return colors.brandDeep;
@@ -121,6 +126,9 @@ const styles = StyleSheet.create({
   dark: {
     backgroundColor: colors.brandDeep,
   },
+  danger: {
+    backgroundColor: colors.danger,
+  },
   outlineDark: {
     backgroundColor: 'transparent',
     borderColor: colors.brandDeep,
@@ -141,6 +149,9 @@ const styles = StyleSheet.create({
   },
   outlineLabel: {
     color: colors.brandLime,
+  },
+  dangerLabel: {
+    color: colors.white,
   },
   darkLabel: {
     color: colors.white,

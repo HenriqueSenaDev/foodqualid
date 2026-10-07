@@ -16,6 +16,7 @@ import { RecoverPasswordDto } from './recover-password.dto';
 import { RefreshTokenDto } from './refresh-token.dto';
 import { ResetPasswordDto } from './reset-password.dto';
 import { SignInDto } from './sign-in.dto';
+import { USER_ACCESS_INCLUDE, isUserInactive } from './user-access';
 
 export type AuthenticatedUser = {
   id: string;
@@ -46,9 +47,12 @@ export class AuthService {
   ) {}
 
   async signIn({ email, password }: SignInDto): Promise<SignInResult> {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      include: USER_ACCESS_INCLUDE,
+    });
 
-    if (!user || user.deletedAt) {
+    if (!user || isUserInactive(user)) {
       throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
     }
 
@@ -81,9 +85,10 @@ export class AuthService {
 
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
+      include: USER_ACCESS_INCLUDE,
     });
 
-    if (!user || user.deletedAt) {
+    if (!user || isUserInactive(user)) {
       throw new UnauthorizedException({
         statusCode: 401,
         message: 'Usuário não encontrado ou inativo',
@@ -113,9 +118,12 @@ export class AuthService {
     const genericMessage =
       'Se o e-mail estiver cadastrado, você receberá instruções para redefinir sua senha.';
 
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      include: USER_ACCESS_INCLUDE,
+    });
 
-    if (!user || user.deletedAt) {
+    if (!user || isUserInactive(user)) {
       return { message: genericMessage };
     }
 

@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../src/common/auth/jwt-auth.guard';
 import { AUTH_ERROR_CODES, JWTService } from '../src/common/auth/jwt.service';
+import { USER_ACCESS_SELECT } from '../src/common/auth/user-access';
 import { PrismaService } from '../src/common/database/prisma.service';
 
 const payload = {
@@ -12,7 +13,19 @@ const payload = {
   role: UserRole.EMPLOYEE,
 };
 
-function setup(user: { deletedAt: Date | null } | null) {
+type UserState = {
+  deletedAt: Date | null;
+  employer: { archivedAt: Date | null } | null;
+  ownedCompanies: { archivedAt: Date | null }[];
+};
+
+const activeUser: UserState = {
+  deletedAt: null,
+  employer: null,
+  ownedCompanies: [],
+};
+
+function setup(user: UserState | null) {
   const config = { getOrThrow: () => 'secret' } as unknown as ConfigService;
   const jwtService = new JWTService(config);
   const prisma = { user: { findUnique: jest.fn().mockResolvedValue(user) } };
@@ -34,12 +47,12 @@ async function rejectionCode(promise: Promise<unknown>) {
 
 describe('CT-US2.1.1-17 usuário removido perde o acesso', () => {
   it('libera a rota quando o usuário do token existe e está ativo', async () => {
-    const { guard, prisma, request, context } = setup({ deletedAt: null });
+    const { guard, prisma, request, context } = setup(activeUser);
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(prisma.user.findUnique).toHaveBeenCalledWith({
       where: { id: payload.sub },
-      select: { deletedAt: true },
+      select: USER_ACCESS_SELECT,
     });
     expect(request.user).toMatchObject(payload);
   });
@@ -53,7 +66,7 @@ describe('CT-US2.1.1-17 usuário removido perde o acesso', () => {
   });
 
   it('nega com USER_INACTIVE quando o usuário foi desativado', async () => {
-    const { guard, context } = setup({ deletedAt: new Date() });
+    const { guard, context } = setup({ ...activeUser, deletedAt: new Date() });
 
     expect(await rejectionCode(guard.canActivate(context))).toBe(
       AUTH_ERROR_CODES.USER_INACTIVE,
@@ -68,5 +81,39 @@ describe('CT-US2.1.1-17 usuário removido perde o acesso', () => {
       AUTH_ERROR_CODES.MISSING_ACCESS_TOKEN,
     );
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+});
+
+describe('arquivamento de empresa bloqueia o acesso', () => {
+  it('nega com USER_INACTIVE ao funcionário de empresa arquivada', async () => {
+    const { guard, context } = setup({
+      ...activeUser,
+      employer: { archivedAt: new Date() },
+    });
+
+    expect(await rejectionCode(guard.canActivate(context))).toBe(
+      AUTH_ERROR_CODES.USER_INACTIVE,
+    );
+  });
+
+  it('nega com USER_INACTIVE ao proprietário de empresa arquivada', async () => {
+    const { guard, context } = setup({
+      ...activeUser,
+      ownedCompanies: [{ archivedAt: new Date() }],
+    });
+
+    expect(await rejectionCode(guard.canActivate(context))).toBe(
+      AUTH_ERROR_CODES.USER_INACTIVE,
+    );
+  });
+
+  it('libera quando a empresa do usuário está ativa', async () => {
+    const { guard, context } = setup({
+      ...activeUser,
+      employer: { archivedAt: null },
+      ownedCompanies: [{ archivedAt: null }],
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
   });
 });
