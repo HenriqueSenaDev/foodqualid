@@ -15,6 +15,17 @@ enum UserRole {
   @@map("user_role")
 }
 
+enum ProductGroup {
+  MEAT
+  FISH
+  PASTA
+  DAIRY
+  PRODUCE
+  IN_USE
+
+  @@map("product_group")
+}
+
 model User {
   id        String    @id @default(uuid()) @db.Uuid
   fullName  String    @map("full_name")
@@ -61,6 +72,7 @@ model Company {
   checklistCategories ChecklistCategory[]
   checklists          Checklist[]
   monthlyReports      MonthlyReport[]
+  products            Product[]
 
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
@@ -181,3 +193,21 @@ model MonthlyReport {
   @@index([storageFileId])
   @@map("monthly_reports")
 }
+
+model Product {
+  id            String       @id @default(uuid()) @db.Uuid
+  name          String
+  group         ProductGroup
+  unitOfMeasure String       @map("unit_of_measure")
+  observations  String?
+
+  companyId String  @map("company_id") @db.Uuid
+  company   Company @relation(fields: [companyId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@map("products")
+}
+
