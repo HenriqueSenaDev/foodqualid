@@ -1,11 +1,17 @@
 import { ReactNode } from 'react';
-import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  ViewStyle,
+} from 'react-native';
 
 import { colors } from '@/constants/colors';
 
 import { Spinner } from './spinner';
 
-export type ButtonVariant = 'primary' | 'outline' | 'dark' | 'outline-dark' | 'danger';
+export type ButtonVariant = 'primary' | 'outline' | 'dark' | 'neutral' | 'outline-dark' | 'danger';
 
 type ButtonProps = {
   label: string;
@@ -34,6 +40,8 @@ export function Button({
         return styles.dark;
       case 'danger':
         return styles.danger;
+      case 'neutral':
+        return styles.;
       case 'outline-dark':
         return styles.outlineDark;
       case 'outline':
@@ -91,11 +99,28 @@ export function Button({
       ]}
     >
       {loading ? (
-        <Spinner color={getSpinnerColor()} />
+        <Spinner
+          color={
+            variant === 'danger'
+              ? colors.white
+              : isPrimary || variant === 'neutral'
+                ? colors.brandDeep
+                : colors.brandLime
+          }
+        />
       ) : (
         <>
           {icon}
-          <Text style={[styles.label, getLabelStyle()]} numberOfLines={1}>
+          <Text
+            style={[
+              styles.label,
+              variant === 'danger'
+                ? styles.dangerLabel
+                : variant === 'neutral' || isPrimary
+                  ? styles.primaryLabel
+                  : styles.outlineLabel,
+            ]}
+          >
             {label}
           </Text>
         </>
@@ -123,6 +148,11 @@ const styles = StyleSheet.create({
     borderColor: colors.brandLime,
     borderWidth: 1,
   },
+  neutral: {
+    backgroundColor: 'transparent',
+    borderColor: colors.brandDeep,
+    borderWidth: 1,
+  },
   dark: {
     backgroundColor: colors.brandDeep,
   },
@@ -133,6 +163,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderColor: colors.brandDeep,
     borderWidth: 1,
+  },
+  danger: { 
+    backgroundColor: colors.danger 
+  },
+  dangerLabel: { 
+    color: colors.white 
   },
   pressed: {
     opacity: 0.85,

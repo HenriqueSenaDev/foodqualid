@@ -30,7 +30,10 @@ export default function ConsultantHomeScreen() {
   const [dismissedCreated, setDismissedCreated] = useState<string | null>(null);
   const isToastVisible = Boolean(created) && created !== dismissedCreated;
 
-  const handleDismissToast = useCallback(() => setDismissedCreated(created ?? null), [created]);
+  const handleDismissToast = useCallback(
+    () => setDismissedCreated(created ?? null),
+    [created],
+  );
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [tab, setTab] = useState<Tab>('active');
@@ -126,7 +129,11 @@ export default function ConsultantHomeScreen() {
         <View style={styles.centeredContainer}>
           {renderHeader()}
           <View style={styles.errorContainer}>
-            <MaterialCommunityIcons name="alert-circle-outline" size={48} color={colors.danger} />
+            <MaterialCommunityIcons
+              name="alert-circle-outline"
+              size={48}
+              color={colors.danger}
+            />
             <Text style={styles.errorText}>{state.message}</Text>
             <Button
               label="Tentar novamente"

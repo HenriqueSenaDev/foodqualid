@@ -24,9 +24,9 @@ export default function HomeScreen() {
           <View style={styles.employeeAction}>
             <Text style={styles.sectionTitle}>FUNCIONÁRIOS</Text>
             <Button
-              label="Novo funcionário"
-              onPress={() => router.push('/create-employee')}
-              icon={<MaterialCommunityIcons name="plus" size={18} color={colors.brandDeep} />}
+              label="Equipe"
+              onPress={() => router.push('/employees')}
+              icon={<MaterialCommunityIcons name="account-group-outline" size={18} color={colors.brandDeep} />}
             />
           </View>
         ) : null}

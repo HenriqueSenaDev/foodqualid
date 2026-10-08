@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,34 +12,21 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { z } from 'zod';
 
 import { Button } from '@/components/button';
-import { TextField } from '@/components/text-field';
+import { EmployeeFields } from '@/components/employee-fields';
+import { employeeSchema, EmployeeFormValues } from '@/lib/employee-form';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import { createEmployee } from '@/lib/employees';
 import { ApiError } from '@/lib/http-client';
 
-const schema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, 'Informe ao menos 2 caracteres.')
-    .max(120, 'Informe no máximo 120 caracteres.'),
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Informe o e-mail do funcionário.')
-    .pipe(z.email('Informe um e-mail válido.')),
-});
-
-type FormInput = z.input<typeof schema>;
-type FormValues = z.output<typeof schema>;
-const emptyForm: FormInput = { name: '', email: '' };
+const emptyForm: EmployeeFormValues = { name: '', email: '', jobTitle: '' };
 
 export default function CreateEmployeeScreen() {
+  const pending = useRef(false);
   const router = useRouter();
+  const { companyId } = useLocalSearchParams<{ companyId?: string }>();
   const insets = useSafeAreaInsets();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -49,33 +36,43 @@ export default function CreateEmployeeScreen() {
     reset,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<FormInput, unknown, FormValues>({
-    resolver: zodResolver(schema),
+  } = useForm<EmployeeFormValues>({
+    resolver: zodResolver(employeeSchema),
     defaultValues: emptyForm,
   });
 
-  const onSubmit = handleSubmit(async (values) => {
-    setSubmitError(null);
-    setShowSuccess(false);
+  async function onSubmit() {
+    if (pending.current) return;
+    pending.current = true;
     try {
-      await createEmployee(values);
-      reset(emptyForm);
-      setShowSuccess(true);
-    } catch (error) {
-      const apiError =
-        error instanceof ApiError
-          ? error
-          : new ApiError(
-              ['Não foi possível cadastrar o funcionário. Tente novamente.'],
-              0,
-            );
-      if (apiError.status === 409 && /mail/i.test(apiError.message)) {
-        setError('email', { message: apiError.message });
-      } else {
-        setSubmitError(apiError.messages.join('\n'));
-      }
+      await handleSubmit(async (values) => {
+        setSubmitError(null);
+        setShowSuccess(false);
+        try {
+          await createEmployee(values, companyId);
+          reset(emptyForm);
+          setShowSuccess(true);
+        } catch (error) {
+          const apiError =
+            error instanceof ApiError
+              ? error
+              : new ApiError(
+                  [
+                    'Não foi possível cadastrar o funcionário. Tente novamente.',
+                  ],
+                  0,
+                );
+          if (apiError.status === 409 && /mail/i.test(apiError.message)) {
+            setError('email', { message: apiError.message });
+          } else {
+            setSubmitError(apiError.messages.join('\n'));
+          }
+        }
+      })();
+    } finally {
+      pending.current = false;
     }
-  });
+  }
 
   return (
     <KeyboardAvoidingView
@@ -101,43 +98,11 @@ export default function CreateEmployeeScreen() {
         </Text>
 
         <View style={styles.form}>
-          <Controller
+          <EmployeeFields
             control={control}
-            name="name"
-            render={({ field }) => (
-              <TextField
-                label="Nome do funcionário"
-                required
-                placeholder="Nome do funcionário"
-                autoCapitalize="words"
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.name?.message}
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="email"
-            render={({ field }) => (
-              <TextField
-                label="E-mail do funcionário"
-                required
-                placeholder="funcionario@empresa.com"
-                autoCapitalize="none"
-                autoComplete="email"
-                autoCorrect={false}
-                keyboardType="email-address"
-                textContentType="emailAddress"
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                onSubmitEditing={onSubmit}
-                returnKeyType="done"
-                error={errors.email?.message}
-              />
-            )}
+            errors={errors}
+            disabled={isSubmitting}
+            onSubmit={onSubmit}
           />
         </View>
 
