@@ -8,10 +8,11 @@ type CompanyHeaderProps = {
   name: string;
   address?: string | null;
   onBack: () => void;
+  onEdit?: () => void;
   onArchive?: () => void;
 };
 
-export function CompanyHeader({ name, address, onBack, onArchive }: CompanyHeaderProps) {
+export function CompanyHeader({ name, address, onBack, onEdit, onArchive }: CompanyHeaderProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -23,30 +24,43 @@ export function CompanyHeader({ name, address, onBack, onArchive }: CompanyHeade
             accessibilityLabel="Voltar"
             hitSlop={12}
             onPress={onBack}
-            style={({ pressed }) => pressed && styles.pressed}
+            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
           >
-            <MaterialCommunityIcons name="arrow-left" size={26} color={colors.white} />
+            <MaterialCommunityIcons name="arrow-left" size={24} color={colors.white} />
           </Pressable>
-          <Text style={styles.name} numberOfLines={1}>
-            {name}
-          </Text>
+          <View style={styles.titleContainer}>
+            <Text style={styles.name} numberOfLines={1}>
+              {name}
+            </Text>
+            {address ? (
+              <Text style={styles.address} numberOfLines={1}>
+                {address}
+              </Text>
+            ) : null}
+          </View>
+          {onEdit ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Editar empresa"
+              hitSlop={12}
+              onPress={onEdit}
+              style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
+            >
+              <MaterialCommunityIcons name="square-edit-outline" size={24} color={colors.white} />
+            </Pressable>
+          ) : null}
           {onArchive ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Arquivar empresa"
               hitSlop={12}
               onPress={onArchive}
-              style={({ pressed }) => pressed && styles.pressed}
+              style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
             >
               <MaterialCommunityIcons name="archive-outline" size={24} color={colors.danger} />
             </Pressable>
           ) : null}
         </View>
-        {address ? (
-          <Text style={styles.address} numberOfLines={1}>
-            {address}
-          </Text>
-        ) : null}
       </View>
     </View>
   );
@@ -57,28 +71,44 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandDeep,
   },
   headerContent: {
-    paddingBottom: 24,
+    justifyContent: 'center',
+    minHeight: 70,
     paddingHorizontal: 20,
-    paddingTop: 24,
+    paddingVertical: 12,
   },
   titleRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 12,
+    gap: 8,
+  },
+  backButton: {
+    alignItems: 'center',
+    borderRadius: 20,
+    justifyContent: 'center',
+    padding: 6,
+  },
+  actionButton: {
+    alignItems: 'center',
+    borderRadius: 20,
+    justifyContent: 'center',
+    padding: 6,
+  },
+  titleContainer: {
+    flex: 1,
+    justifyContent: 'center',
   },
   name: {
     color: colors.white,
-    flex: 1,
-    fontSize: 22,
-    fontWeight: '700',
+    fontSize: 20,
+    fontWeight: '600',
   },
   address: {
     color: colors.textMuted,
     fontSize: 12,
-    marginLeft: 38,
-    marginTop: 4,
+    marginTop: 2,
   },
   pressed: {
-    opacity: 0.6,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    opacity: 0.7,
   },
 });

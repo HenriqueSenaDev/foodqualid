@@ -82,7 +82,10 @@ export default function CreateChecklistCategoryScreen() {
 
       router.replace({
         pathname: `/companies/${companyId}/checklist-categories` as any,
-        params: { created: Date.now().toString() },
+        params: {
+          created: Date.now().toString(),
+          ...(companyName ? { companyName } : {}),
+        },
       });
     } catch (error) {
       const message =
@@ -97,8 +100,11 @@ export default function CreateChecklistCategoryScreen() {
 
   const handleBack = useCallback(() => {
     if (!companyId) return;
-    router.replace(`/companies/${companyId}/checklist-categories` as any);
-  }, [companyId, router]);
+    router.replace({
+      pathname: `/companies/${companyId}/checklist-categories` as any,
+      params: companyName ? { companyName } : {},
+    } as any);
+  }, [companyId, companyName, router]);
 
   useEffect(() => {
     const onBackPress = () => {

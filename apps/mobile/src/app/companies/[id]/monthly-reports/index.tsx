@@ -80,8 +80,13 @@ function StatusBadge({ status }: { status: MonthlyReportStatus }) {
 export default function MonthlyReportsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id: companyId, created } = useLocalSearchParams<{
+  const {
+    id: companyId,
+    companyName: companyNameParam,
+    created,
+  } = useLocalSearchParams<{
     id: string;
+    companyName?: string;
     created?: string;
   }>();
 
@@ -164,7 +169,9 @@ export default function MonthlyReportsScreen() {
   );
 
   const currentCompanyName =
-    state.status === 'success' ? state.companyName : undefined;
+    (state.status === 'success' ? state.companyName : null) ??
+    companyNameParam ??
+    undefined;
 
   const handleOpenFile = (url: string) => {
     if (!url) return;
@@ -274,7 +281,7 @@ export default function MonthlyReportsScreen() {
                   >
                     <MaterialCommunityIcons
                       name="eye-outline"
-                      size={18}
+                      size={20}
                       color={colors.brandDeep}
                     />
                   </Pressable>
@@ -371,9 +378,9 @@ const styles = StyleSheet.create({
   cardName: {
     color: colors.textDark,
     flex: 1,
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
-    lineHeight: 18,
+    lineHeight: 20,
   },
   cardFooterRow: {
     alignItems: 'center',
@@ -398,14 +405,13 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     alignItems: 'center',
-    backgroundColor: '#F4F4F4',
     borderRadius: 6,
     height: 28,
     justifyContent: 'center',
     width: 28,
   },
   actionButtonPressed: {
-    backgroundColor: '#E5E7EB',
+    opacity: 0.6,
   },
   loadingContainer: {
     alignItems: 'center',

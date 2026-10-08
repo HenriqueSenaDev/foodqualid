@@ -129,7 +129,10 @@ export default function CreateMonthlyReportScreen() {
 
       router.replace({
         pathname: `/companies/${companyId}/monthly-reports` as any,
-        params: { created: Date.now().toString() },
+        params: {
+          created: Date.now().toString(),
+          ...(companyName ? { companyName } : {}),
+        },
       });
     } catch (error) {
       const message =
@@ -144,8 +147,11 @@ export default function CreateMonthlyReportScreen() {
 
   const handleBack = useCallback(() => {
     if (!companyId) return;
-    router.replace(`/companies/${companyId}/monthly-reports` as any);
-  }, [companyId, router]);
+    router.replace({
+      pathname: `/companies/${companyId}/monthly-reports` as any,
+      params: companyName ? { companyName } : {},
+    } as any);
+  }, [companyId, companyName, router]);
 
   useEffect(() => {
     const onBackPress = () => {
