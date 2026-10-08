@@ -48,3 +48,14 @@ prisma/*.db-journal
 # Temporary files
 .tmp/
 .temp/.env
+
+# Local assistant instructions and personal context
+CLAUDE.md
+AGENTS.md
+.agents/
+.codex/
+.claude/
+/context/Backlog do Produto V1.xlsx
+
+# Local implementation and verification report
+/docs/employee-management.md
