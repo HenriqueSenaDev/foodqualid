@@ -12,48 +12,19 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { z } from 'zod';
 
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { colors } from '@/constants/colors';
-import { formatCnpj, hasCnpjLength, isValidCnpj } from '@/lib/cnpj';
+import { formatCnpj } from '@/lib/cnpj';
 import { createCompany } from '@/lib/companies';
+import {
+  companySchema,
+  CompanyFormInput,
+  CompanyFormValues,
+  emptyCompanyForm as emptyForm,
+} from '@/lib/company-schema';
 import { ApiError } from '@/lib/http-client';
-
-const companySchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, 'Informe ao menos 2 caracteres.')
-    .max(120, 'Informe no máximo 120 caracteres.'),
-  cnpj: z
-    .string()
-    .refine(hasCnpjLength, 'Informe os 14 dígitos do CNPJ.')
-    .refine(isValidCnpj, 'CNPJ inválido.'),
-  address: z.string().trim().max(200, 'Informe no máximo 200 caracteres.'),
-  ownerName: z
-    .string()
-    .trim()
-    .min(2, 'Informe ao menos 2 caracteres.')
-    .max(120, 'Informe no máximo 120 caracteres.'),
-  ownerEmail: z
-    .string()
-    .trim()
-    .min(1, 'Informe o e-mail do proprietário.')
-    .pipe(z.email('Informe um e-mail válido.')),
-});
-
-type CompanyFormInput = z.input<typeof companySchema>;
-type CompanyFormValues = z.output<typeof companySchema>;
-
-const emptyForm: CompanyFormInput = {
-  name: '',
-  cnpj: '',
-  address: '',
-  ownerName: '',
-  ownerEmail: '',
-};
 
 export default function CreateCompanyScreen() {
   const router = useRouter();

@@ -1,0 +1,83 @@
+import { httpClient, toApiError } from './http-client';
+
+export type MonthlyReportStatus = 'SATISFACTORY' | 'WARNING' | 'POOR';
+
+export interface MonthlyReportListItem {
+  id: string;
+  name: string;
+  status: MonthlyReportStatus;
+  createdAt: string;
+  file: {
+    id: string;
+    size: number;
+    mimetype: string;
+    downloadUrl: string;
+  };
+}
+
+export interface ListMonthlyReportsResponse {
+  companyName: string;
+  reports: MonthlyReportListItem[];
+}
+
+export interface SelectedReportFile {
+  uri: string;
+  name: string;
+  size?: number;
+  mimeType?: string;
+  file?: File | Blob;
+}
+
+export interface CreateMonthlyReportPayload {
+  name: string;
+  status: MonthlyReportStatus;
+  file: SelectedReportFile;
+}
+
+export async function listMonthlyReports(
+  companyId: string,
+): Promise<ListMonthlyReportsResponse> {
+  try {
+    const response = await httpClient.get<ListMonthlyReportsResponse>(
+      `/companies/${companyId}/monthly-reports`,
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível carregar os relatórios.');
+  }
+}
+
+export async function createMonthlyReport(
+  companyId: string,
+  payload: CreateMonthlyReportPayload,
+): Promise<MonthlyReportListItem> {
+  try {
+    const formData = new FormData();
+    formData.append('name', payload.name);
+    formData.append('status', payload.status);
+
+    if (payload.file.file) {
+      formData.append('file', payload.file.file, payload.file.name);
+    } else {
+      formData.append('file', {
+        uri: payload.file.uri,
+        name: payload.file.name,
+        type: payload.file.mimeType || 'application/pdf',
+      } as any);
+    }
+
+    const response = await httpClient.post<MonthlyReportListItem>(
+      `/companies/${companyId}/monthly-reports`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      },
+    );
+
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível enviar o relatório.');
+  }
+}

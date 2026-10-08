@@ -9,9 +9,15 @@ type AuthScreenProps = {
   header: ReactNode;
   children: ReactNode;
   showFooter?: boolean;
+  toast?: ReactNode;
 };
 
-export function AuthScreen({ header, children, showFooter = false }: AuthScreenProps) {
+export function AuthScreen({
+  header,
+  children,
+  showFooter = false,
+  toast,
+}: AuthScreenProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -35,6 +41,7 @@ export function AuthScreen({ header, children, showFooter = false }: AuthScreenP
           <Text style={styles.footer}>FoodQualid - Segurança em cada etapa</Text>
         ) : null}
       </ScrollView>
+      {toast}
     </KeyboardAvoidingView>
   );
 }

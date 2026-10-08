@@ -5,8 +5,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { JWTService, TokenPayload } from './jwt.service';
 import { PrismaService } from '../database/prisma.service';
+import { AUTH_ERROR_CODES, JWTService, TokenPayload } from './jwt.service';
+import { USER_ACCESS_SELECT, isUserInactive } from './user-access';
 
 export type AuthenticatedRequest = Request & { user: TokenPayload };
 
@@ -24,18 +25,29 @@ export class JwtAuthGuard implements CanActivate {
     const token = this.extractBearerToken(request);
 
     if (!token) {
-      throw new UnauthorizedException('Token de acesso não informado');
+      throw new UnauthorizedException({
+        statusCode: 401,
+        message: 'Token de acesso não informado',
+        code: AUTH_ERROR_CODES.MISSING_ACCESS_TOKEN,
+      });
     }
 
     const payload = this.jwtService.verifyAccessToken(token);
+
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, role: true, deletedAt: true },
+      select: USER_ACCESS_SELECT,
     });
-    if (!user || user.deletedAt) {
-      throw new UnauthorizedException('Acesso revogado');
+
+    if (isUserInactive(user)) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        message: 'Usuário não encontrado ou inativo',
+        code: AUTH_ERROR_CODES.USER_INACTIVE,
+      });
     }
-    request.user = { sub: user.id, email: user.email, role: user.role };
+
+    request.user = payload;
 
     return true;
   }

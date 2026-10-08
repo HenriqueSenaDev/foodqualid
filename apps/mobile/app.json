@@ -6,6 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "foodqualid",
+    "backgroundColor": "#F4F4F4",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
@@ -35,7 +36,13 @@
         }
       ],
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Permita o acesso à câmera para anexar fotos às não conformidades."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

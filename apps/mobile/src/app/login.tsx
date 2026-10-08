@@ -12,6 +12,7 @@ import { PasswordField } from '@/components/password-field';
 import { TextField } from '@/components/text-field';
 import { colors } from '@/constants/colors';
 import { signIn } from '@/lib/auth';
+import { byteLength, EMAIL_MAX_LENGTH, PASSWORD_MAX_BYTES } from '@/lib/credentials';
 import { setAuthorizationHeader, toApiError } from '@/lib/http-client';
 import { saveTokens } from '@/lib/session';
 
@@ -20,8 +21,15 @@ const loginSchema = z.object({
     .string()
     .trim()
     .min(1, 'Informe seu e-mail.')
+    .max(EMAIL_MAX_LENGTH, `O e-mail deve ter no máximo ${EMAIL_MAX_LENGTH} caracteres.`)
     .pipe(z.email('Informe um e-mail válido.')),
-  password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres.'),
+  password: z
+    .string()
+    .min(6, 'A senha deve ter pelo menos 6 caracteres.')
+    .refine(
+      (value) => byteLength(value) <= PASSWORD_MAX_BYTES,
+      `A senha deve ter no máximo ${PASSWORD_MAX_BYTES} caracteres.`,
+    ),
 });
 
 type LoginFormInput = z.input<typeof loginSchema>;
@@ -73,12 +81,14 @@ export default function LoginScreen() {
         render={({ field }) => (
           <TextField
             label="E-mail"
-            placeholder="nomeexemplo@empresa.com"
+            placeholder="nome@empresa.com"
             autoCapitalize="none"
             autoComplete="email"
             autoCorrect={false}
             keyboardType="email-address"
             textContentType="emailAddress"
+            maxLength={EMAIL_MAX_LENGTH}
+            showLimitReached
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
@@ -94,6 +104,9 @@ export default function LoginScreen() {
           <PasswordField
             label="Senha"
             autoComplete="password"
+            placeholder="********"
+            maxLength={PASSWORD_MAX_BYTES}
+            showLimitReached
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
