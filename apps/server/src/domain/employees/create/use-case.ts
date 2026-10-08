@@ -16,6 +16,7 @@ export interface CreateEmployeeResponse {
   id: string;
   name: string;
   email: string;
+  jobTitle: string | null;
   companyId: string;
   createdAt: Date;
 }
@@ -34,7 +35,12 @@ export class CreateEmployeeUseCase {
     ownerId: string,
   ): Promise<CreateEmployeeResponse> {
     const company = await this.prisma.company.findFirst({
-      where: { ownerId, deletedAt: null, owner: { deletedAt: null } },
+      where: {
+        ...(dto.companyId ? { id: dto.companyId } : {}),
+        ownerId,
+        deletedAt: null,
+        owner: { deletedAt: null },
+      },
       select: { id: true, name: true },
     });
     if (!company) {
@@ -51,6 +57,7 @@ export class CreateEmployeeUseCase {
       employee = await this.prisma.user.create({
         data: {
           fullName: dto.name,
+          jobTitle: dto.jobTitle,
           email: dto.email,
           password: await bcrypt.hash(temporaryPassword, 10),
           role: UserRole.EMPLOYEE,
@@ -86,6 +93,7 @@ export class CreateEmployeeUseCase {
       id: employee.id,
       name: employee.fullName,
       email: employee.email,
+      jobTitle: employee.jobTitle,
       companyId: company.id,
       createdAt: employee.createdAt,
     };

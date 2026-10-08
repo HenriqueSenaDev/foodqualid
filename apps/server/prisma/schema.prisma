@@ -18,6 +18,7 @@ enum UserRole {
 model User {
   id        String    @id @default(uuid()) @db.Uuid
   fullName  String    @map("full_name")
+  jobTitle  String?   @map("job_title") @db.VarChar(120)
   role      UserRole
   email     String    @unique
   password  String

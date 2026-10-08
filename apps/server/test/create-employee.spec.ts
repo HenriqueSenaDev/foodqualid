@@ -15,6 +15,7 @@ const employee = {
   id: 'employee-id',
   fullName: 'Ana Júlia',
   email: 'ana@empresa.com',
+  jobTitle: 'Cozinheiro',
   companyId: company.id,
   createdAt: new Date(),
 };
@@ -40,24 +41,32 @@ describe('E6.1 cadastro de funcionário', () => {
     const valid = plainToInstance(CreateEmployeeDto, {
       name: ' Ana Júlia ',
       email: ' ANA@EMPRESA.COM ',
+      jobTitle: ' Cozinheiro ',
     });
     expect(await validate(valid)).toHaveLength(0);
-    expect(valid).toEqual({ name: 'Ana Júlia', email: 'ana@empresa.com' });
+    expect(valid).toEqual({
+      name: 'Ana Júlia',
+      email: 'ana@empresa.com',
+      jobTitle: 'Cozinheiro',
+    });
 
     const invalid = plainToInstance(CreateEmployeeDto, {
       name: ' ',
       email: 'invalido',
     });
-    expect(await validate(invalid)).toHaveLength(2);
+    expect(await validate(invalid)).toHaveLength(3);
   });
 
   it('permite apenas proprietário no endpoint', () => {
     const { useCase } = setup();
     const controller = new CreateEmployeeController(useCase);
     expect(() =>
-      controller.handle({ name: 'Ana Júlia', email: 'ana@empresa.com' }, {
-        user: { sub: 'consultant-id', role: UserRole.CONSULTANT },
-      } as never),
+      controller.handle(
+        { name: 'Ana Júlia', email: 'ana@empresa.com', jobTitle: 'Cozinheiro' },
+        {
+          user: { sub: 'consultant-id', role: UserRole.CONSULTANT },
+        } as never,
+      ),
     ).toThrow(ForbiddenException);
   });
 
@@ -66,7 +75,7 @@ describe('E6.1 cadastro de funcionário', () => {
     prisma.company.findFirst.mockResolvedValueOnce(null);
     await expect(
       useCase.execute(
-        { name: 'Ana Júlia', email: 'ana@empresa.com' },
+        { name: 'Ana Júlia', email: 'ana@empresa.com', jobTitle: 'Cozinheiro' },
         'owner-id',
       ),
     ).rejects.toThrow(ForbiddenException);
@@ -79,7 +88,7 @@ describe('E6.1 cadastro de funcionário', () => {
     prisma.user.findUnique.mockResolvedValueOnce(employee);
     await expect(
       useCase.execute(
-        { name: 'Ana Júlia', email: 'ana@empresa.com' },
+        { name: 'Ana Júlia', email: 'ana@empresa.com', jobTitle: 'Cozinheiro' },
         'owner-id',
       ),
     ).rejects.toThrow(ConflictException);
@@ -90,7 +99,7 @@ describe('E6.1 cadastro de funcionário', () => {
   it('vincula o funcionário à empresa e envia acesso por e-mail', async () => {
     const { prisma, mailer, useCase } = setup();
     const result = await useCase.execute(
-      { name: 'Ana Júlia', email: 'ana@empresa.com' },
+      { name: 'Ana Júlia', email: 'ana@empresa.com', jobTitle: 'Cozinheiro' },
       'owner-id',
     );
 
@@ -107,6 +116,7 @@ describe('E6.1 cadastro de funcionário', () => {
         role: UserRole.EMPLOYEE,
         companyId: company.id,
         email: employee.email,
+        jobTitle: 'Cozinheiro',
         password: expect.any(String),
       }),
     });
