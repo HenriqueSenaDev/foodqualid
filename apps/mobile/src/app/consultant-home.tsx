@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -26,7 +26,10 @@ export default function ConsultantHomeScreen() {
   const [dismissedCreated, setDismissedCreated] = useState<string | null>(null);
   const isToastVisible = Boolean(created) && created !== dismissedCreated;
 
-  const handleDismissToast = useCallback(() => setDismissedCreated(created ?? null), [created]);
+  const handleDismissToast = useCallback(
+    () => setDismissedCreated(created ?? null),
+    [created],
+  );
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
 
@@ -57,14 +60,24 @@ export default function ConsultantHomeScreen() {
       <Button
         label="Nova empresa"
         onPress={() => router.push('/create-company')}
-        icon={<MaterialCommunityIcons name="plus" size={18} color={colors.brandDeep} />}
+        icon={
+          <MaterialCommunityIcons
+            name="plus"
+            size={18}
+            color={colors.brandDeep}
+          />
+        }
       />
     </View>
   );
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
-      <MaterialCommunityIcons name="office-building-outline" size={48} color={colors.textDarkMuted} />
+      <MaterialCommunityIcons
+        name="office-building-outline"
+        size={48}
+        color={colors.textDarkMuted}
+      />
       <Text style={styles.emptyText}>Nenhuma empresa cadastrada ainda.</Text>
     </View>
   );
@@ -89,7 +102,11 @@ export default function ConsultantHomeScreen() {
         <View style={styles.centeredContainer}>
           {renderHeader()}
           <View style={styles.errorContainer}>
-            <MaterialCommunityIcons name="alert-circle-outline" size={48} color={colors.danger} />
+            <MaterialCommunityIcons
+              name="alert-circle-outline"
+              size={48}
+              color={colors.danger}
+            />
             <Text style={styles.errorText}>{state.message}</Text>
             <Button
               label="Tentar novamente"
@@ -103,7 +120,18 @@ export default function ConsultantHomeScreen() {
           data={state.companies}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <CompanyCard name={item.name} address={item.address} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Ver equipe de ${item.name}`}
+              onPress={() =>
+                router.push({
+                  pathname: '/employees',
+                  params: { companyId: item.id },
+                })
+              }
+            >
+              <CompanyCard name={item.name} address={item.address} />
+            </Pressable>
           )}
           ListHeaderComponent={renderHeader}
           ListEmptyComponent={renderEmpty}

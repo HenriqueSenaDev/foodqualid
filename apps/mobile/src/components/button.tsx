@@ -1,11 +1,17 @@
 import { ReactNode } from 'react';
-import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  ViewStyle,
+} from 'react-native';
 
 import { colors } from '@/constants/colors';
 
 import { Spinner } from './spinner';
 
-type ButtonVariant = 'primary' | 'outline';
+type ButtonVariant = 'primary' | 'outline' | 'neutral' | 'danger';
 
 type ButtonProps = {
   label: string;
@@ -38,18 +44,35 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        isPrimary ? styles.primary : styles.outline,
+        styles[variant],
         pressed && styles.pressed,
         isBlocked && styles.blocked,
         style,
       ]}
     >
       {loading ? (
-        <Spinner color={isPrimary ? colors.brandDeep : colors.brandLime} />
+        <Spinner
+          color={
+            variant === 'danger'
+              ? colors.white
+              : isPrimary || variant === 'neutral'
+                ? colors.brandDeep
+                : colors.brandLime
+          }
+        />
       ) : (
         <>
           {icon}
-          <Text style={[styles.label, isPrimary ? styles.primaryLabel : styles.outlineLabel]}>
+          <Text
+            style={[
+              styles.label,
+              variant === 'danger'
+                ? styles.dangerLabel
+                : variant === 'neutral' || isPrimary
+                  ? styles.primaryLabel
+                  : styles.outlineLabel,
+            ]}
+          >
             {label}
           </Text>
         </>
@@ -77,6 +100,13 @@ const styles = StyleSheet.create({
     borderColor: colors.brandLime,
     borderWidth: 1,
   },
+  neutral: {
+    backgroundColor: 'transparent',
+    borderColor: colors.brandDeep,
+    borderWidth: 1,
+  },
+  danger: { backgroundColor: colors.danger },
+  dangerLabel: { color: colors.white },
   pressed: {
     opacity: 0.85,
   },
