@@ -33,6 +33,7 @@ export function Button({
   style,
 }: ButtonProps) {
   const isBlocked = disabled || loading;
+  const isPrimary = variant === 'primary';
 
   const getVariantStyle = () => {
     switch (variant) {
@@ -41,7 +42,7 @@ export function Button({
       case 'danger':
         return styles.danger;
       case 'neutral':
-        return styles.;
+        return styles;
       case 'outline-dark':
         return styles.outlineDark;
       case 'outline':
