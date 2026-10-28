@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
+import { Button, ButtonGroup } from '@/components/button';
 import { ChecklistHeader } from '@/components/checklist-header';
 import { DatePickerField } from '@/components/date-picker-field';
 import { TextField } from '@/components/text-field';
@@ -378,13 +378,12 @@ export default function EditTrainingScreen() {
 
           {blockedReason ? <Text style={styles.blockedText}>{blockedReason}</Text> : null}
 
-          <View style={styles.buttonRow}>
+          <ButtonGroup style={styles.buttonRow}>
             <Button
               label="Cancelar"
               variant="outline-dark"
               onPress={handleBack}
               disabled={isBusy}
-              style={styles.cancelButton}
             />
             <Button
               label="Salvar"
@@ -392,9 +391,8 @@ export default function EditTrainingScreen() {
               onPress={handleSave}
               loading={isSaving}
               disabled={Boolean(blockedReason) || isDeleting}
-              style={styles.submitButton}
             />
-          </View>
+          </ButtonGroup>
 
           <Pressable
             accessibilityRole="button"
@@ -432,22 +430,20 @@ export default function EditTrainingScreen() {
                 {deleteError}
               </Text>
             ) : null}
-            <View style={styles.confirmationActions}>
+            <ButtonGroup style={styles.confirmationActions}>
               <Button
                 label="Cancelar"
                 variant="neutral"
                 disabled={isDeleting}
                 onPress={() => setIsDeleteVisible(false)}
-                style={styles.confirmationAction}
               />
               <Button
                 label="Excluir"
                 variant="danger"
                 loading={isDeleting}
                 onPress={handleDelete}
-                style={styles.confirmationAction}
               />
-            </View>
+            </ButtonGroup>
           </View>
         </View>
       </Modal>
@@ -603,15 +599,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   buttonRow: {
-    flexDirection: 'row',
     gap: 16,
     marginTop: 12,
-  },
-  cancelButton: {
-    flex: 1,
-  },
-  submitButton: {
-    flex: 2,
   },
   deleteLink: {
     alignItems: 'center',
@@ -658,10 +647,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   confirmationActions: {
-    flexDirection: 'row',
     gap: 8,
-  },
-  confirmationAction: {
-    flex: 1,
   },
 });

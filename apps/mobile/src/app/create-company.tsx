@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
-import { Button } from '@/components/button';
+import { Button, ButtonGroup } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { colors } from '@/constants/colors';
 import { formatCnpj } from '@/lib/cnpj';
@@ -192,21 +192,19 @@ export default function CreateCompanyScreen() {
 
         {submitError ? <Text style={styles.submitError}>{submitError}</Text> : null}
 
-        <View style={styles.actions}>
+        <ButtonGroup>
           <Button
             label="Cancelar"
             variant="outline"
             onPress={goToHome}
             disabled={isSubmitting}
-            style={styles.action}
           />
           <Button
             label="Cadastrar"
             onPress={onSubmit}
             loading={isSubmitting}
-            style={styles.action}
           />
-        </View>
+        </ButtonGroup>
 
         <Text style={styles.footer}>FoodQualid - Segurança em cada etapa</Text>
       </ScrollView>
@@ -241,13 +239,6 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: 12,
     marginBottom: 12,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  action: {
-    flex: 1,
   },
   footer: {
     color: colors.fieldValue,

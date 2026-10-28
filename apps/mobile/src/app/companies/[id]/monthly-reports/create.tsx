@@ -17,7 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
-import { Button } from '@/components/button';
+import { Button, ButtonGroup } from '@/components/button';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { TextField } from '@/components/text-field';
 import { colors } from '@/constants/colors';
@@ -306,24 +306,20 @@ export default function CreateMonthlyReportScreen() {
         </View>
 
         {/* ACTION BUTTONS */}
-        <View style={styles.buttonRow}>
-          <View style={styles.cancelButtonWrapper}>
-            <Button
-              label="Cancelar"
-              variant="outline-dark"
-              onPress={handleBack}
-              disabled={isSubmitting}
-            />
-          </View>
-          <View style={styles.saveButtonWrapper}>
-            <Button
-              label="Salvar relatório"
-              variant="dark"
-              onPress={handleSubmit}
-              loading={isSubmitting}
-            />
-          </View>
-        </View>
+        <ButtonGroup style={styles.buttonRow}>
+          <Button
+            label="Cancelar"
+            variant="outline-dark"
+            onPress={handleBack}
+            disabled={isSubmitting}
+          />
+          <Button
+            label="Salvar relatório"
+            variant="dark"
+            onPress={handleSubmit}
+            loading={isSubmitting}
+          />
+        </ButtonGroup>
       </ScrollView>
 
       {/* STATUS SELECTION MODAL */}
@@ -510,18 +506,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   buttonRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
     gap: 10,
     marginTop: 12,
-  },
-  cancelButtonWrapper: {
-    flexShrink: 1,
-    minWidth: 100,
-  },
-  saveButtonWrapper: {
-    flexGrow: 1,
-    flexShrink: 0,
   },
   modalOverlay: {
     alignItems: 'center',

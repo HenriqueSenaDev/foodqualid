@@ -14,7 +14,7 @@ import { colors } from '@/constants/colors';
 import { employeeSchema, EmployeeFormValues } from '@/lib/employee-form';
 import { deleteEmployee, Employee, updateEmployee } from '@/lib/employees';
 import { ApiError } from '@/lib/http-client';
-import { Button } from './button';
+import { Button, ButtonGroup } from './button';
 import { EmployeeFields } from './employee-fields';
 
 export function EditEmployeeDialog({
@@ -91,21 +91,19 @@ export function EditEmployeeDialog({
                 {error}
               </Text>
             ) : null}
-            <View style={styles.actions}>
+            <ButtonGroup>
               <Button
                 label="Cancelar"
                 variant="outline"
                 disabled={isSubmitting}
                 onPress={onCancel}
-                style={styles.action}
               />
               <Button
                 label="Salvar"
                 loading={isSubmitting}
                 onPress={submit}
-                style={styles.action}
               />
-            </View>
+            </ButtonGroup>
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
@@ -164,22 +162,20 @@ export function DeleteEmployeeDialog({
               {error}
             </Text>
           ) : null}
-          <View style={styles.actions}>
+          <ButtonGroup>
             <Button
               label="Cancelar"
               variant="neutral"
               disabled={busy}
               onPress={onCancel}
-              style={styles.action}
             />
             <Button
               label="Excluir"
               variant="danger"
               loading={busy}
               onPress={remove}
-              style={styles.action}
             />
-          </View>
+          </ButtonGroup>
         </View>
       </View>
     </Modal>
@@ -228,7 +224,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 19,
   },
-  actions: { flexDirection: 'row', gap: 8 },
-  action: { flex: 1 },
   error: { color: colors.danger, fontSize: 13, marginBottom: 12 },
 });

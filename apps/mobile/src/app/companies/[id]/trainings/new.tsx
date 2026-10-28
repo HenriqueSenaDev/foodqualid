@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
+import { Button, ButtonGroup } from '@/components/button';
 import { ChecklistHeader } from '@/components/checklist-header';
 import { DatePickerField } from '@/components/date-picker-field';
 import { TextField } from '@/components/text-field';
@@ -152,22 +152,20 @@ export default function NewTrainingScreen() {
           disabled={isSubmitting}
         />
 
-        <View style={styles.buttonRow}>
+        <ButtonGroup style={styles.buttonRow}>
           <Button
             label="Cancelar"
             variant="outline-dark"
             onPress={handleBack}
             disabled={isSubmitting}
-            style={styles.cancelButton}
           />
           <Button
             label="Agendar"
             variant="dark"
             onPress={handleSubmit}
             loading={isSubmitting}
-            style={styles.submitButton}
           />
-        </View>
+        </ButtonGroup>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -204,14 +202,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   buttonRow: {
-    flexDirection: 'row',
     gap: 16,
     marginTop: 8,
-  },
-  cancelButton: {
-    flex: 1,
-  },
-  submitButton: {
-    flex: 2,
   },
 });
