@@ -1,8 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   BackHandler,
   KeyboardAvoidingView,
@@ -127,7 +127,7 @@ export default function CreateMonthlyReportScreen() {
         file: selectedFile,
       });
 
-      router.replace({
+      router.dismissTo({
         pathname: `/companies/${companyId}/monthly-reports` as any,
         params: {
           created: Date.now().toString(),
@@ -147,27 +147,25 @@ export default function CreateMonthlyReportScreen() {
 
   const handleBack = useCallback(() => {
     if (!companyId) return;
-    router.replace({
+    router.dismissTo({
       pathname: `/companies/${companyId}/monthly-reports` as any,
       params: companyName ? { companyName } : {},
     } as any);
   }, [companyId, companyName, router]);
 
-  useEffect(() => {
-    const onBackPress = () => {
-      handleBack();
-      return true;
-    };
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          handleBack();
+          return true;
+        },
+      );
 
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      onBackPress,
-    );
-
-    return () => {
-      subscription.remove();
-    };
-  }, [handleBack]);
+      return () => subscription.remove();
+    }, [handleBack]),
+  );
 
   const selectedStatusOption =
     STATUS_OPTIONS.find((opt) => opt.value === status) ?? STATUS_OPTIONS[0];

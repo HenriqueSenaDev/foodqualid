@@ -1,5 +1,4 @@
-import Stack from 'expo-router/js-stack';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
@@ -12,7 +11,7 @@ export default function RootLayout() {
   const router = useRouter();
 
   useEffect(() => {
-    void SystemUI.setBackgroundColorAsync(colors.brandDeep);
+    void SystemUI.setBackgroundColorAsync(colors.surface);
   }, []);
 
   useEffect(() => {
@@ -27,8 +26,8 @@ export default function RootLayout() {
         screenOptions={{
           headerShown: false,
           animation: 'none',
-          detachPreviousScreen: false,
-          cardStyle: { backgroundColor: colors.surface, flex: 1 },
+          gestureEnabled: true,
+          contentStyle: { backgroundColor: colors.surface, flex: 1 },
         }}
       />
       <StatusBar style="light" />

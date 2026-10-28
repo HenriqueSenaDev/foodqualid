@@ -187,7 +187,7 @@ export default function ChecklistCategoriesScreen() {
   }, [companyId]);
 
   const handleBack = useCallback(() => {
-    router.replace('/consultant-home');
+    router.dismissTo('/consultant-home');
   }, [router]);
 
   useFocusEffect(

@@ -145,7 +145,7 @@ export default function MonthlyReportsScreen() {
   }, [companyId]);
 
   const handleBack = useCallback(() => {
-    router.replace('/consultant-home');
+    router.dismissTo('/consultant-home');
   }, [router]);
 
   useFocusEffect(

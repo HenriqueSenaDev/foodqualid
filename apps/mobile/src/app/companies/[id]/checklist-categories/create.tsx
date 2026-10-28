@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   BackHandler,
   KeyboardAvoidingView,
@@ -80,7 +80,7 @@ export default function CreateChecklistCategoryScreen() {
         items: validItems.map((statement) => ({ statement })),
       });
 
-      router.replace({
+      router.dismissTo({
         pathname: `/companies/${companyId}/checklist-categories` as any,
         params: {
           created: Date.now().toString(),
@@ -100,27 +100,25 @@ export default function CreateChecklistCategoryScreen() {
 
   const handleBack = useCallback(() => {
     if (!companyId) return;
-    router.replace({
+    router.dismissTo({
       pathname: `/companies/${companyId}/checklist-categories` as any,
       params: companyName ? { companyName } : {},
     } as any);
   }, [companyId, companyName, router]);
 
-  useEffect(() => {
-    const onBackPress = () => {
-      handleBack();
-      return true;
-    };
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          handleBack();
+          return true;
+        },
+      );
 
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      onBackPress,
-    );
-
-    return () => {
-      subscription.remove();
-    };
-  }, [handleBack]);
+      return () => subscription.remove();
+    }, [handleBack]),
+  );
 
   return (
     <KeyboardAvoidingView

@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
   Image,
   Platform,
   Pressable,
@@ -118,11 +119,25 @@ export default function NewChecklistScreen() {
   );
 
   const goBackToList = useCallback(() => {
-    router.replace({
+    router.dismissTo({
       pathname: `/companies/${companyId}/checklist-categories` as any,
       params: currentCompanyName ? { companyName: currentCompanyName } : {},
     } as any);
   }, [router, companyId, currentCompanyName]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          goBackToList();
+          return true;
+        },
+      );
+
+      return () => subscription.remove();
+    }, [goBackToList]),
+  );
 
   const selectType = (itemId: string, type: ChecklistAnswerType) => {
     setAnswers((current) => ({
@@ -202,7 +217,7 @@ export default function NewChecklistScreen() {
           photo: answer.photo,
         })),
       );
-      router.replace({
+      router.dismissTo({
         pathname: `/companies/${companyId}/checklist-categories` as any,
         params: {
           checklistCreated: Date.now().toString(),
