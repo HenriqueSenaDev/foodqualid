@@ -74,6 +74,12 @@ export function CompanyBottomNav({
           params,
         } as any);
         break;
+      case 'trainings':
+        router.replace({
+          pathname: `/companies/${companyId}/trainings` as any,
+          params,
+        } as any);
+        break;
       case 'reports':
         router.replace({
           pathname: `/companies/${companyId}/monthly-reports` as any,
