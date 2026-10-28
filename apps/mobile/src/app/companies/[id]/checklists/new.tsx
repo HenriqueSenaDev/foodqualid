@@ -23,7 +23,6 @@ import {
   ChecklistAnswerType,
   ChecklistPhoto,
   ChecklistTemplate,
-  calculateConformity,
   createChecklist,
   getChecklistTemplate,
 } from '@/lib/checklists';
@@ -116,11 +115,6 @@ export default function NewChecklistScreen() {
   const isCategoryComplete = useMemo(
     () => (category ? category.items.every((item) => answers[item.id]) : false),
     [category, answers],
-  );
-
-  const conformity = useMemo(
-    () => calculateConformity(Object.values(answers).map((answer) => answer.type)),
-    [answers],
   );
 
   const goBackToList = useCallback(() => {
@@ -274,15 +268,14 @@ export default function NewChecklistScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.progressRow}>
-            <Text style={styles.progressText}>
-              {categoryIndex + 1} de {categories.length} categorias
-            </Text>
-            <Text style={styles.conformityText}>
-              Conformidade: {conformity === null ? '-' : `${conformity}%`}
-            </Text>
-          </View>
-          <View style={styles.progressTrack}>
+          <Text style={styles.progressText}>
+            {categoryIndex + 1} de {categories.length} categorias
+          </Text>
+          <View
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 0, max: categories.length, now: categoryIndex + 1 }}
+            style={styles.progressTrack}
+          >
             <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
           </View>
 
@@ -387,7 +380,7 @@ export default function NewChecklistScreen() {
               style={styles.footerButton}
             />
             <Button
-              label={isLastCategory ? 'Finalizar' : 'Próxima categoria'}
+              label={isLastCategory ? 'Finalizar inspeção' : 'Próxima categoria'}
               variant="primary"
               disabled={!isCategoryComplete}
               loading={submitting}
@@ -438,31 +431,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
   },
-  progressRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
   progressText: {
     color: colors.textDark,
     fontSize: 12,
-  },
-  conformityText: {
-    color: colors.textDark,
-    fontSize: 12,
-    fontWeight: '600',
+    marginBottom: 6,
   },
   progressTrack: {
     backgroundColor: colors.answerIdle,
-    borderRadius: 4,
-    height: 8,
+    borderRadius: 5,
+    height: 10,
     overflow: 'hidden',
   },
   progressFill: {
     backgroundColor: colors.brandLime,
-    borderRadius: 4,
-    height: 8,
+    borderRadius: 5,
+    height: 10,
   },
   categoryName: {
     color: colors.brandDeep,
