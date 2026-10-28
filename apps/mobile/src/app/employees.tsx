@@ -4,11 +4,13 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import {
   DeleteEmployeeDialog,
   EditEmployeeDialog,
 } from '@/components/employee-dialogs';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { Spinner } from '@/components/spinner';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
@@ -95,13 +97,16 @@ export default function EmployeesScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: insets.top + 24 }]}>
-        <Text style={styles.company}>
-          {state.status === 'success' ? state.data.company.name : 'Equipe'}
-        </Text>
-      </View>
+      <AppHeader />
+      <SecondaryHeader
+        companyName={
+          state.status === 'success' ? state.data.company.name : undefined
+        }
+        title="Funcionários"
+        onBack={() => router.back()}
+      />
       <View style={styles.heading}>
-        <Text style={styles.title}>FUNCIONÁRIOS</Text>
+        <Text style={styles.title}>LISTA DE FUNCIONÁRIOS</Text>
         {canManage ? (
           <Button
             label="Novo funcionário"
@@ -112,6 +117,10 @@ export default function EmployeesScreen() {
                   companyId:
                     state.status === 'success'
                       ? state.data.company.id
+                      : undefined,
+                  companyName:
+                    state.status === 'success'
+                      ? state.data.company.name
                       : undefined,
                 },
               })

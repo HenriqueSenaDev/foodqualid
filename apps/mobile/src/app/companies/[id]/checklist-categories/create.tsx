@@ -14,8 +14,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { TextField } from '@/components/text-field';
 import { colors } from '@/constants/colors';
 import { createChecklistCategory } from '@/lib/checklist-categories';
@@ -126,7 +127,8 @@ export default function CreateChecklistCategoryScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <StatusBar style="light" />
-      <ChecklistHeader
+      <AppHeader />
+      <SecondaryHeader
         companyName={companyName}
         title="Nova Categoria"
         onBack={handleBack}

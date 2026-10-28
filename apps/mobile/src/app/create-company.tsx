@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { colors } from '@/constants/colors';
@@ -87,10 +88,11 @@ export default function CreateCompanyScreen() {
       style={styles.screen}
     >
       <StatusBar style="light" />
+      <AppHeader />
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 32, paddingBottom: Math.max(40, insets.bottom + 24) },
+          { paddingTop: 24, paddingBottom: Math.max(40, insets.bottom + 24) },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
