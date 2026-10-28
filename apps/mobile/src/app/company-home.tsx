@@ -3,10 +3,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 
+import { AppHeader } from '@/components/app-header';
 import { ArchiveCompanyModal } from '@/components/archive-company-modal';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
-import { CompanyHeader } from '@/components/company-header';
 import { EditCompanyModal } from '@/components/edit-company-modal';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { colors } from '@/constants/colors';
 import { CompanyListItem } from '@/lib/companies';
 
@@ -67,9 +68,11 @@ export default function CompanyHomeScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <CompanyHeader
-        name={displayName}
-        address={displayAddress}
+      <AppHeader />
+      <SecondaryHeader
+        companyName={displayName}
+        title="Início"
+        subtitle={displayAddress}
         onBack={handleBack}
         onEdit={() => setEditVisible(true)}
         onArchive={() => setArchiveVisible(true)}

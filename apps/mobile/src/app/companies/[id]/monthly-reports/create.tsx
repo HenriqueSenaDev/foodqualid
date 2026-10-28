@@ -16,8 +16,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { TextField } from '@/components/text-field';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
@@ -176,7 +177,8 @@ export default function CreateMonthlyReportScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <StatusBar style="light" />
-      <ChecklistHeader
+      <AppHeader />
+      <SecondaryHeader
         companyName={companyName}
         title="Novo Relatório"
         onBack={handleBack}

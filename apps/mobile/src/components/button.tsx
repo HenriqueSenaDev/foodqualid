@@ -42,7 +42,7 @@ export function Button({
       case 'danger':
         return styles.danger;
       case 'neutral':
-        return styles;
+        return styles.neutral;
       case 'outline-dark':
         return styles.outlineDark;
       case 'outline':
@@ -164,12 +164,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderColor: colors.brandDeep,
     borderWidth: 1,
-  },
-  danger: { 
-    backgroundColor: colors.danger 
-  },
-  dangerLabel: { 
-    color: colors.white 
   },
   pressed: {
     opacity: 0.85,

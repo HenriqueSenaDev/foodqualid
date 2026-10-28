@@ -13,9 +13,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import {
@@ -325,7 +326,8 @@ export default function ChecklistCategoriesScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <ChecklistHeader
+      <AppHeader />
+      <SecondaryHeader
         companyName={currentCompanyName}
         title="Checklists"
         onBack={handleBack}

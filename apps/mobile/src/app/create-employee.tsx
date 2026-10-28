@@ -13,9 +13,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { EmployeeFields } from '@/components/employee-fields';
 import { employeeSchema, EmployeeFormValues } from '@/lib/employee-form';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import { createEmployee } from '@/lib/employees';
@@ -26,7 +28,10 @@ const emptyForm: EmployeeFormValues = { name: '', email: '', jobTitle: '' };
 export default function CreateEmployeeScreen() {
   const pending = useRef(false);
   const router = useRouter();
-  const { companyId } = useLocalSearchParams<{ companyId?: string }>();
+  const { companyId, companyName } = useLocalSearchParams<{
+    companyId?: string;
+    companyName?: string;
+  }>();
   const insets = useSafeAreaInsets();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -80,18 +85,23 @@ export default function CreateEmployeeScreen() {
       style={styles.screen}
     >
       <StatusBar style="light" />
+      <AppHeader />
+      <SecondaryHeader
+        companyName={companyName}
+        title="Cadastrar funcionário"
+        onBack={() => router.back()}
+      />
       <ScrollView
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: insets.top + 32,
+            paddingTop: 24,
             paddingBottom: Math.max(40, insets.bottom + 24),
           },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>Cadastrar funcionário</Text>
         <Text style={styles.subtitle}>
           Insira as informações do funcionário e ao cadastrar um convite será
           enviado a ele.
@@ -145,7 +155,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     marginTop: 12,
   },
-  form: { marginTop: 100 },
+  form: { marginTop: 32 },
   submitError: { color: colors.danger, fontSize: 12, marginBottom: 12 },
   actions: { flexDirection: 'row', gap: 8 },
   action: { flex: 1 },

@@ -15,9 +15,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
-import { ChecklistHeader } from '@/components/checklist-header';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
@@ -221,7 +222,8 @@ export default function MonthlyReportsScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <ChecklistHeader
+      <AppHeader />
+      <SecondaryHeader
         companyName={currentCompanyName}
         title="Relatórios"
         onBack={handleBack}

@@ -16,9 +16,10 @@ import {
   View,
 } from 'react-native';
 
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { colors } from '@/constants/colors';
 import {
   ChecklistAnswerType,
@@ -412,7 +413,8 @@ export default function NewChecklistScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <ChecklistHeader
+      <AppHeader />
+      <SecondaryHeader
         companyName={currentCompanyName}
         title="Checklists"
         onBack={goBackToList}

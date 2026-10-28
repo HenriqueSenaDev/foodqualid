@@ -4,7 +4,6 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Logo } from '@/components/logo';
 import { Button } from '@/components/button';
 import { AppHeader } from '@/components/app-header';
 import { UnderConstruction } from '@/components/under-construction';
