@@ -53,7 +53,7 @@ export default function NewTrainingScreen() {
   const goToList = useCallback(
     (params: Record<string, string> = {}) => {
       if (!companyId) return;
-      router.replace({
+      router.dismissTo({
         pathname: `/companies/${companyId}/trainings` as any,
         params: { ...(companyName ? { companyName } : {}), ...params },
       } as any);
