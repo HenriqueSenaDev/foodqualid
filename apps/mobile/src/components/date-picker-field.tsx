@@ -105,6 +105,7 @@ export function DatePickerField({
         style={({ pressed }) => [
           styles.field,
           error ? styles.fieldWithError : null,
+          isOpen && !error ? styles.fieldFocused : null,
           pressed && styles.fieldPressed,
         ]}
       >
@@ -212,16 +213,19 @@ const styles = StyleSheet.create({
   field: {
     alignItems: 'center',
     backgroundColor: colors.white,
-    borderColor: '#DFE4EA',
+    borderColor: 'transparent',
     borderRadius: 7,
-    borderWidth: 1,
+    borderWidth: 2,
     flexDirection: 'row',
-    minHeight: 45,
+    height: 52,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   fieldWithError: {
     borderColor: colors.danger,
+  },
+  fieldFocused: {
+    borderColor: colors.brandDeep,
   },
   fieldPressed: {
     backgroundColor: '#F9FAFB',
@@ -231,19 +235,19 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.brandDeep,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
-    lineHeight: 12,
+    lineHeight: 16,
   },
   asterisk: {
     color: colors.danger,
-    fontSize: 10,
+    fontSize: 12,
   },
   value: {
     color: colors.brandDeep,
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 2,
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: 3,
   },
   placeholder: {
     color: '#878787',

@@ -114,13 +114,14 @@ const styles = StyleSheet.create({
     color: colors.brandDeep,
     fontSize: 12,
     fontWeight: '600',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
     marginBottom: 2,
   },
   title: {
     color: colors.brandDeep,
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: '700',
+    lineHeight: 29,
   },
   subtitle: {
     color: colors.textDarkMuted,

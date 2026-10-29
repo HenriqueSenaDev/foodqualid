@@ -76,6 +76,7 @@ export default function EditTrainingScreen() {
   const [scheduledDate, setScheduledDate] = useState<string | null>(null);
   const [realized, setRealized] = useState(false);
   const [comments, setComments] = useState<Record<string, string>>({});
+  const [focusedCommentId, setFocusedCommentId] = useState<string | null>(null);
   const [material, setMaterial] = useState<TrainingMaterialValue>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [isSaving, setIsSaving] = useState(false);
@@ -361,7 +362,13 @@ export default function EditTrainingScreen() {
                       {participant.jobTitle ? (
                         <Text style={styles.participantRole}>{participant.jobTitle}</Text>
                       ) : null}
-                      <View style={[styles.commentBox, error ? styles.commentBoxError : null]}>
+                      <View
+                        style={[
+                          styles.commentBox,
+                          error ? styles.commentBoxError : null,
+                          focusedCommentId === key && !error ? styles.commentBoxFocused : null,
+                        ]}
+                      >
                         <Text style={styles.commentLabel}>
                           Comentário<Text style={styles.asterisk}> *</Text>
                         </Text>
@@ -370,10 +377,14 @@ export default function EditTrainingScreen() {
                           editable={!isBusy}
                           maxLength={COMMENT_MAX_LENGTH}
                           multiline
-                          onBlur={() => touch(key)}
+                          onBlur={() => {
+                            touch(key);
+                            setFocusedCommentId(null);
+                          }}
                           onChangeText={(text) =>
                             setComments((current) => ({ ...current, [key]: text }))
                           }
+                          onFocus={() => setFocusedCommentId(key)}
                           placeholder="Descreva o desempenho do funcionário no treinamento..."
                           placeholderTextColor={colors.textDarkMuted}
                           style={styles.commentInput}
@@ -511,9 +522,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: colors.brandDeep,
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: '600',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
   },
   sectionSpacing: {
     marginBottom: 12,
@@ -576,7 +587,7 @@ const styles = StyleSheet.create({
   commentBox: {
     borderColor: '#DFE4EA',
     borderRadius: 6,
-    borderWidth: 1,
+    borderWidth: 2,
     marginTop: 10,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -584,9 +595,12 @@ const styles = StyleSheet.create({
   commentBoxError: {
     borderColor: colors.danger,
   },
+  commentBoxFocused: {
+    borderColor: colors.brandDeep,
+  },
   commentLabel: {
     color: colors.brandDeep,
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '600',
   },
   asterisk: {
@@ -594,7 +608,8 @@ const styles = StyleSheet.create({
   },
   commentInput: {
     color: colors.brandDeep,
-    fontSize: 13,
+    fontSize: 15,
+    lineHeight: 21,
     minHeight: 44,
     padding: 0,
     paddingTop: 2,

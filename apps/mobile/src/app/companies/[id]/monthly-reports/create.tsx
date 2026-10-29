@@ -395,9 +395,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: colors.brandDeep,
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: '600',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
     marginBottom: 12,
   },
   inputSpacing: {

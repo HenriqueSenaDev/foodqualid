@@ -149,9 +149,9 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.brandDeep,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
-    lineHeight: 12,
+    lineHeight: 16,
   },
   empty: {
     alignItems: 'center',
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   placeholder: {
     color: '#878787',
     flex: 1,
-    fontSize: 13,
+    fontSize: 15,
   },
   selected: {
     alignItems: 'center',
@@ -180,12 +180,12 @@ const styles = StyleSheet.create({
   },
   name: {
     color: colors.textDark,
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '500',
   },
   size: {
     color: colors.textDarkMuted,
-    fontSize: 10,
+    fontSize: 12,
   },
   action: {
     alignItems: 'center',
