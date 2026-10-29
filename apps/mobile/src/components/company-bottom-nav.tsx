@@ -35,8 +35,8 @@ const TABS: TabConfig[] = [
   { key: 'calendar', label: 'Agenda', icon: 'calendar-month-outline', activeIcon: 'calendar-month' },
 ];
 
-type CompanyBottomNavProps = {
-  activeTab: CompanyTab;
+export type CompanyBottomNavProps = {
+  activeTab?: CompanyTab | null;
   onTabPress?: (tab: CompanyTab) => void;
   companyId?: string;
   companyName?: string;
@@ -103,10 +103,10 @@ export function CompanyBottomNav({
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) }]}
+      style={[styles.container, { paddingBottom: Math.max(insets.bottom, 10) }]}
     >
       {TABS.map((tab) => {
-        const selected = tab.key === activeTab;
+        const selected = Boolean(activeTab && tab.key === activeTab);
 
         return (
           <Pressable
@@ -118,12 +118,13 @@ export function CompanyBottomNav({
             onPress={() => handleTabPress(tab.key)}
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
           >
-            <MaterialCommunityIcons
-              name={selected ? tab.activeIcon : tab.icon}
-              size={28}
-              color={selected ? colors.brandDeep : colors.textDarkMuted}
-            />
-            <View style={[styles.indicator, selected && styles.indicatorActive]} />
+            <View style={[styles.highlight, selected && styles.highlightActive]}>
+              <MaterialCommunityIcons
+                name={selected ? tab.activeIcon : tab.icon}
+                size={24}
+                color={selected ? colors.brandDeep : colors.textDarkMuted}
+              />
+            </View>
           </Pressable>
         );
       })}
@@ -133,24 +134,28 @@ export function CompanyBottomNav({
 
 const styles = StyleSheet.create({
   container: {
+    alignItems: 'center',
     backgroundColor: colors.white,
     borderTopColor: '#E8E8E8',
     borderTopWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingTop: 12,
+    minHeight: 56,
+    paddingTop: 8,
   },
   tab: {
     alignItems: 'center',
     flex: 1,
-    gap: 6,
+    justifyContent: 'center',
   },
-  indicator: {
-    borderRadius: 2,
-    height: 4,
-    width: 20,
+  highlight: {
+    alignItems: 'center',
+    borderRadius: 20,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
   },
-  indicatorActive: {
+  highlightActive: {
     backgroundColor: colors.brandLime,
   },
   pressed: {

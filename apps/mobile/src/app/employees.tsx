@@ -6,6 +6,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
+import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import {
   DeleteEmployeeDialog,
   EditEmployeeDialog,
@@ -25,7 +26,15 @@ type Dialog = { kind: 'edit' | 'delete'; employee: Employee } | null;
 export default function EmployeesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { companyId } = useLocalSearchParams<{ companyId?: string }>();
+  const {
+    companyId,
+    companyName: companyNameParam,
+    address: addressParam,
+  } = useLocalSearchParams<{
+    companyId?: string;
+    companyName?: string;
+    address?: string;
+  }>();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [dialog, setDialog] = useState<Dialog>(null);
   const [toast, setToast] = useState('');
@@ -93,15 +102,16 @@ export default function EmployeesScreen() {
     setDialog(null);
     setToast('Funcionário excluído. Acesso revogado.');
   }
+  const currentCompanyName =
+    companyNameParam ??
+    (state.status === 'success' ? state.data.company.name : undefined);
   const canManage = state.status === 'success' && state.data.canManage;
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
       <SecondaryHeader
-        companyName={
-          state.status === 'success' ? state.data.company.name : undefined
-        }
+        companyName={currentCompanyName}
         title="Funcionários"
         onBack={() => router.back()}
       />
@@ -203,48 +213,53 @@ export default function EmployeesScreen() {
           )}
         />
       )}
-      <View
-        style={[
-          styles.navigation,
-          { paddingBottom: Math.max(insets.bottom, 10) },
-        ]}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Voltar ao início"
-          style={styles.navItem}
-          onPress={() =>
-            router.canGoBack()
-              ? router.back()
-              : router.replace(
-                  companyId
-                    ? '/consultant-home'
-                    : { pathname: '/home', params: { role: 'OWNER' } },
-                )
-          }
-        >
-          <MaterialCommunityIcons
-            name="home-outline"
-            size={24}
-            color={colors.brandDeep}
-          />
-          <Text style={styles.navLabel}>Início</Text>
-        </Pressable>
+      {companyId ? (
+        <CompanyBottomNav
+          companyId={companyId}
+          companyName={currentCompanyName}
+          companyAddress={addressParam}
+          activeTab={null}
+        />
+      ) : (
         <View
-          accessibilityRole="tab"
-          accessibilityState={{ selected: true }}
-          style={styles.navItem}
+          style={[
+            styles.navigation,
+            { paddingBottom: Math.max(insets.bottom, 10) },
+          ]}
         >
-          <View style={styles.selectedTab}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar ao início"
+            style={styles.navItem}
+            onPress={() =>
+              router.canGoBack()
+                ? router.back()
+                : router.replace({ pathname: '/home', params: { role: 'OWNER' } })
+            }
+          >
             <MaterialCommunityIcons
-              name="account-group-outline"
+              name="home-outline"
               size={24}
               color={colors.brandDeep}
             />
+            <Text style={styles.navLabel}>Início</Text>
+          </Pressable>
+          <View
+            accessibilityRole="tab"
+            accessibilityState={{ selected: true }}
+            style={styles.navItem}
+          >
+            <View style={styles.selectedTab}>
+              <MaterialCommunityIcons
+                name="account-group-outline"
+                size={24}
+                color={colors.brandDeep}
+              />
+            </View>
+            <Text style={styles.navLabel}>Equipe</Text>
           </View>
-          <Text style={styles.navLabel}>Equipe</Text>
         </View>
-      </View>
+      )}
       {dialog?.kind === 'edit' ? (
         <EditEmployeeDialog
           key={dialog.employee.id}
