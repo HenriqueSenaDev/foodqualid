@@ -13,9 +13,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button, ButtonGroup } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
 import { DatePickerField } from '@/components/date-picker-field';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { TextField } from '@/components/text-field';
 import {
   TrainingMaterialField,
@@ -34,9 +35,10 @@ import { createTraining } from '@/lib/trainings';
 export default function NewTrainingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id: companyId, companyName } = useLocalSearchParams<{
+  const { id: companyId, companyName, companyAddress } = useLocalSearchParams<{
     id: string;
     companyName?: string;
+    companyAddress?: string;
   }>();
 
   const today = useMemo(() => todayInSaoPaulo(), []);
@@ -55,10 +57,14 @@ export default function NewTrainingScreen() {
       if (!companyId) return;
       router.dismissTo({
         pathname: `/companies/${companyId}/trainings` as any,
-        params: { ...(companyName ? { companyName } : {}), ...params },
+        params: {
+          ...(companyName ? { companyName } : {}),
+          ...(companyAddress ? { companyAddress } : {}),
+          ...params,
+        },
       } as any);
     },
-    [companyId, companyName, router],
+    [companyAddress, companyId, companyName, router],
   );
 
   const handleBack = useCallback(() => goToList(), [goToList]);
@@ -102,7 +108,8 @@ export default function NewTrainingScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <StatusBar style="light" />
-      <ChecklistHeader companyName={companyName} title="Agendar treinamento" onBack={handleBack} />
+      <AppHeader />
+      <SecondaryHeader companyName={companyName} title="Agendar treinamento" onBack={handleBack} />
 
       <ScrollView
         contentContainerStyle={[

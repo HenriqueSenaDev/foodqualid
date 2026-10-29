@@ -17,9 +17,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button, ButtonGroup } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
 import { DatePickerField } from '@/components/date-picker-field';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { TextField } from '@/components/text-field';
 import {
   TrainingMaterialField,
@@ -61,7 +62,13 @@ export default function EditTrainingScreen() {
     id: companyId,
     trainingId,
     companyName: companyNameParam,
-  } = useLocalSearchParams<{ id: string; trainingId: string; companyName?: string }>();
+    companyAddress,
+  } = useLocalSearchParams<{
+    id: string;
+    trainingId: string;
+    companyName?: string;
+    companyAddress?: string;
+  }>();
 
   const today = useMemo(() => todayInSaoPaulo(), []);
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
@@ -126,10 +133,14 @@ export default function EditTrainingScreen() {
       if (!companyId) return;
       router.dismissTo({
         pathname: `/companies/${companyId}/trainings` as any,
-        params: { ...(companyName ? { companyName } : {}), ...params },
+        params: {
+          ...(companyName ? { companyName } : {}),
+          ...(companyAddress ? { companyAddress } : {}),
+          ...params,
+        },
       } as any);
     },
-    [companyId, companyName, router],
+    [companyAddress, companyId, companyName, router],
   );
 
   const handleBack = useCallback(() => goToList(), [goToList]);
@@ -224,7 +235,8 @@ export default function EditTrainingScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <StatusBar style="light" />
-      <ChecklistHeader companyName={companyName} title="Editar treinamento" onBack={handleBack} />
+      <AppHeader />
+      <SecondaryHeader companyName={companyName} title="Editar treinamento" onBack={handleBack} />
 
       {state.status === 'loading' ? (
         <View style={styles.centered}>

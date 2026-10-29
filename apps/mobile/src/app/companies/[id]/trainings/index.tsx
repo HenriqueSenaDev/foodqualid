@@ -14,9 +14,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
@@ -56,14 +57,19 @@ export default function TrainingsScreen() {
   const {
     id: companyId,
     companyName: companyNameParam,
+    address: addressParam,
+    companyAddress: companyAddressParam,
     feedback,
     feedbackAt,
   } = useLocalSearchParams<{
     id: string;
     companyName?: string;
+    address?: string;
+    companyAddress?: string;
     feedback?: string;
     feedbackAt?: string;
   }>();
+  const companyAddress = companyAddressParam ?? addressParam;
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -129,7 +135,10 @@ export default function TrainingsScreen() {
 
   const currentCompanyName =
     (state.status === 'success' ? state.companyName : null) ?? companyNameParam ?? undefined;
-  const companyParams = currentCompanyName ? { companyName: currentCompanyName } : {};
+  const companyParams = {
+    ...(currentCompanyName ? { companyName: currentCompanyName } : {}),
+    ...(companyAddress ? { companyAddress } : {}),
+  };
 
   const { pending, history } = useMemo(() => {
     const trainings = state.status === 'success' ? state.trainings : [];
@@ -172,7 +181,8 @@ export default function TrainingsScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <ChecklistHeader companyName={currentCompanyName} title="Treinamentos" onBack={handleBack} />
+      <AppHeader />
+      <SecondaryHeader companyName={currentCompanyName} title="Treinamentos" onBack={handleBack} />
 
       {state.status === 'loading' ? (
         <View style={styles.centered}>
@@ -239,6 +249,7 @@ export default function TrainingsScreen() {
         <CompanyBottomNav
           companyId={companyId}
           companyName={currentCompanyName}
+          companyAddress={companyAddress}
           activeTab="trainings"
         />
       ) : null}
