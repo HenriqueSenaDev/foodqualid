@@ -23,6 +23,33 @@ const COMPANIES = [
     address: 'Rua das Flores, 100 - Fortaleza/CE',
     owner: { fullName: 'Proprietário A', email: 'proprietario@foodqualid.com' },
     employee: { fullName: 'Funcionário A', email: 'funcionario@foodqualid.com' },
+    additionalEmployees: [
+      {
+        fullName: 'Marina Oliveira',
+        email: 'marina.oliveira@example.com',
+        jobTitle: 'Cozinheira',
+      },
+      {
+        fullName: 'Rafael Nascimento',
+        email: 'rafael.nascimento@example.com',
+        jobTitle: 'Auxiliar de cozinha',
+      },
+      {
+        fullName: 'Camila Ferreira',
+        email: 'camila.ferreira@example.com',
+        jobTitle: 'Nutricionista',
+      },
+      {
+        fullName: 'Lucas Almeida',
+        email: 'lucas.almeida@example.com',
+        jobTitle: 'Estoquista',
+      },
+      {
+        fullName: 'Beatriz Costa',
+        email: 'beatriz.costa@example.com',
+        jobTitle: 'Atendente',
+      },
+    ],
   },
   {
     // Mesma consultora, outra empresa: isolamento entre empresas
@@ -32,6 +59,7 @@ const COMPANIES = [
     address: 'Av. Beira Mar, 200 - Fortaleza/CE',
     owner: { fullName: 'Proprietário B', email: 'proprietario.b@foodqualid.com' },
     employee: { fullName: 'Funcionário B', email: 'funcionario.b@foodqualid.com' },
+    additionalEmployees: [],
   },
   {
     // Empresa de outra consultora: casos "empresa de outra Consultora"
@@ -41,6 +69,7 @@ const COMPANIES = [
     address: 'Rua do Sol, 300 - Fortaleza/CE',
     owner: { fullName: 'Proprietário C', email: 'proprietario.c@foodqualid.com' },
     employee: { fullName: 'Funcionário C', email: 'funcionario.c@foodqualid.com' },
+    additionalEmployees: [],
   },
 ];
 
@@ -87,6 +116,24 @@ async function main(): Promise<void> {
         companyId: company.id,
       },
     });
+
+    for (const employee of item.additionalEmployees ?? []) {
+      await prisma.user.upsert({
+        where: { email: employee.email },
+        update: {
+          password,
+          deletedAt: null,
+          companyId: company.id,
+          jobTitle: employee.jobTitle,
+        },
+        create: {
+          ...employee,
+          password,
+          role: UserRole.EMPLOYEE,
+          companyId: company.id,
+        },
+      });
+    }
 
     console.log(`OK: ${company.name} (${item.consultantEmail})`);
   }
