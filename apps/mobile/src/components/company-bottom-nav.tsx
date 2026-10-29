@@ -101,38 +101,41 @@ export function CompanyBottomNav({
   };
 
   return (
-    <View
-      accessibilityRole="tablist"
-      style={[styles.container, { paddingBottom: Math.max(insets.bottom, 10) }]}
-    >
-      {TABS.map((tab) => {
-        const selected = Boolean(activeTab && tab.key === activeTab);
+    <View style={styles.safeArea}>
+      <View accessibilityRole="tablist" style={styles.container}>
+        {TABS.map((tab) => {
+          const selected = Boolean(activeTab && tab.key === activeTab);
 
-        return (
-          <Pressable
-            key={tab.key}
-            accessibilityRole="tab"
-            accessibilityLabel={tab.label}
-            accessibilityState={{ selected }}
-            hitSlop={8}
-            onPress={() => handleTabPress(tab.key)}
-            style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
-          >
-            <View style={[styles.highlight, selected && styles.highlightActive]}>
-              <MaterialCommunityIcons
-                name={selected ? tab.activeIcon : tab.icon}
-                size={24}
-                color={selected ? colors.brandDeep : colors.textDarkMuted}
-              />
-            </View>
-          </Pressable>
-        );
-      })}
+          return (
+            <Pressable
+              key={tab.key}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected }}
+              hitSlop={8}
+              onPress={() => handleTabPress(tab.key)}
+              style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
+            >
+              <View style={[styles.highlight, selected && styles.highlightActive]}>
+                <MaterialCommunityIcons
+                  name={selected ? tab.activeIcon : tab.icon}
+                  size={24}
+                  color={selected ? colors.brandDeep : colors.textDarkMuted}
+                />
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={{ height: insets.bottom }} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    backgroundColor: colors.white,
+  },
   container: {
     alignItems: 'center',
     backgroundColor: colors.white,
@@ -140,8 +143,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-around',
-    minHeight: 56,
-    paddingTop: 8,
+    minHeight: 64,
+    paddingVertical: 12,
   },
   tab: {
     alignItems: 'center',
