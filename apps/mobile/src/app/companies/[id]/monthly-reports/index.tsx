@@ -266,34 +266,35 @@ export default function MonthlyReportsScreen() {
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <View style={styles.card}>
-              <View style={styles.cardHeaderRow}>
-                <Text style={styles.cardName}>{item.name}</Text>
-                <StatusBadge status={item.status} />
-              </View>
+              <View style={styles.cardContent}>
+                <View style={styles.cardInfo}>
+                  <Text style={styles.cardName}>{item.name}</Text>
+                  <Text style={styles.cardSubtitle}>
+                    Enviado em {formatDate(item.createdAt)} ·{' '}
+                    {formatFileSize(item.file.size)}
+                  </Text>
+                </View>
 
-              <View style={styles.cardFooterRow}>
-                <Text style={styles.cardSubtitle}>
-                  Enviado em {formatDate(item.createdAt)} ·{' '}
-                  {formatFileSize(item.file.size)}
-                </Text>
-
-                {item.file.downloadUrl ? (
-                  <Pressable
-                    onPress={() => handleOpenFile(item.file.downloadUrl)}
-                    hitSlop={8}
-                    style={({ pressed }) => [
-                      styles.actionButton,
-                      pressed && styles.actionButtonPressed,
-                    ]}
-                    accessibilityLabel="Visualizar arquivo do relatório"
-                  >
-                    <MaterialCommunityIcons
-                      name="eye-outline"
-                      size={20}
-                      color={colors.brandDeep}
-                    />
-                  </Pressable>
-                ) : null}
+                <View style={styles.cardActions}>
+                  <StatusBadge status={item.status} />
+                  {item.file.downloadUrl ? (
+                    <Pressable
+                      onPress={() => handleOpenFile(item.file.downloadUrl)}
+                      hitSlop={8}
+                      style={({ pressed }) => [
+                        styles.actionButton,
+                        pressed && styles.actionButtonPressed,
+                      ]}
+                      accessibilityLabel="Visualizar arquivo do relatório"
+                    >
+                      <MaterialCommunityIcons
+                        name="eye-outline"
+                        size={20}
+                        color={colors.brandDeep}
+                      />
+                    </Pressable>
+                  ) : null}
+                </View>
               </View>
             </View>
           )}
@@ -378,42 +379,46 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 4,
   },
-  cardHeaderRow: {
-    alignItems: 'flex-start',
+  cardContent: {
+    alignItems: 'stretch',
     flexDirection: 'row',
+    gap: 12,
+  },
+  cardInfo: {
+    flex: 1,
+    gap: 4,
+    justifyContent: 'center',
+    minWidth: 0,
+  },
+  cardActions: {
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 8,
   },
   cardName: {
     color: colors.textDark,
-    flex: 1,
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '600',
     lineHeight: 20,
-  },
-  cardFooterRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
+    minWidth: 0,
   },
   cardSubtitle: {
     color: colors.textDarkMuted,
-    flex: 1,
     fontSize: 11,
   },
   badge: {
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    borderRadius: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
   badgeText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '600',
+    lineHeight: 14,
     textAlign: 'center',
   },
   actionButton: {
+    alignSelf: 'flex-end',
     alignItems: 'center',
     borderRadius: 6,
     height: 28,
