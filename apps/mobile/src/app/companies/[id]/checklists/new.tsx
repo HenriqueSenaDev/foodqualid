@@ -62,6 +62,7 @@ export default function NewChecklistScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [focusedNotesId, setFocusedNotesId] = useState<string | null>(null);
 
   const [attempt, setAttempt] = useState(0);
   const scrollRef = useRef<ScrollView>(null);
@@ -266,6 +267,11 @@ export default function NewChecklistScreen() {
     if (!category) {
       return (
         <View style={styles.centered}>
+          <MaterialCommunityIcons
+            name="clipboard-text-outline"
+            size={48}
+            color={colors.textDarkMuted}
+          />
           <Text style={styles.emptyText}>
             Cadastre ao menos uma categoria com itens para iniciar uma inspeção.
           </Text>
@@ -333,14 +339,21 @@ export default function NewChecklistScreen() {
                   })}
                 </View>
                 {answer?.type === 'NON_COMPLIANT' ? (
-                  <View style={styles.notesBox}>
+                  <View
+                    style={[
+                      styles.notesBox,
+                      focusedNotesId === item.id && styles.notesBoxFocused,
+                    ]}
+                  >
                     <View style={styles.notesContent}>
                       <Text style={styles.notesLabel}>Observações</Text>
                       <TextInput
                         accessibilityLabel={`Observações do item ${index + 1}`}
                         maxLength={255}
                         multiline
+                        onBlur={() => setFocusedNotesId(null)}
                         onChangeText={(text) => changeNotes(item.id, text)}
+                        onFocus={() => setFocusedNotesId(item.id)}
                         placeholder="Descreva a não conformidade encontrada..."
                         placeholderTextColor={colors.textDarkMuted}
                         style={styles.notesInput}
@@ -464,9 +477,9 @@ const styles = StyleSheet.create({
   },
   categoryName: {
     color: colors.brandDeep,
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
     marginBottom: 12,
     marginTop: 24,
   },
@@ -509,11 +522,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderColor: colors.danger,
     borderRadius: 6,
-    borderWidth: 1,
+    borderWidth: 2,
     flexDirection: 'row',
     gap: 8,
     marginTop: 12,
     padding: 10,
+  },
+  notesBoxFocused: {
+    borderColor: '#A8CE4D',
   },
   notesContent: {
     flex: 1,
@@ -546,13 +562,14 @@ const styles = StyleSheet.create({
   },
   notesLabel: {
     color: colors.danger,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
   },
   notesInput: {
     color: colors.textDark,
-    fontSize: 12,
-    minHeight: 28,
+    fontSize: 15,
+    lineHeight: 21,
+    minHeight: 52,
     padding: 0,
     paddingTop: 4,
   },

@@ -259,10 +259,10 @@ export default function ChecklistCategoriesScreen() {
           <View style={styles.sectionEmptyContainer}>
             <MaterialCommunityIcons
               name="clipboard-text-outline"
-              size={36}
+              size={48}
               color={colors.textDarkMuted}
             />
-            <Text style={styles.emptyText}>Nenhum checklist registrado ainda.</Text>
+            <Text style={styles.emptyText}>Nenhum checklist registrado.</Text>
           </View>
         ) : (
           state.checklists.items.map((checklist) => (
@@ -325,7 +325,7 @@ export default function ChecklistCategoriesScreen() {
         size={48}
         color={colors.textDarkMuted}
       />
-      <Text style={styles.emptyText}>Nenhuma categoria cadastrada ainda.</Text>
+      <Text style={styles.emptyText}>Nenhuma categoria cadastrada.</Text>
     </View>
   );
 
@@ -435,9 +435,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.brandDeep,
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: '600',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
   },
   listContent: {
     flexGrow: 1,

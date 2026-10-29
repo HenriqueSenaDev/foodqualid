@@ -221,7 +221,7 @@ export default function MonthlyReportsScreen() {
         size={48}
         color={colors.textDarkMuted}
       />
-      <Text style={styles.emptyText}>Nenhum relatório enviado ainda.</Text>
+      <Text style={styles.emptyText}>Nenhum relatório enviado.</Text>
     </View>
   );
 
@@ -356,9 +356,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.brandDeep,
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: '600',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
   },
   listContent: {
     flexGrow: 1,

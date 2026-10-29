@@ -8,7 +8,7 @@ export function UnderConstruction() {
     <View style={styles.container}>
       <MaterialCommunityIcons name="hammer-wrench" size={48} color={colors.brandDeep} />
       <Text style={styles.title}>Em construção</Text>
-      <Text style={styles.description}>Esta área ainda está sendo preparada.</Text>
+      <Text style={styles.description}>Esta área está sendo preparada.</Text>
     </View>
   );
 }

@@ -270,9 +270,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: colors.brandDeep,
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: '600',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
     marginBottom: 8,
   },
   inputSpacing: {
@@ -313,12 +313,10 @@ const styles = StyleSheet.create({
   deleteButton: {
     alignItems: 'center',
     backgroundColor: colors.white,
-    borderColor: '#DFE4EA',
     borderRadius: 7,
-    borderWidth: 1,
-    height: 45,
+    height: 52,
     justifyContent: 'center',
-    width: 44,
+    width: 52,
   },
   deleteButtonPressed: {
     opacity: 0.7,
