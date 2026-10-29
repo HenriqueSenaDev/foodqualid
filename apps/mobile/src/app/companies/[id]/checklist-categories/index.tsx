@@ -407,6 +407,7 @@ export default function ChecklistCategoriesScreen() {
         message={toastMessage}
         visible={isToastVisible}
         onDismiss={handleDismissToast}
+        aboveBottomNavigation
       />
     </View>
   );

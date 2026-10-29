@@ -328,6 +328,7 @@ export default function MonthlyReportsScreen() {
         message="Novo relatório enviado com sucesso!"
         visible={isToastVisible}
         onDismiss={handleDismissToast}
+        aboveBottomNavigation
       />
     </View>
   );

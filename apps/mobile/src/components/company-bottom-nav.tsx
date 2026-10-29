@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/constants/colors';
 
 export type CompanyTab = 'checklists' | 'trainings' | 'home' | 'reports' | 'calendar';
+export const COMPANY_BOTTOM_NAV_HEIGHT = 64;
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-around',
-    minHeight: 64,
+    minHeight: COMPANY_BOTTOM_NAV_HEIGHT,
     paddingVertical: 12,
   },
   tab: {

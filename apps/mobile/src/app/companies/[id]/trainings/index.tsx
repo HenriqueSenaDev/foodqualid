@@ -258,6 +258,7 @@ export default function TrainingsScreen() {
         message={toastMessage ?? ''}
         visible={isToastVisible}
         onDismiss={handleDismissToast}
+        aboveBottomNavigation
       />
     </View>
   );

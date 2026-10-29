@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { COMPANY_BOTTOM_NAV_HEIGHT } from '@/components/company-bottom-nav';
 import { colors } from '@/constants/colors';
 
 const AUTO_DISMISS_DELAY = 4000;
@@ -12,9 +13,15 @@ type ToastProps = {
   message: string;
   visible: boolean;
   onDismiss: () => void;
+  aboveBottomNavigation?: boolean;
 };
 
-export function Toast({ message, visible, onDismiss }: ToastProps) {
+export function Toast({
+  message,
+  visible,
+  onDismiss,
+  aboveBottomNavigation = false,
+}: ToastProps) {
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -33,7 +40,15 @@ export function Toast({ message, visible, onDismiss }: ToastProps) {
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={[styles.container, { bottom: insets.bottom + BOTTOM_GAP }]}
+      style={[
+        styles.container,
+        {
+          bottom:
+            insets.bottom +
+            BOTTOM_GAP +
+            (aboveBottomNavigation ? COMPANY_BOTTOM_NAV_HEIGHT : 0),
+        },
+      ]}
     >
       <MaterialCommunityIcons name="checkbox-marked-outline" size={20} color={colors.toastText} />
       <Text style={styles.message}>{message}</Text>

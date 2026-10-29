@@ -280,6 +280,7 @@ export default function EmployeesScreen() {
         message={toast}
         visible={Boolean(toast)}
         onDismiss={dismissToast}
+        aboveBottomNavigation
       />
     </View>
   );
