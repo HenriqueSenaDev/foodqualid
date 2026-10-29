@@ -40,6 +40,7 @@ type CompanyBottomNavProps = {
   onTabPress?: (tab: CompanyTab) => void;
   companyId?: string;
   companyName?: string;
+  companyAddress?: string | null;
 };
 
 export function CompanyBottomNav({
@@ -47,6 +48,7 @@ export function CompanyBottomNav({
   onTabPress,
   companyId,
   companyName,
+  companyAddress,
 }: CompanyBottomNavProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -59,25 +61,32 @@ export function CompanyBottomNav({
 
     if (!companyId || tab === activeTab) return;
 
-    const params = companyName ? { companyName } : {};
+    const baseParams: Record<string, string> = {
+      ...(companyName ? { companyName } : {}),
+      ...(companyAddress ? { companyAddress, address: companyAddress } : {}),
+    };
 
     switch (tab) {
       case 'home':
         router.replace({
           pathname: '/company-home',
-          params: { id: companyId, name: companyName ?? '' },
+          params: {
+            id: companyId,
+            name: companyName ?? '',
+            ...(companyAddress ? { address: companyAddress } : {}),
+          },
         });
         break;
       case 'checklists':
         router.replace({
           pathname: `/companies/${companyId}/checklist-categories` as any,
-          params,
+          params: baseParams,
         } as any);
         break;
       case 'reports':
         router.replace({
           pathname: `/companies/${companyId}/monthly-reports` as any,
-          params,
+          params: baseParams,
         } as any);
         break;
       default:

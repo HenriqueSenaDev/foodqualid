@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
@@ -27,33 +27,26 @@ export default function CompanyHomeScreen() {
     name: string;
     address?: string | null;
   } | null>(null);
-  const [addressState, setAddressState] = useState<string | null>(address || null);
-
-  useEffect(() => {
-    if (address) {
-      setAddressState(address);
-    }
-  }, [address]);
+  const [fetchedAddress, setFetchedAddress] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
-      if (!addressState && id) {
+      if (!address && !fetchedAddress && id) {
         void listCompanies()
           .then((companies) => {
             const found = companies.find((c) => c.id === id);
             if (found?.address) {
-              setAddressState(found.address);
+              setFetchedAddress(found.address);
             }
           })
           .catch(() => {});
       }
-    }, [id, addressState]),
+    }, [id, address, fetchedAddress]),
   );
 
   const displayName = updatedData?.name ?? name ?? '';
-  const displayAddress = updatedData
-    ? updatedData.address || null
-    : addressState || null;
+  const displayAddress =
+    updatedData?.address ?? address ?? fetchedAddress ?? null;
 
   const handleBack = useCallback(() => {
     router.dismissTo('/consultant-home');
@@ -81,7 +74,7 @@ export default function CompanyHomeScreen() {
   const handleSaved = useCallback(
     (updated: CompanyListItem) => {
       setUpdatedData({ name: updated.name, address: updated.address });
-      setAddressState(updated.address || null);
+      setFetchedAddress(updated.address || null);
       setEditVisible(false);
       router.setParams({ name: updated.name, address: updated.address ?? '' });
     },
