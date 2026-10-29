@@ -6,10 +6,10 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { AppHeader } from '@/components/app-header';
 import { ArchiveCompanyModal } from '@/components/archive-company-modal';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
+import { CompanyHeader } from '@/components/company-header';
 import { EditCompanyModal } from '@/components/edit-company-modal';
-import { SecondaryHeader } from '@/components/secondary-header';
 import { colors } from '@/constants/colors';
-import { CompanyListItem } from '@/lib/companies';
+import { CompanyListItem, listCompanies } from '@/lib/companies';
 
 type CompanyHomeParams = {
   id: string;
@@ -27,11 +27,26 @@ export default function CompanyHomeScreen() {
     name: string;
     address?: string | null;
   } | null>(null);
+  const [fetchedAddress, setFetchedAddress] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!address && !fetchedAddress && id) {
+        void listCompanies()
+          .then((companies) => {
+            const found = companies.find((c) => c.id === id);
+            if (found?.address) {
+              setFetchedAddress(found.address);
+            }
+          })
+          .catch(() => {});
+      }
+    }, [id, address, fetchedAddress]),
+  );
 
   const displayName = updatedData?.name ?? name ?? '';
-  const displayAddress = updatedData
-    ? updatedData.address || null
-    : address || null;
+  const displayAddress =
+    updatedData?.address ?? address ?? fetchedAddress ?? null;
 
   const handleBack = useCallback(() => {
     router.dismissTo('/consultant-home');
@@ -59,6 +74,7 @@ export default function CompanyHomeScreen() {
   const handleSaved = useCallback(
     (updated: CompanyListItem) => {
       setUpdatedData({ name: updated.name, address: updated.address });
+      setFetchedAddress(updated.address || null);
       setEditVisible(false);
       router.setParams({ name: updated.name, address: updated.address ?? '' });
     },
@@ -69,10 +85,9 @@ export default function CompanyHomeScreen() {
     <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
-      <SecondaryHeader
-        companyName={displayName}
-        title="Início"
-        subtitle={displayAddress}
+      <CompanyHeader
+        name={displayName}
+        address={displayAddress}
         onBack={handleBack}
         onEdit={() => setEditVisible(true)}
         onArchive={() => setArchiveVisible(true)}
@@ -80,7 +95,12 @@ export default function CompanyHomeScreen() {
 
       <View style={styles.content} />
 
-      <CompanyBottomNav activeTab="home" companyId={id} companyName={displayName} />
+      <CompanyBottomNav
+        activeTab="home"
+        companyId={id}
+        companyName={displayName}
+        companyAddress={displayAddress}
+      />
 
       <EditCompanyModal
         visible={editVisible}
