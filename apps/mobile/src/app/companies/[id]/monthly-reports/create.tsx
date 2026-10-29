@@ -222,11 +222,6 @@ export default function CreateMonthlyReportScreen() {
 
           {/* FILE PICKER INPUT FIELD */}
           <View style={styles.fieldWrapper}>
-            <View style={styles.labelRow}>
-              <Text style={styles.fieldLabel}>Arquivo do relatório</Text>
-              <Text style={styles.requiredAsterisk}>*</Text>
-            </View>
-
             {selectedFile ? (
               <View style={styles.fileSelectedBox}>
                 <MaterialCommunityIcons
@@ -235,14 +230,20 @@ export default function CreateMonthlyReportScreen() {
                   color={colors.danger}
                 />
                 <View style={styles.fileInfo}>
-                  <Text style={styles.fileName} numberOfLines={1}>
-                    {selectedFile.name}
-                  </Text>
-                  {selectedFile.size ? (
-                    <Text style={styles.fileSize}>
-                      {formatFileSize(selectedFile.size)}
+                  <View style={styles.labelRow}>
+                    <Text style={styles.fieldLabel}>Arquivo do relatório</Text>
+                    <Text style={styles.requiredAsterisk}>*</Text>
+                  </View>
+                  <View style={styles.fileDetailsRow}>
+                    <Text style={styles.fileName} numberOfLines={1}>
+                      {selectedFile.name}
                     </Text>
-                  ) : null}
+                    {selectedFile.size ? (
+                      <Text style={styles.fileSize}>
+                        {formatFileSize(selectedFile.size)}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
                 <Pressable
                   onPress={handleRemoveFile}
@@ -271,6 +272,10 @@ export default function CreateMonthlyReportScreen() {
                   color={colors.brandDeep}
                 />
                 <View style={styles.uploadTextContainer}>
+                  <View style={styles.labelRow}>
+                    <Text style={styles.fieldLabel}>Arquivo do relatório</Text>
+                    <Text style={styles.requiredAsterisk}>*</Text>
+                  </View>
                   <Text style={styles.uploadPrompt} numberOfLines={1}>
                     Selecionar arquivo PDF (máx. 100 MB)
                   </Text>
@@ -281,11 +286,6 @@ export default function CreateMonthlyReportScreen() {
 
           {/* STATUS SELECTION FIELD */}
           <View style={styles.fieldWrapper}>
-            <View style={styles.labelRow}>
-              <Text style={styles.fieldLabel}>Status mensal</Text>
-              <Text style={styles.requiredAsterisk}>*</Text>
-            </View>
-
             <Pressable
               onPress={() => setIsStatusModalVisible(true)}
               style={({ pressed }) => [
@@ -293,9 +293,13 @@ export default function CreateMonthlyReportScreen() {
                 pressed && styles.selectButtonPressed,
               ]}
             >
-              <Text style={styles.selectButtonText}>
-                {selectedStatusOption.label}
-              </Text>
+              <View style={styles.selectContent}>
+                <View style={styles.labelRow}>
+                  <Text style={styles.fieldLabel}>Status mensal</Text>
+                  <Text style={styles.requiredAsterisk}>*</Text>
+                </View>
+                <Text style={styles.selectButtonText}>{selectedStatusOption.label}</Text>
+              </View>
               <MaterialCommunityIcons
                 name="chevron-down"
                 size={20}
@@ -410,16 +414,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 2,
-    marginBottom: 4,
   },
   fieldLabel: {
     color: colors.brandDeep,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
+    lineHeight: 16,
   },
   requiredAsterisk: {
     color: colors.danger,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   fileUploadBox: {
@@ -431,8 +435,9 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     flexDirection: 'row',
     gap: 10,
-    height: 45,
+    height: 52,
     paddingHorizontal: 12,
+    paddingVertical: 4,
   },
   fileUploadBoxPressed: {
     backgroundColor: '#F9FAFB',
@@ -440,11 +445,13 @@ const styles = StyleSheet.create({
   },
   uploadTextContainer: {
     flex: 1,
+    justifyContent: 'center',
   },
   uploadPrompt: {
     color: colors.textDarkMuted,
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '400',
+    lineHeight: 20,
   },
   fileSelectedBox: {
     alignItems: 'center',
@@ -454,20 +461,29 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: 'row',
     gap: 10,
-    height: 45,
+    height: 52,
     paddingHorizontal: 12,
   },
   fileInfo: {
     flex: 1,
   },
+  fileDetailsRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
   fileName: {
     color: colors.textDark,
+    flex: 1,
     fontSize: 13,
     fontWeight: '500',
+    lineHeight: 18,
+    minWidth: 0,
   },
   fileSize: {
     color: colors.textDarkMuted,
-    fontSize: 10,
+    fontSize: 12,
+    lineHeight: 15,
   },
   removeFileBtn: {
     padding: 4,
@@ -479,17 +495,24 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     borderWidth: 1,
     flexDirection: 'row',
-    height: 45,
+    height: 52,
     justifyContent: 'space-between',
     paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  selectContent: {
+    flex: 1,
+    justifyContent: 'center',
   },
   selectButtonPressed: {
     backgroundColor: '#F9FAFB',
   },
   selectButtonText: {
     color: colors.textDark,
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '500',
+    lineHeight: 21,
+    marginTop: 1,
   },
   errorBox: {
     alignItems: 'center',
