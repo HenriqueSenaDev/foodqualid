@@ -46,14 +46,20 @@ export default function ChecklistCategoriesScreen() {
   const {
     id: companyId,
     companyName: companyNameParam,
+    address: addressParam,
+    companyAddress: companyAddressParam,
     created,
     checklistCreated,
   } = useLocalSearchParams<{
     id: string;
     companyName?: string;
+    address?: string;
+    companyAddress?: string;
     created?: string;
     checklistCreated?: string;
   }>();
+
+  const resolvedAddress = companyAddressParam ?? addressParam;
 
   const toastKey = checklistCreated ?? created;
   const toastMessage = checklistCreated
@@ -392,6 +398,7 @@ export default function ChecklistCategoriesScreen() {
         <CompanyBottomNav
           companyId={companyId}
           companyName={currentCompanyName}
+          companyAddress={resolvedAddress}
           activeTab="checklists"
         />
       ) : null}
