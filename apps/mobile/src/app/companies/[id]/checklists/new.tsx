@@ -414,7 +414,7 @@ export default function NewChecklistScreen() {
       <AppHeader />
       <SecondaryHeader
         companyName={currentCompanyName}
-        title="Checklists"
+        title="Nova Checklist"
         onBack={goBackToList}
       />
       {renderBody()}
