@@ -5,7 +5,7 @@ import { colors } from '@/constants/colors';
 import { unarchiveCompany } from '@/lib/companies';
 import { ApiError } from '@/lib/http-client';
 
-import { Button } from './button';
+import { Button, ButtonGroup } from './button';
 
 type UnarchiveCompanyModalProps = {
   visible: boolean;
@@ -56,22 +56,20 @@ export function UnarchiveCompanyModal({
             funcionários recuperam o acesso ao aplicativo.
           </Text>
           {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
-          <View style={styles.actions}>
+          <ButtonGroup style={styles.actions}>
             <Button
               label="Cancelar"
               variant="outline-dark"
               disabled={loading}
               onPress={handleCancel}
-              style={styles.action}
             />
             <Button
               label="Reativar"
               variant="primary"
               loading={loading}
               onPress={() => void handleConfirm()}
-              style={styles.action}
             />
-          </View>
+          </ButtonGroup>
         </View>
       </View>
     </Modal>
@@ -113,13 +111,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   actions: {
-    flexDirection: 'row',
-    gap: 8,
     marginTop: 16,
-  },
-  action: {
-    flex: 1,
-    minHeight: 32,
-    paddingVertical: 6,
   },
 });

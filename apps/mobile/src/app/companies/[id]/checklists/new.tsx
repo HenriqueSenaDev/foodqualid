@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
-import { Button } from '@/components/button';
+import { Button, ButtonGroup } from '@/components/button';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { colors } from '@/constants/colors';
@@ -387,13 +387,12 @@ export default function NewChecklistScreen() {
           {photoError ? <Text style={styles.errorText}>{photoError}</Text> : null}
           {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
 
-          <View style={styles.footer}>
+          <ButtonGroup style={styles.footer}>
             <Button
               label={categoryIndex > 0 ? 'Anterior' : 'Cancelar'}
               variant="outline-dark"
               disabled={submitting}
               onPress={handleCancelOrPrevious}
-              style={styles.footerButton}
             />
             <Button
               label={isLastCategory ? 'Finalizar inspeção' : 'Próxima categoria'}
@@ -401,9 +400,8 @@ export default function NewChecklistScreen() {
               disabled={!isCategoryComplete}
               loading={submitting}
               onPress={() => void handleAdvance()}
-              style={styles.footerButtonWide}
             />
-          </View>
+          </ButtonGroup>
         </ScrollView>
 
       </>
@@ -559,15 +557,8 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   footer: {
-    flexDirection: 'row',
     gap: 12,
     marginTop: 8,
-  },
-  footerButton: {
-    flex: 1,
-  },
-  footerButtonWide: {
-    flex: 1.6,
   },
   errorText: {
     color: colors.danger,

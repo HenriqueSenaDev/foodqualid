@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
-import { Button } from '@/components/button';
+import { Button, ButtonGroup } from '@/components/button';
 import { EmployeeFields } from '@/components/employee-fields';
 import { employeeSchema, EmployeeFormValues } from '@/lib/employee-form';
 import { SecondaryHeader } from '@/components/secondary-header';
@@ -119,21 +119,19 @@ export default function CreateEmployeeScreen() {
         {submitError ? (
           <Text style={styles.submitError}>{submitError}</Text>
         ) : null}
-        <View style={styles.actions}>
+        <ButtonGroup>
           <Button
             label="Cancelar"
             variant="outline"
             onPress={() => router.back()}
             disabled={isSubmitting}
-            style={styles.action}
           />
           <Button
             label="Cadastrar"
             onPress={onSubmit}
             loading={isSubmitting}
-            style={styles.action}
           />
-        </View>
+        </ButtonGroup>
         <Text style={styles.footer}>FoodQualid - Segurança em cada etapa</Text>
       </ScrollView>
       <Toast
@@ -157,8 +155,6 @@ const styles = StyleSheet.create({
   },
   form: { marginTop: 32 },
   submitError: { color: colors.danger, fontSize: 12, marginBottom: 12 },
-  actions: { flexDirection: 'row', gap: 8 },
-  action: { flex: 1 },
   footer: {
     color: colors.fieldValue,
     fontSize: 12,

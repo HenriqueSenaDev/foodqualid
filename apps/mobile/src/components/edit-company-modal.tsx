@@ -26,7 +26,7 @@ import {
 } from '@/lib/company-schema';
 import { ApiError } from '@/lib/http-client';
 
-import { Button } from './button';
+import { Button, ButtonGroup } from './button';
 import { ConfirmSaveCompanyModal } from './confirm-save-company-modal';
 import { Spinner } from './spinner';
 import { TextField } from './text-field';
@@ -212,19 +212,17 @@ function EditCompanyModalContent({
             ) : initialError ? (
               <View style={styles.errorContainer}>
                 <Text style={styles.errorText}>{initialError}</Text>
-                <View style={styles.actions}>
+                <ButtonGroup style={styles.actions}>
                   <Button
                     label="Cancelar"
                     variant="outline"
                     onPress={handleCancel}
-                    style={styles.action}
                   />
                   <Button
                     label="Tentar novamente"
                     onPress={handleRetry}
-                    style={styles.action}
                   />
-                </View>
+                </ButtonGroup>
               </View>
             ) : (
               <ScrollView
@@ -324,19 +322,17 @@ function EditCompanyModalContent({
 
                 {submitError ? <Text style={styles.submitError}>{submitError}</Text> : null}
 
-                <View style={styles.actions}>
+                <ButtonGroup style={styles.actions}>
                   <Button
                     label="Cancelar"
                     variant="outline"
                     onPress={handleCancel}
-                    style={styles.action}
                   />
                   <Button
                     label="Salvar alterações"
                     onPress={handleOpenConfirm}
-                    style={styles.action}
                   />
-                </View>
+                </ButtonGroup>
               </ScrollView>
             )}
           </View>
@@ -425,11 +421,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   actions: {
-    flexDirection: 'row',
-    gap: 8,
     marginTop: 16,
-  },
-  action: {
-    flex: 1,
   },
 });

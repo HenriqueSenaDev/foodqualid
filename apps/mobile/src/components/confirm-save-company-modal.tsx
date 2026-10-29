@@ -2,7 +2,7 @@ import { Modal, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/constants/colors';
 
-import { Button } from './button';
+import { Button, ButtonGroup } from './button';
 
 type ConfirmSaveCompanyModalProps = {
   visible: boolean;
@@ -25,22 +25,20 @@ export function ConfirmSaveCompanyModal({
           <Text style={styles.description}>
             Tem certeza de que deseja modificar os dados cadastrais desta empresa?
           </Text>
-          <View style={styles.actions}>
+          <ButtonGroup style={styles.actions}>
             <Button
               label="Cancelar"
               variant="outline-dark"
               disabled={loading}
               onPress={onCancel}
-              style={styles.action}
             />
             <Button
               label="Salvar"
               variant="dark"
               loading={loading}
               onPress={onConfirm}
-              style={styles.action}
             />
-          </View>
+          </ButtonGroup>
         </View>
       </View>
     </Modal>
@@ -76,13 +74,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   actions: {
-    flexDirection: 'row',
-    gap: 8,
     marginTop: 16,
-  },
-  action: {
-    flex: 1,
-    minHeight: 32,
-    paddingVertical: 6,
   },
 });

@@ -1,11 +1,7 @@
-import { ReactNode } from 'react';
-import {
-  Pressable,
-  StyleProp,
-  StyleSheet,
-  Text,
-  ViewStyle,
-} from 'react-native';
+import { Children, cloneElement, isValidElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 
 import { colors } from '@/constants/colors';
 
@@ -23,6 +19,25 @@ type ButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
+type ButtonGroupProps = {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+};
+
+export function ButtonGroup({ children, style }: ButtonGroupProps) {
+  return (
+    <View style={[styles.group, style]}>
+      {Children.map(children, (child) =>
+        isValidElement<ButtonProps>(child)
+          ? cloneElement(child as ReactElement<ButtonProps>, {
+              style: [styles.groupButton, child.props.style],
+            })
+          : child,
+      )}
+    </View>
+  );
+}
+
 export function Button({
   label,
   onPress,
@@ -33,8 +48,6 @@ export function Button({
   style,
 }: ButtonProps) {
   const isBlocked = disabled || loading;
-  const isPrimary = variant === 'primary';
-
   const getVariantStyle = () => {
     switch (variant) {
       case 'dark':
@@ -63,6 +76,7 @@ export function Button({
         return styles.outlineDarkLabel;
       case 'outline':
         return styles.outlineLabel;
+      case 'neutral':
       case 'primary':
       default:
         return styles.primaryLabel;
@@ -100,27 +114,12 @@ export function Button({
       ]}
     >
       {loading ? (
-        <Spinner
-          color={
-            variant === 'danger'
-              ? colors.white
-              : isPrimary || variant === 'neutral'
-                ? colors.brandDeep
-                : colors.brandLime
-          }
-        />
+        <Spinner color={getSpinnerColor()} />
       ) : (
         <>
           {icon}
           <Text
-            style={[
-              styles.label,
-              variant === 'danger'
-                ? styles.dangerLabel
-                : variant === 'neutral' || isPrimary
-                  ? styles.primaryLabel
-                  : styles.outlineLabel,
-            ]}
+            style={[styles.label, getLabelStyle()]}
           >
             {label}
           </Text>
@@ -131,6 +130,18 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
+  group: {
+    alignItems: 'stretch',
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  groupButton: {
+    flexBasis: 'auto',
+    flexGrow: 1,
+    flexShrink: 0,
+  },
   base: {
     alignItems: 'center',
     borderRadius: 7,
