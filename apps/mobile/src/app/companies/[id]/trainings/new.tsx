@@ -35,9 +35,10 @@ import { createTraining } from '@/lib/trainings';
 export default function NewTrainingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id: companyId, companyName } = useLocalSearchParams<{
+  const { id: companyId, companyName, companyAddress } = useLocalSearchParams<{
     id: string;
     companyName?: string;
+    companyAddress?: string;
   }>();
 
   const today = useMemo(() => todayInSaoPaulo(), []);
@@ -56,10 +57,14 @@ export default function NewTrainingScreen() {
       if (!companyId) return;
       router.dismissTo({
         pathname: `/companies/${companyId}/trainings` as any,
-        params: { ...(companyName ? { companyName } : {}), ...params },
+        params: {
+          ...(companyName ? { companyName } : {}),
+          ...(companyAddress ? { companyAddress } : {}),
+          ...params,
+        },
       } as any);
     },
-    [companyId, companyName, router],
+    [companyAddress, companyId, companyName, router],
   );
 
   const handleBack = useCallback(() => goToList(), [goToList]);

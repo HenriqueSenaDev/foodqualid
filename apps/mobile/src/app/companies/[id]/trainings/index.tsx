@@ -57,14 +57,19 @@ export default function TrainingsScreen() {
   const {
     id: companyId,
     companyName: companyNameParam,
+    address: addressParam,
+    companyAddress: companyAddressParam,
     feedback,
     feedbackAt,
   } = useLocalSearchParams<{
     id: string;
     companyName?: string;
+    address?: string;
+    companyAddress?: string;
     feedback?: string;
     feedbackAt?: string;
   }>();
+  const companyAddress = companyAddressParam ?? addressParam;
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -130,7 +135,10 @@ export default function TrainingsScreen() {
 
   const currentCompanyName =
     (state.status === 'success' ? state.companyName : null) ?? companyNameParam ?? undefined;
-  const companyParams = currentCompanyName ? { companyName: currentCompanyName } : {};
+  const companyParams = {
+    ...(currentCompanyName ? { companyName: currentCompanyName } : {}),
+    ...(companyAddress ? { companyAddress } : {}),
+  };
 
   const { pending, history } = useMemo(() => {
     const trainings = state.status === 'success' ? state.trainings : [];
@@ -241,6 +249,7 @@ export default function TrainingsScreen() {
         <CompanyBottomNav
           companyId={companyId}
           companyName={currentCompanyName}
+          companyAddress={companyAddress}
           activeTab="trainings"
         />
       ) : null}

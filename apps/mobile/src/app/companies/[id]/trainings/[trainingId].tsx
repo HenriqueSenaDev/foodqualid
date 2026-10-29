@@ -62,7 +62,13 @@ export default function EditTrainingScreen() {
     id: companyId,
     trainingId,
     companyName: companyNameParam,
-  } = useLocalSearchParams<{ id: string; trainingId: string; companyName?: string }>();
+    companyAddress,
+  } = useLocalSearchParams<{
+    id: string;
+    trainingId: string;
+    companyName?: string;
+    companyAddress?: string;
+  }>();
 
   const today = useMemo(() => todayInSaoPaulo(), []);
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
@@ -127,10 +133,14 @@ export default function EditTrainingScreen() {
       if (!companyId) return;
       router.dismissTo({
         pathname: `/companies/${companyId}/trainings` as any,
-        params: { ...(companyName ? { companyName } : {}), ...params },
+        params: {
+          ...(companyName ? { companyName } : {}),
+          ...(companyAddress ? { companyAddress } : {}),
+          ...params,
+        },
       } as any);
     },
-    [companyId, companyName, router],
+    [companyAddress, companyId, companyName, router],
   );
 
   const handleBack = useCallback(() => goToList(), [goToList]);
