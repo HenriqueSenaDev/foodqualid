@@ -4,14 +4,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BackHandler,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
 import { Button, ButtonGroup } from '@/components/button';
@@ -31,10 +28,11 @@ import {
   validateTitle,
 } from '@/lib/training-form';
 import { createTraining } from '@/lib/trainings';
+import { useKeyboardAwareScroll } from '@/lib/use-keyboard-aware-scroll';
 
 export default function NewTrainingScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { scrollViewRef, viewportRef, onInputFocus, onScroll, onViewportLayout, bottomPadding } = useKeyboardAwareScroll();
   const { id: companyId, companyName, companyAddress } = useLocalSearchParams<{
     id: string;
     companyName?: string;
@@ -103,22 +101,21 @@ export default function NewTrainingScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
       <SecondaryHeader companyName={companyName} title="Agendar treinamento" onBack={handleBack} />
 
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Math.max(48, insets.bottom + 24) },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+      <View ref={viewportRef} onLayout={onViewportLayout} style={styles.formArea}>
+        <ScrollView
+          ref={scrollViewRef}
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
+          keyboardShouldPersistTaps="handled"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+        >
         {errorMessage ? (
           <View accessibilityRole="alert" style={styles.errorBox}>
             <MaterialCommunityIcons name="alert-circle-outline" size={20} color={colors.danger} />
@@ -134,6 +131,7 @@ export default function NewTrainingScreen() {
           variant="light"
           value={title}
           onChangeText={setTitle}
+          onFocus={onInputFocus}
           maxLength={TITLE_MAX_LENGTH}
           showLimitReached
           placeholder="Ex: Boas práticas de manipulação"
@@ -173,14 +171,18 @@ export default function NewTrainingScreen() {
             loading={isSubmitting}
           />
         </ButtonGroup>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.surface,
+    flex: 1,
+  },
+  formArea: {
     flex: 1,
   },
   content: {

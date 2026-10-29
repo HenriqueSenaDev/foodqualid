@@ -5,9 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,7 +13,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
 import { Button, ButtonGroup } from '@/components/button';
@@ -27,6 +24,7 @@ import {
   TrainingMaterialValue,
 } from '@/components/training-material-field';
 import { colors } from '@/constants/colors';
+import { useKeyboardAwareScroll } from '@/lib/use-keyboard-aware-scroll';
 import { ApiError } from '@/lib/http-client';
 import {
   COMMENT_MAX_LENGTH,
@@ -57,7 +55,7 @@ const STATUS_LABELS: Record<TrainingDisplayStatus, { label: string; backgroundCo
 
 export default function EditTrainingScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { scrollViewRef, viewportRef, onInputFocus, onScroll, onViewportLayout, bottomPadding } = useKeyboardAwareScroll();
   const {
     id: companyId,
     trainingId,
@@ -231,10 +229,7 @@ export default function EditTrainingScreen() {
   const isBusy = isSaving || isDeleting;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
       <SecondaryHeader companyName={companyName} title="Editar treinamento" onBack={handleBack} />
@@ -251,14 +246,16 @@ export default function EditTrainingScreen() {
           <Button label="Tentar novamente" variant="outline-dark" onPress={retry} />
         </View>
       ) : (
-        <ScrollView
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: Math.max(48, insets.bottom + 24) },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+        <View ref={viewportRef} onLayout={onViewportLayout} style={styles.formArea}>
+          <ScrollView
+            ref={scrollViewRef}
+            automaticallyAdjustKeyboardInsets
+            contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
+            keyboardShouldPersistTaps="handled"
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+            showsVerticalScrollIndicator={false}
+          >
           {errorMessage ? (
             <View accessibilityRole="alert" style={styles.errorBox}>
               <MaterialCommunityIcons name="alert-circle-outline" size={20} color={colors.danger} />
@@ -286,6 +283,7 @@ export default function EditTrainingScreen() {
             variant="light"
             value={title}
             onChangeText={setTitle}
+            onFocus={onInputFocus}
             onBlur={() => touch('title')}
             maxLength={TITLE_MAX_LENGTH}
             showLimitReached
@@ -384,7 +382,10 @@ export default function EditTrainingScreen() {
                           onChangeText={(text) =>
                             setComments((current) => ({ ...current, [key]: text }))
                           }
-                          onFocus={() => setFocusedCommentId(key)}
+                          onFocus={(event) => {
+                            setFocusedCommentId(key);
+                            onInputFocus(event);
+                          }}
                           placeholder="Descreva o desempenho do funcionário no treinamento..."
                           placeholderTextColor={colors.textDarkMuted}
                           style={styles.commentInput}
@@ -429,7 +430,8 @@ export default function EditTrainingScreen() {
             <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.danger} />
             <Text style={styles.deleteLinkText}>Excluir treinamento</Text>
           </Pressable>
-        </ScrollView>
+          </ScrollView>
+        </View>
       )}
 
       <Modal
@@ -470,13 +472,16 @@ export default function EditTrainingScreen() {
           </View>
         </View>
       </Modal>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.surface,
+    flex: 1,
+  },
+  formArea: {
     flex: 1,
   },
   content: {
@@ -581,7 +586,7 @@ const styles = StyleSheet.create({
   },
   participantRole: {
     color: colors.textDarkMuted,
-    fontSize: 11,
+    fontSize: 13,
     marginTop: 2,
   },
   commentBox: {

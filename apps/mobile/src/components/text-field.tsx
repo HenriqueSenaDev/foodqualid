@@ -69,9 +69,8 @@ export function TextField({
           <TextInput
             ref={inputRef}
             accessibilityLabel={label}
-            includeFontPadding={false}
             placeholderTextColor={placeholderTextColor ?? defaultPlaceholderColor}
-            style={[styles.input, isLight ? styles.inputLight : styles.inputDark, style]}
+            style={[styles.input, { includeFontPadding: false }, isLight ? styles.inputLight : styles.inputDark, style]}
             onFocus={(event) => {
               setIsFocused(true);
               onFocus?.(event);
