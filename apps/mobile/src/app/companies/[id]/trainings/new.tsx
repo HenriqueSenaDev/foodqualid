@@ -13,9 +13,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button, ButtonGroup } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
 import { DatePickerField } from '@/components/date-picker-field';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { TextField } from '@/components/text-field';
 import {
   TrainingMaterialField,
@@ -102,7 +103,8 @@ export default function NewTrainingScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <StatusBar style="light" />
-      <ChecklistHeader companyName={companyName} title="Agendar treinamento" onBack={handleBack} />
+      <AppHeader />
+      <SecondaryHeader companyName={companyName} title="Agendar treinamento" onBack={handleBack} />
 
       <ScrollView
         contentContainerStyle={[

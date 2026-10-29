@@ -14,9 +14,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
@@ -172,7 +173,8 @@ export default function TrainingsScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <ChecklistHeader companyName={currentCompanyName} title="Treinamentos" onBack={handleBack} />
+      <AppHeader />
+      <SecondaryHeader companyName={currentCompanyName} title="Treinamentos" onBack={handleBack} />
 
       {state.status === 'loading' ? (
         <View style={styles.centered}>
