@@ -4,7 +4,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   BackHandler,
+  Platform,
   FlatList,
   RefreshControl,
   StyleSheet,
@@ -27,8 +29,30 @@ import {
   ChecklistHistoryItem,
   formatChecklistDate,
   listChecklists,
+  getChecklistAccess,
 } from '@/lib/checklists';
 import { ApiError } from '@/lib/http-client';
+
+import { ChecklistHistory, ReadState, useChecklistRead } from '@/components/checklist-reader';
+
+export default function ChecklistCategoriesScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const load = useCallback(() => getChecklistAccess(id), [id]);
+  const state = useChecklistRead(load);
+  if (state.loading || !state.data || state.error)
+    return (
+      <ReadState
+        loading={state.loading}
+        error={state.error}
+        retry={state.refresh}
+      />
+    );
+  return state.data.canManage ? (
+    <ConsultantChecklistCategoriesScreen />
+  ) : (
+    <ChecklistHistory companyId={id} companyName={state.data.company.name} />
+  );
+}
 
 type ScreenState =
   | { status: 'loading' }
@@ -40,7 +64,7 @@ type ScreenState =
     checklists: { items: ChecklistHistoryItem[]; error: string | null };
   };
 
-export default function ChecklistCategoriesScreen() {
+function ConsultantChecklistCategoriesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const {
@@ -206,13 +230,13 @@ export default function ChecklistCategoriesScreen() {
         return true;
       };
 
-      const subscription = BackHandler.addEventListener(
+      const subscription = Platform.OS === 'android' ? BackHandler.addEventListener(
         'hardwareBackPress',
         onBackPress,
-      );
+      ) : undefined;
 
       return () => {
-        subscription.remove();
+        subscription?.remove();
       };
     }, [fetchData, handleBack]),
   );
@@ -266,13 +290,16 @@ export default function ChecklistCategoriesScreen() {
           </View>
         ) : (
           state.checklists.items.map((checklist) => (
-            <View key={checklist.id} style={styles.card}>
+            <Pressable key={checklist.id} accessibilityRole="button"
+              accessibilityLabel={`Abrir checklist de ${formatChecklistDate(checklist.createdAt)}`}
+              style={styles.card}
+              onPress={() => router.push({ pathname: '/companies/[id]/checklists/[checklistId]', params: { id: companyId, checklistId: checklist.id } } as never)}>
               <Text style={styles.cardName}>Checklist operacional da unidade</Text>
               <Text style={styles.cardCount}>
                 {formatChecklistDate(checklist.createdAt)} · {checklist.categoriesCount}{' '}
                 {checklist.categoriesCount === 1 ? 'categoria' : 'categorias'}
               </Text>
-            </View>
+            </Pressable>
           ))
         )
       ) : null}

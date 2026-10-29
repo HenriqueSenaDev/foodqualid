@@ -122,3 +122,56 @@ export function calculateConformity(answers: ChecklistAnswerType[]): number | nu
 
   return Math.round((compliant / counted.length) * 100);
 }
+
+export type ChecklistAccess = {
+  company: { id: string; name: string };
+  canManage: boolean;
+};
+export type ChecklistDetail = {
+  id: string;
+  createdAt: string;
+  company: { id: string; name: string };
+  categories: {
+    id: string;
+    name: string;
+    items: {
+      id: string;
+      statement: string;
+      answer: ChecklistAnswerType;
+      notes: string | null;
+      photo: { url: string | null; unavailable: boolean } | null;
+    }[];
+  }[];
+  report: { available: false; url: null };
+};
+export async function getChecklistAccess(
+  companyId: string,
+): Promise<ChecklistAccess> {
+  try {
+    return (await httpClient.get(`/companies/${companyId}/checklists/access`))
+      .data;
+  } catch (error) {
+    throw toApiError(error, "Não foi possível carregar a empresa.");
+  }
+}
+export async function listOwnerChecklistCompanies(): Promise<
+  { id: string; name: string }[]
+> {
+  try {
+    return (await httpClient.get("/checklists/companies")).data;
+  } catch (error) {
+    throw toApiError(error, "Não foi possível carregar as empresas.");
+  }
+}
+export async function getChecklistDetail(
+  companyId: string,
+  checklistId: string,
+): Promise<ChecklistDetail> {
+  try {
+    return (
+      await httpClient.get(`/companies/${companyId}/checklists/${checklistId}`)
+    ).data;
+  } catch (error) {
+    throw toApiError(error, "Não foi possível carregar o checklist.");
+  }
+}

@@ -129,11 +129,11 @@ describe('preencher checklist', () => {
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
-      new ListChecklistsUseCase(db).execute(companyId, consultantId),
+      new ListChecklistsUseCase(db).execute(companyId, { sub: consultantId, role: UserRole.CONSULTANT, email: 'test@example.invalid' }),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('responde 403 para quem não é consultor', () => {
+  it('mantém escrita restrita e nega leitura ao funcionário', async () => {
     const { db, files } = setup();
     const create = new CreateChecklistController(new CreateChecklistUseCase(db, files));
     const list = new ListChecklistsController(new ListChecklistsUseCase(db));
@@ -142,7 +142,9 @@ describe('preencher checklist', () => {
       expect(() =>
         create.handle(companyId, { answers: [answer(itemA)] }, undefined, request(role)),
       ).toThrow(ForbiddenException);
-      expect(() => list.handle(companyId, request(role))).toThrow(ForbiddenException);
+      if (role === UserRole.EMPLOYEE) {
+        await expect(list.handle(companyId, request(role))).rejects.toThrow(ForbiddenException);
+      }
     }
   });
 
@@ -264,7 +266,7 @@ describe('preencher checklist', () => {
     ]);
 
     await expect(
-      new ListChecklistsUseCase(db).execute(companyId, consultantId),
+      new ListChecklistsUseCase(db).execute(companyId, { sub: consultantId, role: UserRole.CONSULTANT, email: 'test@example.invalid' }),
     ).resolves.toEqual([{ id: 'checklist-id', createdAt, categoriesCount: 2 }]);
   });
 });

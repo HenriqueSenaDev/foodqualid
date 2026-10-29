@@ -1,5 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../common/database/prisma.service';
+
+import { TokenPayload } from '../../../../common/auth/jwt.service';
+import { requireChecklistCompany, visibleAnswer } from '../../read-access';
 
 export interface ChecklistHistoryItem {
   id: string;
@@ -13,23 +16,19 @@ export class ListChecklistsUseCase {
 
   async execute(
     companyId: string,
-    consultantId: string,
+    actor: TokenPayload,
   ): Promise<ChecklistHistoryItem[]> {
-    const company = await this.prisma.company.findFirst({
-      where: { id: companyId, consultantId, deletedAt: null },
-      select: { id: true },
-    });
-
-    if (!company) {
-      throw new NotFoundException('Empresa não encontrada');
-    }
+    await requireChecklistCompany(this.prisma, companyId, actor);
 
     const checklists = await this.prisma.checklist.findMany({
       where: { companyId },
       select: {
         id: true,
         createdAt: true,
-        answers: { select: { item: { select: { categoryId: true } } } },
+        answers: {
+          where: visibleAnswer,
+          select: { item: { select: { categoryId: true } } },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });

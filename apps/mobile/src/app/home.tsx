@@ -20,13 +20,16 @@ export default function HomeScreen() {
       <AppHeader />
       <View style={[styles.body, { paddingBottom: insets.bottom }]}>
         {role === 'OWNER' ? (
-          <View style={styles.employeeAction}>
-            <Text style={styles.sectionTitle}>FUNCIONÁRIOS</Text>
-            <Button
-              label="Equipe"
-              onPress={() => router.push('/employees')}
-              icon={<MaterialCommunityIcons name="account-group-outline" size={18} color={colors.brandDeep} />}
-            />
+          <View>
+            <View style={styles.employeeAction}>
+              <Text style={styles.sectionTitle}>FUNCIONÁRIOS</Text>
+              <Button
+                label="Equipe"
+                onPress={() => router.push('/employees')}
+                icon={<MaterialCommunityIcons name="account-group-outline" size={18} color={colors.brandDeep} />}
+              />
+            </View>
+            <Button label="Checklists" onPress={() => router.push('/owner-checklists' as never)} />
           </View>
         ) : null}
         <UnderConstruction />

@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
 import { ArchiveCompanyModal } from '@/components/archive-company-modal';
@@ -54,6 +54,7 @@ export default function CompanyHomeScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (Platform.OS !== 'android') return;
       const subscription = BackHandler.addEventListener(
         'hardwareBackPress',
         () => {

@@ -1,13 +1,11 @@
 import {
   Controller,
-  ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
 import {
   AuthenticatedRequest,
   JwtAuthGuard,
@@ -24,12 +22,6 @@ export class ListChecklistsController {
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Req() request: AuthenticatedRequest,
   ): Promise<ChecklistHistoryItem[]> {
-    if (request.user.role !== UserRole.CONSULTANT) {
-      throw new ForbiddenException(
-        'Apenas consultores podem listar checklists',
-      );
-    }
-
-    return this.listChecklists.execute(companyId, request.user.sub);
+    return this.listChecklists.execute(companyId, request.user);
   }
 }
