@@ -291,7 +291,8 @@ export default function NewChecklistScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Text style={styles.progressText}>
-            {categoryIndex + 1} de {categories.length} categorias
+            {categoryIndex + 1} de {categories.length}{' '}
+            {categories.length === 1 ? 'categoria' : 'categorias'}
           </Text>
           <View
             accessibilityRole="progressbar"
