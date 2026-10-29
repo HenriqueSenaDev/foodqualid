@@ -84,12 +84,18 @@ export default function MonthlyReportsScreen() {
   const {
     id: companyId,
     companyName: companyNameParam,
+    address: addressParam,
+    companyAddress: companyAddressParam,
     created,
   } = useLocalSearchParams<{
     id: string;
     companyName?: string;
+    address?: string;
+    companyAddress?: string;
     created?: string;
   }>();
+
+  const resolvedAddress = companyAddressParam ?? addressParam;
 
   const [dismissedCreated, setDismissedCreated] = useState<string | null>(null);
   const isToastVisible = Boolean(created) && created !== dismissedCreated;
@@ -313,6 +319,7 @@ export default function MonthlyReportsScreen() {
         <CompanyBottomNav
           companyId={companyId}
           companyName={currentCompanyName}
+          companyAddress={resolvedAddress}
           activeTab="reports"
         />
       ) : null}

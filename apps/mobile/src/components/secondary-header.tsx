@@ -1,5 +1,4 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -20,32 +19,13 @@ export function SecondaryHeader({
   companyName,
   title,
   subtitle,
-  onBack,
-  showBackButton,
   actions,
   onEdit,
   onArchive,
 }: SecondaryHeaderProps) {
-  const router = useRouter();
-
-  const canGoBack = showBackButton ?? (onBack !== undefined);
-  const handleBack = onBack ?? (() => router.back());
-
   return (
     <View style={styles.container}>
       <View style={styles.contentRow}>
-        {canGoBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Voltar"
-            hitSlop={12}
-            onPress={handleBack}
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-          >
-            <MaterialCommunityIcons name="arrow-left" size={24} color={colors.brandDeep} />
-          </Pressable>
-        ) : null}
-
         <View style={styles.titleContainer}>
           {companyName ? (
             <Text style={styles.companyName} numberOfLines={1}>
@@ -115,13 +95,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
   },
-  backButton: {
-    alignItems: 'center',
-    borderRadius: 20,
-    justifyContent: 'center',
-    marginLeft: -6,
-    padding: 6,
-  },
   actionButton: {
     alignItems: 'center',
     borderRadius: 20,
@@ -138,8 +111,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   companyName: {
-    color: colors.textDarkMuted,
-    fontSize: 11,
+    color: colors.brandDeep,
+    fontSize: 12,
     fontWeight: '600',
     letterSpacing: 0.8,
     marginBottom: 2,
@@ -151,7 +124,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: colors.textDarkMuted,
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 2,
   },
   pressed: {
