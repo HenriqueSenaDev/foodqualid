@@ -41,7 +41,7 @@ export function Button({
       case 'danger':
         return styles.danger;
       case 'neutral':
-        return styles.;
+        return styles.neutral;
       case 'outline-dark':
         return styles.outlineDark;
       case 'outline':
@@ -99,27 +99,12 @@ export function Button({
       ]}
     >
       {loading ? (
-        <Spinner
-          color={
-            variant === 'danger'
-              ? colors.white
-              : isPrimary || variant === 'neutral'
-                ? colors.brandDeep
-                : colors.brandLime
-          }
-        />
+        <Spinner color={getSpinnerColor()} />
       ) : (
         <>
           {icon}
           <Text
-            style={[
-              styles.label,
-              variant === 'danger'
-                ? styles.dangerLabel
-                : variant === 'neutral' || isPrimary
-                  ? styles.primaryLabel
-                  : styles.outlineLabel,
-            ]}
+            style={[styles.label, getLabelStyle()]}
           >
             {label}
           </Text>
@@ -163,12 +148,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderColor: colors.brandDeep,
     borderWidth: 1,
-  },
-  danger: { 
-    backgroundColor: colors.danger 
-  },
-  dangerLabel: { 
-    color: colors.white 
   },
   pressed: {
     opacity: 0.85,

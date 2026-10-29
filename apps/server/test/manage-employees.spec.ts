@@ -11,6 +11,7 @@ import { ManageEmployeesUseCase } from '../src/domain/employees/manage/use-case'
 import { PrismaService } from '../src/common/database/prisma.service';
 import { JwtAuthGuard } from '../src/common/auth/jwt-auth.guard';
 import { JWTService, TokenPayload } from '../src/common/auth/jwt.service';
+import { USER_ACCESS_SELECT, UserAccessState } from '../src/common/auth/user-access';
 
 const owner: TokenPayload = {
   sub: 'owner',
@@ -183,7 +184,12 @@ describe('Gerência de funcionários', () => {
 });
 
 describe('Sessões depois da exclusão', () => {
-  function guardSetup(user: unknown) {
+  const activeUser: UserAccessState = {
+    deletedAt: null,
+    employer: null,
+    ownedCompanies: [],
+  };
+  function guardSetup(user: UserAccessState | null) {
     const jwt = { verifyAccessToken: jest.fn().mockReturnValue(employee) };
     const prisma = { user: { findUnique: jest.fn().mockResolvedValue(user) } };
     const request = {
@@ -195,9 +201,9 @@ describe('Sessões depois da exclusão', () => {
       jwt as unknown as JWTService,
       prisma as unknown as PrismaService,
     );
-    return { guard, request, context };
+    return { guard, prisma, request, context };
   }
-  it.each([null, { id: employee.sub, deletedAt: new Date() }])(
+  it.each([null, { ...activeUser, deletedAt: new Date() }])(
     'rejeita token ainda válido de usuário removido/inexistente',
     async (user) => {
       const { guard, context } = guardSetup(user);
@@ -206,18 +212,13 @@ describe('Sessões depois da exclusão', () => {
       );
     },
   );
-  it('usa perfil e e-mail atuais do banco', async () => {
-    const { guard, request, context } = guardSetup({
-      id: 'employee',
-      email: 'new@test.invalid',
-      role: UserRole.EMPLOYEE,
-      deletedAt: null,
-    });
+  it('usa perfil e e-mail do token após verificar o estado atual no banco', async () => {
+    const { guard, prisma, request, context } = guardSetup(activeUser);
     await expect(guard.canActivate(context as never)).resolves.toBe(true);
-    expect(request.user).toEqual({
-      sub: 'employee',
-      email: 'new@test.invalid',
-      role: UserRole.EMPLOYEE,
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { id: employee.sub },
+      select: USER_ACCESS_SELECT,
     });
+    expect(request.user).toEqual(employee);
   });
 });

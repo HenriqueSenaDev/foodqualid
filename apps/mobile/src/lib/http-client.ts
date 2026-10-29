@@ -1,6 +1,6 @@
 import axios, { create, InternalAxiosRequestConfig, isAxiosError } from 'axios';
 
-import { clearTokens, getRefreshToken, saveTokens } from './session';
+import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './session';
 
 const NETWORK_ERROR_MESSAGE =
   'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.';
@@ -17,6 +17,14 @@ export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[keyof typeof AUTH_ERROR_CO
 export const httpClient = create({
   baseURL: process.env.EXPO_PUBLIC_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
+});
+
+httpClient.interceptors.request.use(async (config) => {
+  if (!config.headers.Authorization && config.url !== '/auth/sign-in') {
+    const accessToken = await getAccessToken();
+    if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  }
+  return config;
 });
 
 export function setAuthorizationHeader(accessToken: string): void {
