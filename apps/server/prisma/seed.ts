@@ -59,7 +59,28 @@ const COMPANIES = [
     address: 'Av. Beira Mar, 200 - Fortaleza/CE',
     owner: { fullName: 'Sérgio Augusto Tavares', email: 'proprietario.b@foodqualid.com' },
     employee: { fullName: 'Cláudia Ribeiro Farias', email: 'funcionario.b@foodqualid.com' },
-    additionalEmployees: [],
+    additionalEmployees: [
+      {
+        fullName: 'Camila Oliveira Freitas',
+        email: 'camila.oliveira.freitas@example.com',
+        jobTitle: 'Cozinheira',
+      },
+      {
+        fullName: 'Rafael Costa Nascimento',
+        email: 'rafael.costa.nascimento@example.com',
+        jobTitle: 'Auxiliar de cozinha',
+      },
+      {
+        fullName: 'Beatriz Sousa Azevedo',
+        email: 'beatriz.sousa.azevedo@example.com',
+        jobTitle: 'Atendente',
+      },
+      {
+        fullName: 'Lucas Henrique Batista',
+        email: 'lucas.henrique.batista@example.com',
+        jobTitle: 'Estoquista',
+      },
+    ],
   },
   {
     // Empresa de outra consultora: casos "empresa de outra Consultora"
@@ -69,7 +90,28 @@ const COMPANIES = [
     address: 'Rua do Sol, 300 - Fortaleza/CE',
     owner: { fullName: 'Marta Helena Bezerra', email: 'proprietario.c@foodqualid.com' },
     employee: { fullName: 'André Luiz Sampaio', email: 'funcionario.c@foodqualid.com' },
-    additionalEmployees: [],
+    additionalEmployees: [
+      {
+        fullName: 'Isabela Martins Cavalcante',
+        email: 'isabela.martins.cavalcante@example.com',
+        jobTitle: 'Cozinheira',
+      },
+      {
+        fullName: 'Gustavo Almeida Rocha',
+        email: 'gustavo.almeida.rocha@example.com',
+        jobTitle: 'Auxiliar de cozinha',
+      },
+      {
+        fullName: 'Luana Pereira Vasconcelos',
+        email: 'luana.pereira.vasconcelos@example.com',
+        jobTitle: 'Nutricionista',
+      },
+      {
+        fullName: 'Pedro Miguel Correia',
+        email: 'pedro.miguel.correia@example.com',
+        jobTitle: 'Atendente',
+      },
+    ],
   },
 ];
 
