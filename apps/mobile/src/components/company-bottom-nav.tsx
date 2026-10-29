@@ -118,7 +118,7 @@ export function CompanyBottomNav({
             onPress={() => handleTabPress(tab.key)}
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
           >
-            <View style={[styles.pill, selected && styles.pillActive]}>
+            <View style={[styles.highlight, selected && styles.highlightActive]}>
               <MaterialCommunityIcons
                 name={selected ? tab.activeIcon : tab.icon}
                 size={24}
@@ -148,15 +148,14 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
   },
-  pill: {
+  highlight: {
     alignItems: 'center',
     borderRadius: 20,
-    height: 36,
+    height: 40,
     justifyContent: 'center',
-    minWidth: 48,
-    paddingHorizontal: 12,
+    width: 40,
   },
-  pillActive: {
+  highlightActive: {
     backgroundColor: colors.brandLime,
   },
   pressed: {

@@ -102,8 +102,6 @@ export default function EmployeesScreen() {
     setDialog(null);
     setToast('Funcionário excluído. Acesso revogado.');
   }
-  const currentCompanyId =
-    companyId ?? (state.status === 'success' ? state.data.company.id : undefined);
   const currentCompanyName =
     companyNameParam ??
     (state.status === 'success' ? state.data.company.name : undefined);
@@ -215,14 +213,53 @@ export default function EmployeesScreen() {
           )}
         />
       )}
-      {currentCompanyId ? (
+      {companyId ? (
         <CompanyBottomNav
-          companyId={currentCompanyId}
+          companyId={companyId}
           companyName={currentCompanyName}
           companyAddress={addressParam}
           activeTab={null}
         />
-      ) : null}
+      ) : (
+        <View
+          style={[
+            styles.navigation,
+            { paddingBottom: Math.max(insets.bottom, 10) },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar ao início"
+            style={styles.navItem}
+            onPress={() =>
+              router.canGoBack()
+                ? router.back()
+                : router.replace({ pathname: '/home', params: { role: 'OWNER' } })
+            }
+          >
+            <MaterialCommunityIcons
+              name="home-outline"
+              size={24}
+              color={colors.brandDeep}
+            />
+            <Text style={styles.navLabel}>Início</Text>
+          </Pressable>
+          <View
+            accessibilityRole="tab"
+            accessibilityState={{ selected: true }}
+            style={styles.navItem}
+          >
+            <View style={styles.selectedTab}>
+              <MaterialCommunityIcons
+                name="account-group-outline"
+                size={24}
+                color={colors.brandDeep}
+              />
+            </View>
+            <Text style={styles.navLabel}>Equipe</Text>
+          </View>
+        </View>
+      )}
       {dialog?.kind === 'edit' ? (
         <EditEmployeeDialog
           key={dialog.employee.id}
@@ -313,4 +350,22 @@ const styles = StyleSheet.create({
   },
   error: { color: colors.danger, textAlign: 'center' },
   empty: { color: colors.textDarkMuted, textAlign: 'center', paddingTop: 50 },
+  navigation: {
+    backgroundColor: colors.white,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingTop: 8,
+  },
+  navItem: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 64,
+    minHeight: 48,
+  },
+  selectedTab: {
+    borderRadius: 20,
+    backgroundColor: colors.brandLime,
+    padding: 6,
+  },
+  navLabel: { color: colors.brandDeep, fontSize: 11 },
 });
