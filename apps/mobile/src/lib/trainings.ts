@@ -1,8 +1,33 @@
 import { httpClient, toApiError } from './http-client';
-import { normalizeSpaces } from './training-form';
+import {
+  normalizeSpaces,
+  TRAINING_STATUS_COLORS,
+  TRAINING_STATUS_LABELS,
+} from './training-form';
 
 export type TrainingStatus = 'SCHEDULED' | 'COMPLETED';
 export type TrainingDisplayStatus = 'SCHEDULED' | 'OVERDUE' | 'COMPLETED';
+
+export const TRAINING_STATUS_BADGES: Record<
+  TrainingDisplayStatus,
+  { label: string; backgroundColor: string; textColor: string }
+> = {
+  SCHEDULED: {
+    label: TRAINING_STATUS_LABELS.SCHEDULED,
+    backgroundColor: TRAINING_STATUS_COLORS.SCHEDULED,
+    textColor: '#123B35',
+  },
+  OVERDUE: {
+    label: TRAINING_STATUS_LABELS.OVERDUE,
+    backgroundColor: TRAINING_STATUS_COLORS.OVERDUE,
+    textColor: '#FFFFFF',
+  },
+  COMPLETED: {
+    label: TRAINING_STATUS_LABELS.COMPLETED,
+    backgroundColor: TRAINING_STATUS_COLORS.COMPLETED,
+    textColor: '#123B35',
+  },
+};
 
 export interface TrainingListItem {
   id: string;
@@ -17,6 +42,8 @@ export interface TrainingListItem {
 
 export interface ListTrainingsResponse {
   companyName: string;
+  canManage?: boolean;
+  userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
   trainings: TrainingListItem[];
 }
 
@@ -43,6 +70,8 @@ export interface TrainingDetails {
   displayStatus: TrainingDisplayStatus;
   companyId: string;
   companyName: string;
+  canManage?: boolean;
+  userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
   material: TrainingMaterial | null;
   participants: TrainingParticipant[];
 }
@@ -84,6 +113,19 @@ function appendFile(formData: FormData, file: SelectedTrainingFile): void {
 }
 
 const multipart = { headers: { 'Content-Type': 'multipart/form-data' } };
+
+export async function listUserTrainingCompanies(): Promise<
+  { id: string; name: string }[]
+> {
+  try {
+    const { data } = await httpClient.get<{ id: string; name: string }[]>(
+      '/trainings/companies',
+    );
+    return data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível carregar a empresa.');
+  }
+}
 
 export async function listTrainings(companyId: string): Promise<ListTrainingsResponse> {
   try {

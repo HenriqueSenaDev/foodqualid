@@ -20,7 +20,7 @@ import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
-import { UnderConstruction } from '@/components/under-construction';
+import { TrainingReaderList } from '@/components/training-reader';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
 import { formatParticipants, formatShortTrainingDate } from '@/lib/training-form';
@@ -29,7 +29,13 @@ import { listTrainings, TrainingDisplayStatus, TrainingListItem } from '@/lib/tr
 type ScreenState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'success'; companyName: string; trainings: TrainingListItem[] };
+  | {
+      status: 'success';
+      companyName: string;
+      canManage: boolean;
+      userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
+      trainings: TrainingListItem[];
+    };
 
 const STATUS_BADGES: Record<TrainingDisplayStatus, { label: string; backgroundColor: string }> = {
   SCHEDULED: { label: 'Agendado', backgroundColor: colors.answerNotApplicable },
@@ -96,6 +102,8 @@ export default function TrainingsScreen() {
       setState({
         status: 'success',
         companyName: response.companyName,
+        canManage: response.canManage ?? true,
+        userRole: response.userRole,
         trainings: response.trainings,
       });
     } catch (error) {
@@ -185,17 +193,13 @@ export default function TrainingsScreen() {
     </Pressable>
   );
 
-  if (isEmployee) {
+  if (state.status === 'success' && !state.canManage) {
     return (
-      <View style={styles.screen}>
-        <StatusBar style="light" />
-        <AppHeader />
-        <SecondaryHeader companyName={companyNameParam} title="Treinamentos" onBack={handleBack} />
-        <View style={styles.underConstruction}>
-          <UnderConstruction />
-        </View>
-        <EmployeeBottomNav activeTab="trainings" companyId={companyId} companyName={companyNameParam} />
-      </View>
+      <TrainingReaderList
+        companyId={companyId}
+        companyName={currentCompanyName}
+        userRole={state.userRole}
+      />
     );
   }
 

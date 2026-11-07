@@ -23,6 +23,7 @@ import {
   TrainingMaterialField,
   TrainingMaterialValue,
 } from '@/components/training-material-field';
+import { TrainingReaderDetail } from '@/components/training-reader';
 import { colors } from '@/constants/colors';
 import { useKeyboardAwareScroll } from '@/lib/use-keyboard-aware-scroll';
 import { ApiError } from '@/lib/http-client';
@@ -227,6 +228,16 @@ export default function EditTrainingScreen() {
   };
 
   const isBusy = isSaving || isDeleting;
+
+  if (state.status === 'ready' && !state.training.canManage) {
+    return (
+      <TrainingReaderDetail
+        companyId={companyId}
+        trainingId={trainingId}
+        companyName={companyName}
+      />
+    );
+  }
 
   return (
     <View style={styles.screen}>

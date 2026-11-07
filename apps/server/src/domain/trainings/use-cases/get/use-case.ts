@@ -1,12 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { TrainingStatus, UserRole } from '@prisma/client';
-import { PrismaService } from '../../../../common/database/prisma.service';
-import { StorageService } from '../../../../shared/storage/storage.service';
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { TrainingStatus, UserRole } from "@prisma/client";
+import { TokenPayload } from "../../../../common/auth/jwt.service";
+import { PrismaService } from "../../../../common/database/prisma.service";
+import { StorageService } from "../../../../shared/storage/storage.service";
+import { requireTrainingCompany, trainingAccessScope } from "../../access";
 import {
   getDisplayStatus,
   toDateOnly,
   TrainingDisplayStatus,
-} from '../../schedule';
+} from "../../schedule";
 
 export interface TrainingParticipantDetails {
   employeeId: string;
@@ -31,6 +33,8 @@ export interface TrainingDetails {
   displayStatus: TrainingDisplayStatus;
   companyId: string;
   companyName: string;
+  canManage: boolean;
+  userRole: UserRole;
   material: TrainingMaterial | null;
   participants: TrainingParticipantDetails[];
   createdAt: Date;
@@ -47,39 +51,94 @@ export class GetTrainingUseCase {
   async execute(
     companyId: string,
     trainingId: string,
+    actor?: TokenPayload,
   ): Promise<TrainingDetails> {
+    const company = await requireTrainingCompany(this.prisma, companyId, actor);
+
+    const isEmployee = actor?.role === UserRole.EMPLOYEE;
+    const isOwner = actor?.role === UserRole.OWNER;
+    const isConsultant = !actor || actor.role === UserRole.CONSULTANT;
+
     const training = await this.prisma.training.findFirst({
       where: {
         id: trainingId,
         companyId,
         deletedAt: null,
         company: { deletedAt: null },
+        ...trainingAccessScope(actor),
       },
       include: {
         company: { select: { name: true } },
         storageFile: true,
-        participants: { select: { employeeId: true, comment: true } },
+        participants: isConsultant
+          ? { select: { employeeId: true, comment: true } }
+          : {
+              where: isEmployee ? { employeeId: actor.sub } : undefined,
+              select: {
+                employeeId: true,
+                comment: true,
+                employee: {
+                  select: {
+                    id: true,
+                    fullName: true,
+                    jobTitle: true,
+                  },
+                },
+              },
+              orderBy: { employee: { fullName: "asc" } },
+            },
       },
     });
 
     if (!training) {
-      throw new NotFoundException('Treinamento não encontrado');
+      throw new NotFoundException("Treinamento não encontrado");
     }
 
-    const employees = await this.prisma.user.findMany({
-      where: { companyId, role: UserRole.EMPLOYEE, deletedAt: null },
-      select: { id: true, fullName: true, jobTitle: true },
-      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
-    });
-
-    const isCompleted = training.status === TrainingStatus.COMPLETED;
-    const comments = new Map(
-      training.participants.map((participant) => [
-        participant.employeeId,
-        participant.comment,
-      ]),
-    );
     const scheduledDate = toDateOnly(training.scheduledDate);
+    const isCompleted = training.status === TrainingStatus.COMPLETED;
+
+    let participants: TrainingParticipantDetails[];
+
+    if (isConsultant) {
+      const employees = await this.prisma.user.findMany({
+        where: { companyId, role: UserRole.EMPLOYEE, deletedAt: null },
+        select: { id: true, fullName: true, jobTitle: true },
+        orderBy: [{ fullName: "asc" }, { id: "asc" }],
+      });
+
+      const comments = new Map(
+        training.participants.map((participant) => [
+          participant.employeeId,
+          participant.comment,
+        ]),
+      );
+
+      participants = employees.map((employee) => ({
+        employeeId: employee.id,
+        name: employee.fullName,
+        jobTitle: employee.jobTitle,
+        comment: isCompleted ? (comments.get(employee.id) ?? null) : null,
+      }));
+    } else if (!isCompleted) {
+      // Treinamentos ainda não realizados não exibem feedbacks para Proprietário ou Funcionário
+      participants = [];
+    } else {
+      // Para treinamentos realizados:
+      // Se Funcionário: training.participants já foi filtrado no banco apenas para o funcionário autenticado
+      // Se Proprietário: training.participants contém todos os participantes do treinamento com seus comentários
+      participants = (
+        training.participants as Array<{
+          employeeId: string;
+          comment: string;
+          employee: { id: string; fullName: string; jobTitle: string | null };
+        }>
+      ).map((p) => ({
+        employeeId: p.employeeId,
+        name: p.employee.fullName,
+        jobTitle: p.employee.jobTitle,
+        comment: p.comment,
+      }));
+    }
 
     return {
       id: training.id,
@@ -91,14 +150,11 @@ export class GetTrainingUseCase {
       status: training.status,
       displayStatus: getDisplayStatus(training.status, scheduledDate),
       companyId: training.companyId,
-      companyName: training.company.name,
+      companyName: company.name,
+      canManage: isConsultant,
+      userRole: actor?.role ?? UserRole.CONSULTANT,
       material: await this.presentMaterial(training.storageFile),
-      participants: employees.map((employee) => ({
-        employeeId: employee.id,
-        name: employee.fullName,
-        jobTitle: employee.jobTitle,
-        comment: isCompleted ? (comments.get(employee.id) ?? null) : null,
-      })),
+      participants,
       createdAt: training.createdAt,
       updatedAt: training.updatedAt,
     };
@@ -117,14 +173,14 @@ export class GetTrainingUseCase {
       return null;
     }
 
-    let downloadUrl = '';
+    let downloadUrl = "";
 
     try {
       ({ downloadUrl } = await this.storage.generatePresignedDownloadUrl({
         key: file.externalId,
       }));
     } catch {
-      downloadUrl = '';
+      downloadUrl = "";
     }
 
     return {

@@ -4,9 +4,9 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
 import { AppHeader } from '@/components/app-header';
 import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
+import { Button } from '@/components/button';
 import { UnderConstruction } from '@/components/under-construction';
 import { colors } from '@/constants/colors';
 
@@ -26,13 +26,35 @@ export default function HomeScreen() {
       <AppHeader />
       <View style={[styles.body, { paddingBottom: insets.bottom }]}>
         {role === 'OWNER' ? (
-          <View style={styles.employeeAction}>
-            <Text style={styles.sectionTitle}>FUNCIONÁRIOS</Text>
-            <Button
-              label="Equipe"
-              onPress={() => router.push('/employees')}
-              icon={<MaterialCommunityIcons name="account-group-outline" size={18} color={colors.brandDeep} />}
-            />
+          <View style={styles.roleContainer}>
+            <View style={styles.employeeAction}>
+              <Text style={styles.sectionTitle}>FUNCIONÁRIOS</Text>
+              <Button
+                label="Equipe"
+                onPress={() => router.push('/employees')}
+                icon={<MaterialCommunityIcons name="account-group-outline" size={18} color={colors.brandDeep} />}
+              />
+            </View>
+            <View style={styles.buttonsRow}>
+              <Button label="Checklists" onPress={() => router.push('/owner-checklists' as never)} />
+              <Button
+                label="Treinamentos"
+                onPress={() => router.push('/owner-trainings' as never)}
+                icon={<MaterialCommunityIcons name="school-outline" size={18} color={colors.brandDeep} />}
+              />
+            </View>
+          </View>
+        ) : null}
+        {role === 'EMPLOYEE' ? (
+          <View style={styles.roleContainer}>
+            <View style={styles.employeeAction}>
+              <Text style={styles.sectionTitle}>TREINAMENTOS</Text>
+              <Button
+                label="Treinamentos"
+                onPress={() => router.push('/employee-trainings' as never)}
+                icon={<MaterialCommunityIcons name="school-outline" size={18} color={colors.brandDeep} />}
+              />
+            </View>
           </View>
         ) : null}
         <UnderConstruction />
@@ -53,6 +75,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
     justifyContent: 'center',
+  },
+  roleContainer: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  buttonsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    justifyContent: 'center',
+    paddingTop: 12,
+    paddingHorizontal: 20,
+    width: '100%',
   },
   employeeAction: {
     alignItems: 'center',
