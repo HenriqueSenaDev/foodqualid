@@ -113,18 +113,19 @@ export function Button({
         style,
       ]}
     >
-      {loading ? (
+      <View collapsable={false} style={[styles.content, loading && styles.hiddenContent]}>
+        {icon}
+        <Text style={[styles.label, getLabelStyle()]}>{label}</Text>
+      </View>
+      <View
+        collapsable={false}
+        pointerEvents="none"
+        style={[styles.spinner, !loading && styles.hiddenSpinner]}
+        accessibilityElementsHidden={!loading}
+        importantForAccessibility={loading ? 'yes' : 'no-hide-descendants'}
+      >
         <Spinner color={getSpinnerColor()} />
-      ) : (
-        <>
-          {icon}
-          <Text
-            style={[styles.label, getLabelStyle()]}
-          >
-            {label}
-          </Text>
-        </>
-      )}
+      </View>
     </Pressable>
   );
 }
@@ -152,6 +153,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 11,
   },
+  content: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+  hiddenContent: { opacity: 0 },
+  spinner: { position: 'absolute' },
+  hiddenSpinner: { opacity: 0 },
   primary: {
     backgroundColor: colors.brandLime,
   },

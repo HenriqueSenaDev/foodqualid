@@ -36,10 +36,13 @@ export function TextField({
   placeholderTextColor,
   onFocus,
   onBlur,
+  onEndEditing,
+  onContentSizeChange,
   ...inputProps
 }: TextFieldProps) {
   const inputRef = useRef<TextInput>(null);
   const [isFocused, setIsFocused] = useState(false);
+  const [multilineHeight, setMultilineHeight] = useState(72);
   const hasError = Boolean(error);
   const isLight = variant === 'light';
   const { maxLength, value } = inputProps;
@@ -56,6 +59,7 @@ export function TextField({
         onPress={() => inputRef.current?.focus()}
         style={[
           styles.field,
+          inputProps.multiline && styles.fieldMultiline,
           isLight ? styles.fieldLight : styles.fieldDark,
           hasError && styles.fieldWithError,
           isFocused && !hasError && (isLight ? styles.fieldFocusedLight : styles.fieldFocusedDark),
@@ -70,7 +74,7 @@ export function TextField({
             ref={inputRef}
             accessibilityLabel={label}
             placeholderTextColor={placeholderTextColor ?? defaultPlaceholderColor}
-            style={[styles.input, { includeFontPadding: false }, isLight ? styles.inputLight : styles.inputDark, style]}
+            {...inputProps}
             onFocus={(event) => {
               setIsFocused(true);
               onFocus?.(event);
@@ -79,7 +83,24 @@ export function TextField({
               setIsFocused(false);
               onBlur?.(event);
             }}
-            {...inputProps}
+            onEndEditing={(event) => {
+              setIsFocused(false);
+              onEndEditing?.(event);
+            }}
+            onContentSizeChange={(event) => {
+              if (inputProps.multiline) {
+                setMultilineHeight(Math.max(72, event.nativeEvent.contentSize.height));
+              }
+              onContentSizeChange?.(event);
+            }}
+            scrollEnabled={inputProps.multiline ? false : inputProps.scrollEnabled}
+            style={[
+              styles.input,
+              { includeFontPadding: false },
+              isLight ? styles.inputLight : styles.inputDark,
+              inputProps.multiline && { height: multilineHeight },
+              style,
+            ]}
           />
         </View>
         {rightAccessory}
@@ -98,9 +119,14 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     borderWidth: 2,
     flexDirection: 'row',
-    height: 52,
+    minHeight: 52,
     paddingHorizontal: 12,
     paddingVertical: 4,
+  },
+  fieldMultiline: {
+    alignItems: 'stretch',
+    minHeight: 88,
+    paddingVertical: 10,
   },
   fieldDark: {
     backgroundColor: colors.fieldBg,
@@ -141,7 +167,7 @@ const styles = StyleSheet.create({
   input: {
     fontSize: 15,
     lineHeight: 21,
-    marginTop: 3,
+    marginTop: 0,
     padding: 0,
   },
   inputDark: {
