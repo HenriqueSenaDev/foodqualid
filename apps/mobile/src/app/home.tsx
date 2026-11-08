@@ -74,7 +74,8 @@ const styles = StyleSheet.create({
   body: {
     alignItems: 'center',
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
+    paddingTop: 16,
   },
   roleContainer: {
     width: '100%',

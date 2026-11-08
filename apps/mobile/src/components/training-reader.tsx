@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from './app-header';
 import { Button } from './button';
+import { ModuleBottomNav } from './module-bottom-nav';
 import { SecondaryHeader } from './secondary-header';
 import { colors } from '@/constants/colors';
 import { formatParticipants, formatTrainingDate, formatFileSize } from '@/lib/training-form';
@@ -92,7 +93,7 @@ export function TrainingReaderList({
         setState({
           status: 'success',
           companyName: data.companyName,
-          userRole: explicitUserRole ?? data.userRole,
+          userRole: explicitUserRole,
           trainings: data.trainings,
         });
       }
@@ -165,7 +166,10 @@ export function TrainingReaderList({
   const openDetail = (trainingId: string) => {
     router.push({
       pathname: `/companies/${companyId}/trainings/${trainingId}` as any,
-      params: currentCompanyName ? { companyName: currentCompanyName } : {},
+      params: {
+        ...(currentCompanyName ? { companyName: currentCompanyName } : {}),
+        ...(resolvedRole ? { userRole: resolvedRole } : {}),
+      },
     } as any);
   };
 
@@ -179,9 +183,7 @@ export function TrainingReaderList({
         style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       >
         <View style={styles.cardInfo}>
-          <Text style={styles.cardTitle} numberOfLines={2}>
-            {training.title}
-          </Text>
+          <Text style={styles.cardTitle}>{training.title}</Text>
           <Text style={styles.cardSubtitle}>
             Agendado: {formatTrainingDate(training.scheduledDate)}
             {training.realizedDate ? ` · Realizado: ${formatTrainingDate(training.realizedDate)}` : ''}
@@ -248,39 +250,12 @@ export function TrainingReaderList({
         </ScrollView>
       )}
 
-      {/* Navegação inferior para retorno fácil ao início */}
-      <View
-        style={[
-          styles.bottomBar,
-          { paddingBottom: Math.max(insets.bottom, 10) },
-        ]}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Voltar ao início"
-          style={styles.navItem}
-          onPress={() =>
-            router.replace(
-              isEmployee
-                ? { pathname: '/home', params: { role: 'EMPLOYEE' } }
-                : { pathname: '/home', params: { role: 'OWNER' } },
-            )
-          }
-        >
-          <MaterialCommunityIcons name="home-outline" size={24} color={colors.brandDeep} />
-          <Text style={styles.navLabel}>Início</Text>
-        </Pressable>
-        <View
-          accessibilityRole="tab"
-          accessibilityState={{ selected: true }}
-          style={styles.navItem}
-        >
-          <View style={styles.selectedTab}>
-            <MaterialCommunityIcons name="school-outline" size={24} color={colors.brandDeep} />
-          </View>
-          <Text style={styles.navLabel}>Treinamentos</Text>
-        </View>
-      </View>
+      <ModuleBottomNav
+        activeTab="trainings"
+        userRole={resolvedRole}
+        companyId={companyId}
+        companyName={currentCompanyName}
+      />
     </View>
   );
 }
@@ -298,11 +273,13 @@ export function TrainingReaderDetail({
   companyId,
   trainingId,
   companyName: initialCompanyName,
+  userRole: explicitUserRole,
   onBack,
 }: {
   companyId: string;
   trainingId: string;
   companyName?: string;
+  userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
   onBack?: () => void;
 }) {
   const router = useRouter();
@@ -364,7 +341,8 @@ export function TrainingReaderDetail({
 
   const training = state.status === 'success' ? state.training : null;
   const companyName = training?.companyName ?? initialCompanyName ?? undefined;
-  const isEmployee = training?.userRole === 'EMPLOYEE';
+  const resolvedRole = explicitUserRole ?? 'OWNER';
+  const isEmployee = resolvedRole === 'EMPLOYEE';
   const isCompleted = training?.status === 'COMPLETED';
 
   const handleOpenPdf = (url: string) => {
@@ -532,6 +510,14 @@ export function TrainingReaderDetail({
           />
         </ScrollView>
       ) : null}
+
+      <ModuleBottomNav
+        activeTab="trainings"
+        userRole={resolvedRole}
+        companyId={companyId}
+        companyName={companyName}
+        onPressTrainings={handleBack}
+      />
     </View>
   );
 }
@@ -601,10 +587,13 @@ const styles = StyleSheet.create({
     color: colors.textDark,
     fontSize: 14,
     fontWeight: '600',
+    flexWrap: 'wrap',
   },
   cardSubtitle: {
     color: colors.textDarkMuted,
     fontSize: 11,
+    flexWrap: 'wrap',
+    lineHeight: 16,
   },
   badge: {
     alignItems: 'center',
@@ -648,10 +637,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 22,
+    flexWrap: 'wrap',
   },
   infoRow: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   infoLabel: {
@@ -662,6 +653,8 @@ const styles = StyleSheet.create({
     color: colors.textDark,
     fontSize: 13,
     fontWeight: '600',
+    flex: 1,
+    flexWrap: 'wrap',
   },
   cardSectionTitle: {
     color: colors.brandDeep,
@@ -705,6 +698,7 @@ const styles = StyleSheet.create({
   noMaterialText: {
     color: colors.textDarkMuted,
     fontSize: 13,
+    flexWrap: 'wrap',
   },
   feedbackPlaceholderRow: {
     alignItems: 'center',
@@ -717,6 +711,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     flex: 1,
     lineHeight: 18,
+    flexWrap: 'wrap',
   },
   feedbackEmptyText: {
     color: colors.textDarkMuted,
@@ -759,10 +754,12 @@ const styles = StyleSheet.create({
     color: colors.textDark,
     fontSize: 13,
     fontWeight: '600',
+    flexWrap: 'wrap',
   },
   participantJobTitle: {
     color: colors.textDarkMuted,
     fontSize: 11,
+    flexWrap: 'wrap',
   },
   commentBox: {
     backgroundColor: colors.white,
@@ -775,37 +772,10 @@ const styles = StyleSheet.create({
     color: colors.textDark,
     fontSize: 12,
     lineHeight: 18,
+    flexWrap: 'wrap',
   },
   backButton: {
     alignSelf: 'stretch',
     marginTop: 8,
-  },
-  bottomBar: {
-    backgroundColor: colors.white,
-    borderTopColor: '#E8E8E8',
-    borderTopWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    minHeight: 56,
-    paddingTop: 8,
-  },
-  navItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    minWidth: 64,
-  },
-  selectedTab: {
-    alignItems: 'center',
-    backgroundColor: colors.brandLime,
-    borderRadius: 20,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
-  },
-  navLabel: {
-    color: colors.brandDeep,
-    fontSize: 11,
-    marginTop: 2,
   },
 });

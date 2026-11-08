@@ -62,11 +62,13 @@ export default function EditTrainingScreen() {
     trainingId,
     companyName: companyNameParam,
     companyAddress,
+    userRole,
   } = useLocalSearchParams<{
     id: string;
     trainingId: string;
     companyName?: string;
     companyAddress?: string;
+    userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
   }>();
 
   const today = useMemo(() => todayInSaoPaulo(), []);
@@ -229,12 +231,24 @@ export default function EditTrainingScreen() {
 
   const isBusy = isSaving || isDeleting;
 
+  if (userRole === 'OWNER' || userRole === 'EMPLOYEE') {
+    return (
+      <TrainingReaderDetail
+        companyId={companyId}
+        trainingId={trainingId}
+        companyName={companyNameParam}
+        userRole={userRole}
+      />
+    );
+  }
+
   if (state.status === 'ready' && !state.training.canManage) {
     return (
       <TrainingReaderDetail
         companyId={companyId}
         trainingId={trainingId}
         companyName={companyName}
+        userRole={state.training.userRole}
       />
     );
   }

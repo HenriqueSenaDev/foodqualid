@@ -13,6 +13,7 @@ import {
 
 import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
+import { ModuleBottomNav } from '@/components/module-bottom-nav';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { TrainingReaderList } from '@/components/training-reader';
 import { colors } from '@/constants/colors';
@@ -110,6 +111,8 @@ export default function EmployeeTrainingsScreen() {
           <Button label="Voltar ao início" variant="outline-dark" onPress={handleBack} />
         </View>
       )}
+
+      <ModuleBottomNav activeTab="trainings" userRole="EMPLOYEE" />
     </View>
   );
 }

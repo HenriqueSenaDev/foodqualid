@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
+import { ModuleBottomNav } from '@/components/module-bottom-nav';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { colors } from '@/constants/colors';
 import { listUserTrainingCompanies } from '@/lib/trainings';
@@ -129,7 +130,11 @@ export default function OwnerTrainingsScreen() {
                 onPress={() =>
                   router.push({
                     pathname: '/companies/[id]/trainings',
-                    params: { id: company.id, companyName: company.name },
+                    params: {
+                      id: company.id,
+                      companyName: company.name,
+                      userRole: 'OWNER',
+                    },
                   } as never)
                 }
               >
@@ -151,6 +156,8 @@ export default function OwnerTrainingsScreen() {
           />
         </ScrollView>
       )}
+
+      <ModuleBottomNav activeTab="trainings" userRole="OWNER" />
     </View>
   );
 }
@@ -190,6 +197,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     elevation: 2,
     flexDirection: 'row',
+    gap: 12,
     justifyContent: 'space-between',
     minHeight: 56,
     paddingHorizontal: 16,
@@ -204,6 +212,8 @@ const styles = StyleSheet.create({
   },
   companyName: {
     color: colors.textDark,
+    flex: 1,
+    flexWrap: 'wrap',
     fontSize: 15,
     fontWeight: '600',
   },

@@ -32,8 +32,6 @@ type ScreenState =
   | {
       status: 'success';
       companyName: string;
-      canManage: boolean;
-      userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
       trainings: TrainingListItem[];
     };
 
@@ -68,6 +66,7 @@ export default function TrainingsScreen() {
     address: addressParam,
     companyAddress: companyAddressParam,
     role,
+    userRole,
     feedback,
     feedbackAt,
   } = useLocalSearchParams<{
@@ -76,6 +75,7 @@ export default function TrainingsScreen() {
     address?: string;
     companyAddress?: string;
     role?: string;
+    userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
     feedback?: string;
     feedbackAt?: string;
   }>();
@@ -102,8 +102,6 @@ export default function TrainingsScreen() {
       setState({
         status: 'success',
         companyName: response.companyName,
-        canManage: response.canManage ?? true,
-        userRole: response.userRole,
         trainings: response.trainings,
       });
     } catch (error) {
@@ -181,7 +179,7 @@ export default function TrainingsScreen() {
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.cardInfo}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
+        <Text style={styles.cardTitle}>
           {training.title}
         </Text>
         <Text style={styles.cardSubtitle}>
@@ -193,12 +191,12 @@ export default function TrainingsScreen() {
     </Pressable>
   );
 
-  if (state.status === 'success' && !state.canManage) {
+  if (userRole === 'OWNER' || userRole === 'EMPLOYEE' || isEmployee) {
     return (
       <TrainingReaderList
         companyId={companyId}
-        companyName={currentCompanyName}
-        userRole={state.userRole}
+        companyName={companyNameParam}
+        userRole={userRole === 'OWNER' ? 'OWNER' : 'EMPLOYEE'}
       />
     );
   }
