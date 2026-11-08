@@ -6,13 +6,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { AppHeader } from '@/components/app-header';
+import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
 import { UnderConstruction } from '@/components/under-construction';
 import { colors } from '@/constants/colors';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { role } = useLocalSearchParams<{ role?: string }>();
+  const { role, id: companyId, companyName } = useLocalSearchParams<{
+    role?: string;
+    id?: string;
+    companyName?: string;
+  }>();
+  const isEmployee = role === 'EMPLOYEE';
 
   return (
     <View style={styles.screen}>
@@ -31,6 +37,9 @@ export default function HomeScreen() {
         ) : null}
         <UnderConstruction />
       </View>
+      {isEmployee ? (
+        <EmployeeBottomNav activeTab="home" companyId={companyId} companyName={companyName} />
+      ) : null}
     </View>
   );
 }

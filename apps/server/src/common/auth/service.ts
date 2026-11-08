@@ -23,6 +23,8 @@ export type AuthenticatedUser = {
   fullName: string;
   email: string;
   role: UserRole;
+  companyId: string | null;
+  companyName: string | null;
 };
 
 export type SignInResult = {
@@ -76,6 +78,8 @@ export class AuthService {
         fullName: user.fullName,
         email: user.email,
         role: user.role,
+        companyId: user.role === UserRole.EMPLOYEE ? user.employer?.id ?? null : null,
+        companyName: user.role === UserRole.EMPLOYEE ? user.employer?.name ?? null : null,
       },
     };
   }
@@ -110,6 +114,8 @@ export class AuthService {
         fullName: user.fullName,
         email: user.email,
         role: user.role,
+        companyId: user.role === UserRole.EMPLOYEE ? user.employer?.id ?? null : null,
+        companyName: user.role === UserRole.EMPLOYEE ? user.employer?.name ?? null : null,
       },
     };
   }

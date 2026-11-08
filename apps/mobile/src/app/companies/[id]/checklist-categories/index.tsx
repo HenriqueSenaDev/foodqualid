@@ -16,8 +16,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
+import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
+import { UnderConstruction } from '@/components/under-construction';
 import { colors } from '@/constants/colors';
 import {
   ChecklistCategoryListItem,
@@ -48,6 +50,7 @@ export default function ChecklistCategoriesScreen() {
     companyName: companyNameParam,
     address: addressParam,
     companyAddress: companyAddressParam,
+    role,
     created,
     checklistCreated,
   } = useLocalSearchParams<{
@@ -55,11 +58,13 @@ export default function ChecklistCategoriesScreen() {
     companyName?: string;
     address?: string;
     companyAddress?: string;
+    role?: string;
     created?: string;
     checklistCreated?: string;
   }>();
 
   const resolvedAddress = companyAddressParam ?? addressParam;
+  const isEmployee = role === 'EMPLOYEE';
 
   const toastKey = checklistCreated ?? created;
   const toastMessage = checklistCreated
@@ -78,7 +83,7 @@ export default function ChecklistCategoriesScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const fetchData = useCallback(async () => {
-    if (!companyId) return;
+    if (isEmployee || !companyId) return;
 
     // Only set full-screen loading state if no success data is present yet
     setState((prevState) =>
@@ -136,7 +141,7 @@ export default function ChecklistCategoriesScreen() {
       categories: { items: categoriesItems, error: categoriesError },
       checklists: { items: checklistsItems, error: checklistsError },
     });
-  }, [companyId]);
+  }, [companyId, isEmployee]);
 
   const handleRefresh = useCallback(async () => {
     if (!companyId) return;
@@ -194,8 +199,10 @@ export default function ChecklistCategoriesScreen() {
   }, [companyId]);
 
   const handleBack = useCallback(() => {
-    router.dismissTo('/consultant-home');
-  }, [router]);
+    router.replace(isEmployee
+      ? { pathname: '/home', params: { role: 'EMPLOYEE', id: companyId, ...(companyNameParam ? { companyName: companyNameParam } : {}) } }
+      : '/consultant-home');
+  }, [router, isEmployee, companyId, companyNameParam]);
 
   useFocusEffect(
     useCallback(() => {
@@ -329,6 +336,20 @@ export default function ChecklistCategoriesScreen() {
     </View>
   );
 
+  if (isEmployee) {
+    return (
+      <View style={styles.screen}>
+        <StatusBar style="light" />
+        <AppHeader />
+        <SecondaryHeader companyName={companyNameParam} title="Checklists" onBack={handleBack} />
+        <View style={styles.underConstruction}>
+          <UnderConstruction />
+        </View>
+        <EmployeeBottomNav activeTab="labels" companyId={companyId} companyName={companyNameParam} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
@@ -394,7 +415,9 @@ export default function ChecklistCategoriesScreen() {
         />
       )}
 
-      {companyId ? (
+      {companyId ? isEmployee ? (
+        <EmployeeBottomNav activeTab="labels" companyId={companyId} companyName={currentCompanyName} />
+      ) : (
         <CompanyBottomNav
           companyId={companyId}
           companyName={currentCompanyName}
@@ -417,6 +440,11 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.surface,
     flex: 1,
+  },
+  underConstruction: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
   },
   centeredContainer: {
     flex: 1,

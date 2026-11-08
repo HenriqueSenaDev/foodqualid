@@ -17,8 +17,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
+import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
+import { UnderConstruction } from '@/components/under-construction';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
 import { formatParticipants, formatShortTrainingDate } from '@/lib/training-form';
@@ -59,6 +61,7 @@ export default function TrainingsScreen() {
     companyName: companyNameParam,
     address: addressParam,
     companyAddress: companyAddressParam,
+    role,
     feedback,
     feedbackAt,
   } = useLocalSearchParams<{
@@ -66,10 +69,12 @@ export default function TrainingsScreen() {
     companyName?: string;
     address?: string;
     companyAddress?: string;
+    role?: string;
     feedback?: string;
     feedbackAt?: string;
   }>();
   const companyAddress = companyAddressParam ?? addressParam;
+  const isEmployee = role === 'EMPLOYEE';
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -82,7 +87,7 @@ export default function TrainingsScreen() {
   );
 
   const fetchTrainings = useCallback(async () => {
-    if (!companyId) return;
+    if (isEmployee || !companyId) return;
 
     setState((current) => (current.status === 'success' ? current : { status: 'loading' }));
 
@@ -105,7 +110,7 @@ export default function TrainingsScreen() {
         };
       });
     }
-  }, [companyId]);
+  }, [companyId, isEmployee]);
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -117,8 +122,10 @@ export default function TrainingsScreen() {
   }, [fetchTrainings]);
 
   const handleBack = useCallback(() => {
-    router.replace('/consultant-home');
-  }, [router]);
+    router.replace(isEmployee
+      ? { pathname: '/home', params: { role: 'EMPLOYEE', id: companyId, ...(companyNameParam ? { companyName: companyNameParam } : {}) } }
+      : '/consultant-home');
+  }, [router, isEmployee, companyId, companyNameParam]);
 
   useFocusEffect(
     useCallback(() => {
@@ -177,6 +184,20 @@ export default function TrainingsScreen() {
       <StatusBadge status={training.displayStatus} />
     </Pressable>
   );
+
+  if (isEmployee) {
+    return (
+      <View style={styles.screen}>
+        <StatusBar style="light" />
+        <AppHeader />
+        <SecondaryHeader companyName={companyNameParam} title="Treinamentos" onBack={handleBack} />
+        <View style={styles.underConstruction}>
+          <UnderConstruction />
+        </View>
+        <EmployeeBottomNav activeTab="trainings" companyId={companyId} companyName={companyNameParam} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -245,7 +266,9 @@ export default function TrainingsScreen() {
         </ScrollView>
       )}
 
-      {companyId ? (
+      {companyId ? isEmployee ? (
+        <EmployeeBottomNav activeTab="trainings" companyId={companyId} companyName={currentCompanyName} />
+      ) : (
         <CompanyBottomNav
           companyId={companyId}
           companyName={currentCompanyName}
@@ -268,6 +291,11 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.surface,
     flex: 1,
+  },
+  underConstruction: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
   },
   content: {
     paddingHorizontal: 20,

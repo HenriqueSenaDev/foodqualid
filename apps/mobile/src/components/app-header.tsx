@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { usePathname, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/colors';
@@ -11,6 +11,11 @@ export function AppHeader() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const router = useRouter();
+  const { role, id, companyName } = useLocalSearchParams<{
+    role?: string;
+    id?: string;
+    companyName?: string;
+  }>();
   const isConsultantScreen =
     pathname === '/consultant-home' ||
     pathname === '/create-company' ||
@@ -23,8 +28,10 @@ export function AppHeader() {
         {isConsultantScreen ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Voltar à lista de empresas"
-            onPress={() => router.replace('/consultant-home')}
+            accessibilityLabel={role === 'EMPLOYEE' ? 'Voltar ao início' : 'Voltar à lista de empresas'}
+            onPress={() => router.replace(role === 'EMPLOYEE'
+              ? { pathname: '/home', params: { role, ...(id ? { id } : {}), ...(companyName ? { companyName } : {}) } }
+              : '/consultant-home')}
           >
             <Logo size={24} />
           </Pressable>

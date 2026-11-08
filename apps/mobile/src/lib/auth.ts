@@ -7,6 +7,8 @@ export type AuthenticatedUser = {
   fullName: string;
   email: string;
   role: UserRole;
+  companyId: string | null;
+  companyName: string | null;
 };
 
 export type SignInResponse = {
