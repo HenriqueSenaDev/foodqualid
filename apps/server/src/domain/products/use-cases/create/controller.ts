@@ -1,5 +1,5 @@
-import { Body, Controller, Param, Post, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard } from '../../../../common/auth/jwt-auth.guard';
+import { Body, Controller, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { AuthenticatedRequest, JwtAuthGuard } from '../../../../common/auth/jwt-auth.guard';
 import { CreateProductDto } from './dto';
 import { CreateProductResponse, CreateProductUseCase } from './use-case';
 
@@ -10,9 +10,10 @@ export class CreateProductController {
   @Post()
   @UseGuards(JwtAuthGuard)
   handle(
-    @Param('companyId') companyId: string,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
     @Body() dto: CreateProductDto,
+    @Req() request: AuthenticatedRequest,
   ): Promise<CreateProductResponse> {
-    return this.createProduct.execute(companyId, dto);
+    return this.createProduct.execute(companyId, dto, request.user);
   }
 }
