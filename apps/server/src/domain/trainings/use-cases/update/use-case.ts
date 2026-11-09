@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, TrainingStatus, UserRole } from '@prisma/client';
+import { TokenPayload } from '../../../../common/auth/jwt.service';
 import { PrismaService } from '../../../../common/database/prisma.service';
 import { StorageService } from '../../../../shared/storage/storage.service';
 import { ensurePdfMaterial, uploadMaterial } from '../../material';
@@ -24,6 +25,7 @@ export class UpdateTrainingUseCase {
     trainingId: string,
     dto: UpdateTrainingDto,
     file?: Express.Multer.File,
+    actor?: TokenPayload,
   ): Promise<TrainingDetails> {
     const training = await this.prisma.training.findFirst({
       where: {
@@ -110,7 +112,13 @@ export class UpdateTrainingUseCase {
       throw error;
     }
 
-    return this.getTraining.execute(companyId, trainingId);
+    const resolvedActor: TokenPayload = actor ?? {
+      sub: 'consultant',
+      email: '',
+      role: UserRole.CONSULTANT,
+    };
+
+    return this.getTraining.execute(companyId, trainingId, resolvedActor);
   }
 
   private async ensureFeedbackFromAllEmployees(

@@ -1,14 +1,18 @@
-import { ForbiddenException, NotFoundException } from "@nestjs/common";
-import { Prisma, TrainingStatus, UserRole } from "@prisma/client";
+import { ForbiddenException, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { UserRole } from "@prisma/client";
 import { TokenPayload } from "../../common/auth/jwt.service";
 import { PrismaService } from "../../common/database/prisma.service";
 
 export async function requireTrainingCompany(
   prisma: PrismaService,
   companyId: string,
-  actor?: TokenPayload,
+  actor: TokenPayload,
 ) {
-  if (!actor || actor.role === UserRole.CONSULTANT) {
+  if (!actor) {
+    throw new UnauthorizedException("Usuário não autenticado");
+  }
+
+  if (actor.role === UserRole.CONSULTANT) {
     const company = await prisma.company.findFirst({
       where: { id: companyId, deletedAt: null },
       select: { id: true, name: true },
@@ -51,19 +55,4 @@ export async function requireTrainingCompany(
   }
 
   throw new ForbiddenException("Acesso aos treinamentos não permitido");
-}
-
-export function trainingAccessScope(
-  actor?: TokenPayload,
-): Prisma.TrainingWhereInput {
-  if (actor?.role === UserRole.EMPLOYEE) {
-    return {
-      OR: [
-        { status: TrainingStatus.SCHEDULED },
-        { participants: { some: { employeeId: actor.sub } } },
-      ],
-    };
-  }
-
-  return {};
 }

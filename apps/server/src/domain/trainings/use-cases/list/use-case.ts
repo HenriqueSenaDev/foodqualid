@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { TrainingStatus, UserRole } from "@prisma/client";
+import { Prisma, TrainingStatus, UserRole } from "@prisma/client";
 import { TokenPayload } from "../../../../common/auth/jwt.service";
 import { PrismaService } from "../../../../common/database/prisma.service";
-import { requireTrainingCompany, trainingAccessScope } from "../../access";
+import { requireTrainingCompany } from "../../access";
 import {
   getDisplayStatus,
   todayInSaoPaulo,
@@ -23,8 +23,6 @@ export interface TrainingListItem {
 
 export interface ListTrainingsResponse {
   companyName: string;
-  canManage: boolean;
-  userRole: UserRole;
   trainings: TrainingListItem[];
 }
 
@@ -34,18 +32,27 @@ export class ListTrainingsUseCase {
 
   async execute(
     companyId: string,
-    actor?: TokenPayload,
+    actor: TokenPayload,
   ): Promise<ListTrainingsResponse> {
     const company = await requireTrainingCompany(this.prisma, companyId, actor);
 
-    const isEmployee = actor?.role === UserRole.EMPLOYEE;
+    const isEmployee = actor.role === UserRole.EMPLOYEE;
+
+    const employeeFilter: Prisma.TrainingWhereInput = isEmployee
+      ? {
+          OR: [
+            { status: TrainingStatus.SCHEDULED },
+            { participants: { some: { employeeId: actor.sub } } },
+          ],
+        }
+      : {};
 
     const [trainings, activeEmployees] = await Promise.all([
       this.prisma.training.findMany({
         where: {
           companyId,
           deletedAt: null,
-          ...trainingAccessScope(actor),
+          ...employeeFilter,
         },
         select: {
           id: true,
@@ -69,8 +76,6 @@ export class ListTrainingsUseCase {
 
     return {
       companyName: company.name,
-      canManage: !actor || actor.role === UserRole.CONSULTANT,
-      userRole: actor?.role ?? UserRole.CONSULTANT,
       trainings: trainings.map((training) => {
         const scheduledDate = toDateOnly(training.scheduledDate);
         const isCompleted = training.status === TrainingStatus.COMPLETED;

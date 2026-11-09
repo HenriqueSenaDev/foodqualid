@@ -4,9 +4,9 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/button';
 import { AppHeader } from '@/components/app-header';
 import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
-import { Button } from '@/components/button';
 import { UnderConstruction } from '@/components/under-construction';
 import { colors } from '@/constants/colors';
 
@@ -39,7 +39,17 @@ export default function HomeScreen() {
               <Button label="Checklists" onPress={() => router.push('/owner-checklists' as never)} />
               <Button
                 label="Treinamentos"
-                onPress={() => router.push('/owner-trainings' as never)}
+                onPress={() =>
+                  companyId
+                    ? router.push({
+                        pathname: `/companies/${companyId}/trainings`,
+                        params: {
+                          role: 'OWNER',
+                          ...(companyName ? { companyName } : {}),
+                        },
+                      } as never)
+                    : router.push('/owner-trainings' as never)
+                }
                 icon={<MaterialCommunityIcons name="school-outline" size={18} color={colors.brandDeep} />}
               />
             </View>
@@ -51,7 +61,17 @@ export default function HomeScreen() {
               <Text style={styles.sectionTitle}>TREINAMENTOS</Text>
               <Button
                 label="Treinamentos"
-                onPress={() => router.push('/employee-trainings' as never)}
+                onPress={() =>
+                  companyId
+                    ? router.push({
+                        pathname: `/companies/${companyId}/trainings`,
+                        params: {
+                          role: 'EMPLOYEE',
+                          ...(companyName ? { companyName } : {}),
+                        },
+                      } as never)
+                    : router.push('/employee-trainings' as never)
+                }
                 icon={<MaterialCommunityIcons name="school-outline" size={18} color={colors.brandDeep} />}
               />
             </View>

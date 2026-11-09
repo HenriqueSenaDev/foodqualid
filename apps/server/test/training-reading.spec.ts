@@ -17,7 +17,6 @@ import { GetTrainingController } from "../src/domain/trainings/use-cases/get/con
 import { CreateTrainingController } from "../src/domain/trainings/use-cases/create/controller";
 import { UpdateTrainingController } from "../src/domain/trainings/use-cases/update/controller";
 import { DeleteTrainingController } from "../src/domain/trainings/use-cases/delete/controller";
-import { TrainingCompaniesController } from "../src/domain/trainings/use-cases/companies/controller";
 
 const companyId = "5f0f3b1e-0000-4000-8000-000000000001";
 const trainingId = "5f0f3b1e-0000-4000-8000-0000000000f1";
@@ -105,11 +104,8 @@ function setup() {
     prisma as unknown as PrismaService,
     storage as unknown as StorageService,
   );
-  const companiesController = new TrainingCompaniesController(
-    prisma as unknown as PrismaService,
-  );
 
-  return { prisma, storage, listUseCase, getUseCase, companiesController };
+  return { prisma, storage, listUseCase, getUseCase };
 }
 
 describe("visualização de treinamentos — autorização e isolamento", () => {
@@ -131,8 +127,6 @@ describe("visualização de treinamentos — autorização e isolamento", () => 
       const result = await listUseCase.execute(companyId, ownerUser);
 
       expect(result.companyName).toBe("Cantina Maré Alta");
-      expect(result.canManage).toBe(false);
-      expect(result.userRole).toBe(UserRole.OWNER);
       expect(result.trainings).toHaveLength(1);
       expect(result.trainings[0].title).toBe("Higienização e Boas Práticas");
       expect(result.trainings[0].displayStatus).toBe("COMPLETED");
@@ -181,8 +175,6 @@ describe("visualização de treinamentos — autorização e isolamento", () => 
 
       const result = await getUseCase.execute(companyId, trainingId, ownerUser);
 
-      expect(result.canManage).toBe(false);
-      expect(result.userRole).toBe(UserRole.OWNER);
       expect(result.participants).toHaveLength(2);
       expect(result.participants[0].name).toBe("Lucas Henrique Batista");
       expect(result.participants[0].comment).toBe(
@@ -231,8 +223,6 @@ describe("visualização de treinamentos — autorização e isolamento", () => 
       const result = await listUseCase.execute(companyId, employeeUser);
 
       expect(result.companyName).toBe("Cantina Maré Alta");
-      expect(result.canManage).toBe(false);
-      expect(result.userRole).toBe(UserRole.EMPLOYEE);
       expect(result.trainings).toHaveLength(1);
       // Garante que não expõe a contagem total de participantes da empresa
       expect(result.trainings[0].participantsCount).toBe(1);
@@ -301,8 +291,6 @@ describe("visualização de treinamentos — autorização e isolamento", () => 
         }),
       );
 
-      expect(result.canManage).toBe(false);
-      expect(result.userRole).toBe(UserRole.EMPLOYEE);
       expect(result.participants).toHaveLength(1);
       expect(result.participants[0].employeeId).toBe(employeeId);
       expect(result.participants[0].name).toBe("Lucas Henrique Batista");
@@ -376,23 +364,13 @@ describe("visualização de treinamentos — autorização e isolamento", () => 
     });
   });
 
-  describe("Consulta de empresas (/trainings/companies)", () => {
-    it("retorna empresas do proprietário", async () => {
-      const { companiesController } = setup();
-      const req = { user: ownerUser } as any;
+  describe("Segurança de autenticação", () => {
+    it("rejeita chamadas sem token payload autenticado", async () => {
+      const { listUseCase } = setup();
 
-      const result = await companiesController.list(req);
-
-      expect(result).toEqual([{ id: companyId, name: "Cantina Maré Alta" }]);
-    });
-
-    it("retorna empresa empregadora do funcionário", async () => {
-      const { companiesController } = setup();
-      const req = { user: employeeUser } as any;
-
-      const result = await companiesController.list(req);
-
-      expect(result).toEqual([{ id: companyId, name: "Cantina Maré Alta" }]);
+      await expect(
+        listUseCase.execute(companyId, undefined as any),
+      ).rejects.toThrow();
     });
   });
 

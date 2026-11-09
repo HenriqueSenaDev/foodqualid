@@ -62,14 +62,19 @@ export default function EditTrainingScreen() {
     trainingId,
     companyName: companyNameParam,
     companyAddress,
-    userRole,
+    role,
+    userRole: userRoleParam,
   } = useLocalSearchParams<{
     id: string;
     trainingId: string;
     companyName?: string;
     companyAddress?: string;
+    role?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
     userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
   }>();
+
+  const effectiveRole = role ?? userRoleParam;
+  const isReader = effectiveRole === 'OWNER' || effectiveRole === 'EMPLOYEE';
 
   const today = useMemo(() => todayInSaoPaulo(), []);
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
@@ -231,24 +236,13 @@ export default function EditTrainingScreen() {
 
   const isBusy = isSaving || isDeleting;
 
-  if (userRole === 'OWNER' || userRole === 'EMPLOYEE') {
+  if (isReader) {
     return (
       <TrainingReaderDetail
         companyId={companyId}
         trainingId={trainingId}
         companyName={companyNameParam}
-        userRole={userRole}
-      />
-    );
-  }
-
-  if (state.status === 'ready' && !state.training.canManage) {
-    return (
-      <TrainingReaderDetail
-        companyId={companyId}
-        trainingId={trainingId}
-        companyName={companyName}
-        userRole={state.training.userRole}
+        userRole={effectiveRole}
       />
     );
   }

@@ -20,7 +20,7 @@ import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
-import { TrainingReaderList } from '@/components/training-reader';
+import { TrainingReaderList } from '@/components/training-reader-list';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
 import { formatParticipants, formatShortTrainingDate } from '@/lib/training-form';
@@ -66,7 +66,7 @@ export default function TrainingsScreen() {
     address: addressParam,
     companyAddress: companyAddressParam,
     role,
-    userRole,
+    userRole: userRoleParam,
     feedback,
     feedbackAt,
   } = useLocalSearchParams<{
@@ -74,13 +74,16 @@ export default function TrainingsScreen() {
     companyName?: string;
     address?: string;
     companyAddress?: string;
-    role?: string;
+    role?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
     userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
     feedback?: string;
     feedbackAt?: string;
   }>();
+
+  const effectiveRole = role ?? userRoleParam;
+  const isEmployee = effectiveRole === 'EMPLOYEE';
+  const isOwner = effectiveRole === 'OWNER';
   const companyAddress = companyAddressParam ?? addressParam;
-  const isEmployee = role === 'EMPLOYEE';
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -93,7 +96,7 @@ export default function TrainingsScreen() {
   );
 
   const fetchTrainings = useCallback(async () => {
-    if (isEmployee || !companyId) return;
+    if (isEmployee || isOwner || !companyId) return;
 
     setState((current) => (current.status === 'success' ? current : { status: 'loading' }));
 
@@ -116,7 +119,7 @@ export default function TrainingsScreen() {
         };
       });
     }
-  }, [companyId, isEmployee]);
+  }, [companyId, isEmployee, isOwner]);
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -191,12 +194,12 @@ export default function TrainingsScreen() {
     </Pressable>
   );
 
-  if (userRole === 'OWNER' || userRole === 'EMPLOYEE' || isEmployee) {
+  if (isEmployee || isOwner) {
     return (
       <TrainingReaderList
         companyId={companyId}
         companyName={companyNameParam}
-        userRole={userRole === 'OWNER' ? 'OWNER' : 'EMPLOYEE'}
+        userRole={isEmployee ? 'EMPLOYEE' : 'OWNER'}
       />
     );
   }
@@ -363,6 +366,7 @@ const styles = StyleSheet.create({
     color: colors.textDark,
     fontSize: 14,
     fontWeight: '500',
+    flexWrap: 'wrap',
   },
   cardSubtitle: {
     color: colors.textDarkMuted,

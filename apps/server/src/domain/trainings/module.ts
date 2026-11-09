@@ -1,6 +1,5 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../../common/auth/module";
-import { TrainingCompaniesController } from "./use-cases/companies/controller";
 import { CreateTrainingController } from "./use-cases/create/controller";
 import { CreateTrainingUseCase } from "./use-cases/create/use-case";
 import { DeleteTrainingController } from "./use-cases/delete/controller";
@@ -16,7 +15,6 @@ import { UpdateTrainingUseCase } from "./use-cases/update/use-case";
   imports: [AuthModule],
   controllers: [
     CreateTrainingController,
-    TrainingCompaniesController,
     ListTrainingsController,
     GetTrainingController,
     UpdateTrainingController,

@@ -70,10 +70,8 @@ export default function LoginScreen() {
           pathname: '/home',
           params: {
             role: user.role,
-            ...(user.role === 'EMPLOYEE' && user.companyId ? { id: user.companyId } : {}),
-            ...(user.role === 'EMPLOYEE' && user.companyName
-              ? { companyName: user.companyName }
-              : {}),
+            ...(user.companyId ? { id: user.companyId } : {}),
+            ...(user.companyName ? { companyName: user.companyName } : {}),
           },
         });
       }

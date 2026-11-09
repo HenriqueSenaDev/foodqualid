@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { TrainingStatus, UserRole } from "@prisma/client";
+import { Prisma, TrainingStatus, UserRole } from "@prisma/client";
 import { TokenPayload } from "../../../../common/auth/jwt.service";
 import { PrismaService } from "../../../../common/database/prisma.service";
 import { StorageService } from "../../../../shared/storage/storage.service";
-import { requireTrainingCompany, trainingAccessScope } from "../../access";
+import { requireTrainingCompany } from "../../access";
 import {
   getDisplayStatus,
   toDateOnly,
@@ -33,8 +33,6 @@ export interface TrainingDetails {
   displayStatus: TrainingDisplayStatus;
   companyId: string;
   companyName: string;
-  canManage: boolean;
-  userRole: UserRole;
   material: TrainingMaterial | null;
   participants: TrainingParticipantDetails[];
   createdAt: Date;
@@ -51,13 +49,21 @@ export class GetTrainingUseCase {
   async execute(
     companyId: string,
     trainingId: string,
-    actor?: TokenPayload,
+    actor: TokenPayload,
   ): Promise<TrainingDetails> {
     const company = await requireTrainingCompany(this.prisma, companyId, actor);
 
-    const isEmployee = actor?.role === UserRole.EMPLOYEE;
-    const isOwner = actor?.role === UserRole.OWNER;
-    const isConsultant = !actor || actor.role === UserRole.CONSULTANT;
+    const isEmployee = actor.role === UserRole.EMPLOYEE;
+    const isConsultant = actor.role === UserRole.CONSULTANT;
+
+    const employeeFilter: Prisma.TrainingWhereInput = isEmployee
+      ? {
+          OR: [
+            { status: TrainingStatus.SCHEDULED },
+            { participants: { some: { employeeId: actor.sub } } },
+          ],
+        }
+      : {};
 
     const training = await this.prisma.training.findFirst({
       where: {
@@ -65,7 +71,7 @@ export class GetTrainingUseCase {
         companyId,
         deletedAt: null,
         company: { deletedAt: null },
-        ...trainingAccessScope(actor),
+        ...employeeFilter,
       },
       include: {
         company: { select: { name: true } },
@@ -151,8 +157,6 @@ export class GetTrainingUseCase {
       displayStatus: getDisplayStatus(training.status, scheduledDate),
       companyId: training.companyId,
       companyName: company.name,
-      canManage: isConsultant,
-      userRole: actor?.role ?? UserRole.CONSULTANT,
       material: await this.presentMaterial(training.storageFile),
       participants,
       createdAt: training.createdAt,

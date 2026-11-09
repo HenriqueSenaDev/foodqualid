@@ -5,23 +5,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/colors';
 
-export type ModuleBottomNavProps = {
-  activeTab?: 'home' | 'trainings' | 'employees' | null;
-  userRole?: 'OWNER' | 'EMPLOYEE' | 'CONSULTANT';
+export type OwnerTab = 'home' | 'trainings' | 'employees';
+
+export type OwnerBottomNavProps = {
+  activeTab?: OwnerTab | null;
   companyId?: string;
   companyName?: string;
   onPressHome?: () => void;
   onPressTrainings?: () => void;
 };
 
-export function ModuleBottomNav({
+export function OwnerBottomNav({
   activeTab = 'trainings',
-  userRole = 'OWNER',
   companyId,
   companyName,
   onPressHome,
   onPressTrainings,
-}: ModuleBottomNavProps) {
+}: OwnerBottomNavProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
@@ -30,7 +30,14 @@ export function ModuleBottomNav({
       onPressHome();
       return;
     }
-    router.replace({ pathname: '/home', params: { role: userRole } });
+    router.replace({
+      pathname: '/home',
+      params: {
+        role: 'OWNER',
+        ...(companyId ? { id: companyId } : {}),
+        ...(companyName ? { companyName } : {}),
+      },
+    });
   };
 
   const handleTrainings = () => {
@@ -39,18 +46,14 @@ export function ModuleBottomNav({
       return;
     }
     if (activeTab === 'trainings') return;
-
     if (companyId) {
       router.replace({
         pathname: `/companies/${companyId}/trainings` as any,
-        params: companyName ? { companyName } : {},
+        params: {
+          role: 'OWNER',
+          ...(companyName ? { companyName } : {}),
+        },
       } as any);
-    } else {
-      router.replace(
-        userRole === 'EMPLOYEE'
-          ? ('/employee-trainings' as any)
-          : ('/owner-trainings' as any),
-      );
     }
   };
 

@@ -3,6 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
+import { TokenPayload } from '../../../../common/auth/jwt.service';
 import { PrismaService } from '../../../../common/database/prisma.service';
 import { StorageService } from '../../../../shared/storage/storage.service';
 import { ensurePdfMaterial, uploadMaterial } from '../../material';
@@ -22,6 +24,7 @@ export class CreateTrainingUseCase {
     companyId: string,
     dto: CreateTrainingDto,
     file?: Express.Multer.File,
+    actor?: TokenPayload,
   ): Promise<TrainingDetails> {
     const company = await this.prisma.company.findFirst({
       where: { id: companyId, deletedAt: null },
@@ -76,6 +79,12 @@ export class CreateTrainingUseCase {
       throw error;
     }
 
-    return this.getTraining.execute(companyId, trainingId);
+    const resolvedActor: TokenPayload = actor ?? {
+      sub: 'consultant',
+      email: '',
+      role: UserRole.CONSULTANT,
+    };
+
+    return this.getTraining.execute(companyId, trainingId, resolvedActor);
   }
 }

@@ -42,8 +42,6 @@ export interface TrainingListItem {
 
 export interface ListTrainingsResponse {
   companyName: string;
-  canManage?: boolean;
-  userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
   trainings: TrainingListItem[];
 }
 
@@ -70,8 +68,6 @@ export interface TrainingDetails {
   displayStatus: TrainingDisplayStatus;
   companyId: string;
   companyName: string;
-  canManage?: boolean;
-  userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
   material: TrainingMaterial | null;
   participants: TrainingParticipant[];
 }
@@ -113,19 +109,6 @@ function appendFile(formData: FormData, file: SelectedTrainingFile): void {
 }
 
 const multipart = { headers: { 'Content-Type': 'multipart/form-data' } };
-
-export async function listUserTrainingCompanies(): Promise<
-  { id: string; name: string }[]
-> {
-  try {
-    const { data } = await httpClient.get<{ id: string; name: string }[]>(
-      '/trainings/companies',
-    );
-    return data;
-  } catch (error) {
-    throw toApiError(error, 'Não foi possível carregar a empresa.');
-  }
-}
 
 export async function listTrainings(companyId: string): Promise<ListTrainingsResponse> {
   try {
