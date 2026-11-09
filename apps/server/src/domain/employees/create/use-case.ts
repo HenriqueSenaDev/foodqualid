@@ -9,7 +9,7 @@ import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../../common/database/prisma.service';
 import { generateTemporaryPassword } from '../../../shared/auth/temporary-password';
 import { MailerService } from '../../../shared/mailer/service';
-import { platformInviteTemplate } from '../../../shared/mailer/templates/platform-invite';
+import { employeeInviteTemplate } from '../../../shared/mailer/templates/employee-invite';
 import { CreateEmployeeDto } from './dto';
 
 export interface CreateEmployeeResponse {
@@ -75,12 +75,11 @@ export class CreateEmployeeUseCase {
     }
 
     try {
-      const { subject, html } = platformInviteTemplate({
-        recipientName: employee.fullName,
-        recipientEmail: employee.email,
+      const { subject, html } = employeeInviteTemplate({
+        name: employee.fullName,
+        email: employee.email,
         companyName: company.name,
         temporaryPassword,
-        role: UserRole.EMPLOYEE,
       });
       await this.mailer.sendMail({ to: employee.email, subject, html });
     } catch (error) {

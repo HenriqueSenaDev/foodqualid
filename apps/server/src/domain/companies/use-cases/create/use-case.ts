@@ -88,11 +88,10 @@ export class CreateCompanyUseCase {
   ): Promise<void> {
     try {
       const { subject, html } = platformInviteTemplate({
-        recipientName: dto.ownerName,
-        recipientEmail: dto.ownerEmail,
+        ownerName: dto.ownerName,
+        ownerEmail: dto.ownerEmail,
         temporaryPassword,
         companyName,
-        role: UserRole.OWNER,
       });
 
       await this.mailer.sendMail({ to: dto.ownerEmail, subject, html });
