@@ -1,11 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
   FlatList,
+  Modal,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -22,47 +23,79 @@ import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
 import { ProductDeleteModal } from '@/components/product-delete-modal';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
-import { getProductGroupLabel, listProducts, Product } from '@/lib/products';
 import { ApiError } from '@/lib/http-client';
+import { getProductGroupLabel, listProducts, Product, ProductGroup, PRODUCT_GROUPS } from '@/lib/products';
+import { todayInSaoPaulo } from '@/lib/training-form';
+import { listStockLots, StockLot } from '@/lib/stock-lots';
+
+type StockTab = 'lots' | 'products';
 
 type ScreenState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'success'; products: Product[] };
+  | { status: 'success'; lots: StockLot[]; products: Product[] };
+
+function formatQuantity(quantity: number): string {
+  return quantity.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+}
+
+function isStockLot(item: StockLot | Product): item is StockLot {
+  return 'product' in item;
+}
 
 export default function StockScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id: companyId, companyName, role, created, updated, deleted } =
-    useLocalSearchParams<{
-      id: string;
-      companyName?: string;
-      role?: string;
-      created?: string;
-      updated?: string;
-      deleted?: string;
-    }>();
+  const {
+    id: companyId,
+    companyName,
+    role,
+    created,
+    lotCreated,
+    updated,
+    deleted,
+  } = useLocalSearchParams<{
+    id: string;
+    companyName?: string;
+    role?: string;
+    created?: string;
+    lotCreated?: string;
+    updated?: string;
+    deleted?: string;
+  }>();
   const isEmployee = role === 'EMPLOYEE';
-
+  const [activeTab, setActiveTab] = useState<StockTab>(
+    isEmployee ? 'lots' : 'products',
+  );
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [group, setGroup] = useState<ProductGroup | 'ALL'>('ALL');
+  const [expirationOrder, setExpirationOrder] = useState<'asc' | 'desc'>('asc');
+  const [filterOpen, setFilterOpen] = useState<'group' | 'order' | null>(null);
+  const requestId = useRef(0);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-  const toastKey = created ?? updated ?? deleted;
-  const toastMessage = created
-    ? 'Produto cadastrado com sucesso.'
-    : updated
-      ? 'Produto atualizado com sucesso.'
-      : 'Produto excluído com sucesso.';
+  const toastKey = lotCreated ?? created ?? updated ?? deleted;
+  const toastMessage = lotCreated
+    ? 'Lote registrado com sucesso.'
+    : created
+      ? 'Produto cadastrado com sucesso.'
+      : updated
+        ? 'Produto atualizado com sucesso.'
+        : 'Produto excluído com sucesso.';
 
-  const fetchProducts = useCallback(async () => {
+  const fetchData = useCallback(async () => {
     if (!companyId) return;
-    setState((previous) =>
-      previous.status === 'success' ? previous : { status: 'loading' },
-    );
+    const currentRequest = ++requestId.current;
+    setState({ status: 'loading' });
 
     try {
-      setState({ status: 'success', products: await listProducts(companyId) });
+      const [lots, products] = await Promise.all([
+        isEmployee ? listStockLots(companyId, { group: group === 'ALL' ? undefined : group, expirationOrder }) : Promise.resolve<StockLot[]>([]),
+        listProducts(companyId),
+      ]);
+      if (currentRequest === requestId.current) setState({ status: 'success', lots, products });
     } catch (error) {
+      if (currentRequest !== requestId.current) return;
       setState((previous) => {
         if (previous.status === 'success') return previous;
         return {
@@ -70,37 +103,51 @@ export default function StockScreen() {
           message:
             error instanceof ApiError
               ? error.message
-              : 'Não foi possível carregar os produtos. Tente novamente.',
+              : 'Não foi possível carregar o estoque. Tente novamente.',
         };
       });
     }
-  }, [companyId]);
+  }, [companyId, isEmployee, group, expirationOrder]);
 
   const handleRefresh = useCallback(async () => {
     if (!companyId) return;
+    const currentRequest = ++requestId.current;
     setIsRefreshing(true);
     try {
-      setState({ status: 'success', products: await listProducts(companyId) });
+      const [lots, products] = await Promise.all([
+        isEmployee ? listStockLots(companyId, { group: group === 'ALL' ? undefined : group, expirationOrder }) : Promise.resolve<StockLot[]>([]),
+        listProducts(companyId),
+      ]);
+      if (currentRequest === requestId.current) setState({ status: 'success', lots, products });
     } catch {
       // Keep the current list visible when a refresh fails.
     } finally {
       setIsRefreshing(false);
     }
-  }, [companyId]);
+  }, [companyId, isEmployee, group, expirationOrder]);
 
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
       return;
     }
-    router.replace(isEmployee
-      ? { pathname: '/home', params: { role: 'EMPLOYEE', id: companyId, ...(companyName ? { companyName } : {}) } }
-      : '/consultant-home');
+    router.replace(
+      isEmployee
+        ? {
+            pathname: '/home',
+            params: {
+              role: 'EMPLOYEE',
+              id: companyId,
+              ...(companyName ? { companyName } : {}),
+            },
+          }
+        : '/consultant-home',
+    );
   }, [router, isEmployee, companyId, companyName]);
 
   useFocusEffect(
     useCallback(() => {
-      void fetchProducts();
+      void fetchData();
       const subscription = BackHandler.addEventListener(
         'hardwareBackPress',
         () => {
@@ -109,18 +156,14 @@ export default function StockScreen() {
         },
       );
       return () => subscription.remove();
-    }, [fetchProducts, handleBack]),
+    }, [fetchData, handleBack]),
   );
-
-  const handleDelete = (product: Product) => {
-    setProductToDelete(product);
-  };
 
   const handleProductDeleted = (productId: string) => {
     setState((previous) =>
       previous.status === 'success'
         ? {
-            status: 'success',
+            ...previous,
             products: previous.products.filter((item) => item.id !== productId),
           }
         : previous,
@@ -129,93 +172,211 @@ export default function StockScreen() {
     router.setParams({ deleted: Date.now().toString() });
   };
 
+  const renderTabs = () => (
+    <View style={styles.tabs}>
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: activeTab === 'lots' }}
+        onPress={() => setActiveTab('lots')}
+        style={[styles.tab, activeTab === 'lots' && styles.activeTab]}
+      >
+        <Text
+          style={[styles.tabText, activeTab === 'lots' && styles.activeTabText]}
+        >
+          Lotes
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: activeTab === 'products' }}
+        onPress={() => setActiveTab('products')}
+        style={[styles.tab, activeTab === 'products' && styles.activeTab]}
+      >
+        <Text
+          style={[
+            styles.tabText,
+            activeTab === 'products' && styles.activeTabText,
+          ]}
+        >
+          Produtos
+        </Text>
+      </Pressable>
+    </View>
+  );
+
   const renderHeader = () => (
     <View style={styles.headerSection}>
-      <View style={styles.titleRow}>
-        <Text style={styles.title}>PRODUTOS</Text>
-        <Button
-          label="Novo produto"
-          onPress={() =>
-            router.push({
-              pathname: `/companies/${companyId}/stock/products/new` as any,
-              params: { ...(companyName ? { companyName } : {}), ...(isEmployee ? { role: 'EMPLOYEE' } : {}) },
-            } as any)
-          }
-          icon={<MaterialCommunityIcons name="plus" size={18} color={colors.brandDeep} />}
-        />
-      </View>
+      {isEmployee ? renderTabs() : null}
+      <Button
+        label={activeTab === 'lots' ? 'Registrar entrada de novo lote' : 'Novo produto'}
+        style={styles.createButton}
+        onPress={() => router.push({
+          pathname: activeTab === 'lots'
+            ? (`/companies/${companyId}/stock/lots/new` as any)
+            : (`/companies/${companyId}/stock/products/new` as any),
+          params: { ...(companyName ? { companyName } : {}), ...(isEmployee ? { role: 'EMPLOYEE' } : {}) },
+        } as any)}
+        icon={<MaterialCommunityIcons name="plus" size={16} color={colors.brandDeep} />}
+      />
+      <Text style={styles.title}>{activeTab === 'lots' ? 'LOTES' : 'PRODUTOS'}</Text>
+      {activeTab === 'lots' ? (
+        <View style={styles.filters}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Grupo: ${group === 'ALL' ? 'Todos' : getProductGroupLabel(group)}`} onPress={() => setFilterOpen('group')} style={styles.filter}>
+            <Text style={styles.filterText}>Grupo: {group === 'ALL' ? 'Todos' : getProductGroupLabel(group)}</Text>
+            <MaterialCommunityIcons name="chevron-down" size={17} color={colors.brandDeep} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Vencimento: ${expirationOrder === 'asc' ? 'Mais próximo' : 'Mais distante'}`} onPress={() => setFilterOpen('order')} style={styles.filter}>
+            <Text style={styles.filterText}>Vencimento: {expirationOrder === 'asc' ? 'Mais próximo' : 'Mais distante'}</Text>
+            <MaterialCommunityIcons name="chevron-down" size={17} color={colors.brandDeep} />
+          </Pressable>
+          {group !== 'ALL' || expirationOrder !== 'asc' ? (
+            <Button label="Limpar" onPress={() => { setGroup('ALL'); setExpirationOrder('asc'); }} style={styles.clearFilters} />
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
-      <MaterialCommunityIcons name="package-variant-closed" size={48} color={colors.textDarkMuted} />
-      <Text style={styles.emptyText}>Nenhum produto cadastrado.</Text>
+      <MaterialCommunityIcons
+        name={
+          activeTab === 'lots' ? 'package-variant-closed' : 'food-apple-outline'
+        }
+        size={48}
+        color={colors.textDarkMuted}
+      />
+      <Text style={styles.emptyText}>
+        {activeTab === 'lots'
+          ? group === 'ALL' ? 'Nenhum lote disponível.' : 'Nenhum lote encontrado neste grupo.'
+          : 'Nenhum produto cadastrado.'}
+      </Text>
     </View>
   );
+
+  const renderLot = (lot: StockLot) => {
+    const days = Math.round((Date.parse(`${lot.originalExpirationDate}T00:00:00Z`) - Date.parse(`${todayInSaoPaulo()}T00:00:00Z`)) / 86400000);
+    const expirationLabel = days < 0 ? `Vencido há ${-days} ${days === -1 ? 'dia' : 'dias'}` : days === 0 ? 'Vence hoje' : `Vence em ${days} ${days === 1 ? 'dia' : 'dias'}`;
+    const entryDate = new Date(lot.enteredAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+    return (
+      <View style={styles.card}>
+        <View style={styles.cardContent}>
+          <Text style={styles.cardName}>{lot.product.name}</Text>
+          <Text style={styles.cardSubtitle}>{getProductGroupLabel(lot.product.group)} · {formatQuantity(lot.availableQuantity)} {lot.product.unitOfMeasure}</Text>
+          <View style={styles.lotFooter}>
+            <Text style={styles.cardMeta}>Entrada: {entryDate}</Text>
+            <Text style={[styles.expiration, { color: days <= 7 ? colors.danger : days <= 14 ? '#DB9A15' : colors.brandDeep }]}>{expirationLabel}</Text>
+          </View>
+        </View>
+      </View>
+    );
+  };
+
+  const renderProduct = (product: Product) => (
+    <View style={styles.card}>
+      <View style={styles.cardContent}>
+        <Text style={styles.cardName}>{product.name}</Text>
+        <Text style={styles.cardSubtitle}>
+          {getProductGroupLabel(product.group)} · {product.unitOfMeasure}
+        </Text>
+      </View>
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Editar ${product.name}`}
+          onPress={() =>
+            router.push({
+              pathname:
+                `/companies/${companyId}/stock/products/${product.id}/edit` as any,
+              params: {
+                ...(companyName ? { companyName } : {}),
+                ...(isEmployee ? { role: 'EMPLOYEE' } : {}),
+              },
+            } as any)
+          }
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.actionButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="square-edit-outline"
+            size={26}
+            color={colors.brandDeep}
+          />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Excluir ${product.name}`}
+          onPress={() => setProductToDelete(product)}
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.actionButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="trash-can-outline"
+            size={26}
+            color={colors.danger}
+          />
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  const data: (StockLot | Product)[] =
+    state.status === 'success'
+      ? activeTab === 'lots'
+        ? [...state.lots]
+        : [...state.products]
+      : [];
 
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
-      <ChecklistHeader companyName={companyName} title="Estoque" onBack={handleBack} />
+      <ChecklistHeader
+        companyName={companyName}
+        title="Estoque"
+        onBack={handleBack}
+      />
 
       {state.status === 'loading' ? (
         <View style={styles.centeredContainer}>
           {renderHeader()}
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.brandDeep} />
-            <Text style={styles.loadingText}>Carregando produtos...</Text>
+            <Text style={styles.loadingText}>Carregando estoque...</Text>
           </View>
         </View>
       ) : state.status === 'error' ? (
         <View style={styles.centeredContainer}>
           {renderHeader()}
           <View style={styles.errorContainer}>
-            <MaterialCommunityIcons name="alert-circle-outline" size={48} color={colors.danger} />
+            <MaterialCommunityIcons
+              name="alert-circle-outline"
+              size={48}
+              color={colors.danger}
+            />
             <Text style={styles.errorText}>{state.message}</Text>
-            <Button label="Tentar novamente" variant="outline-dark" onPress={fetchProducts} />
+            <Button
+              label="Tentar novamente"
+              variant="outline-dark"
+              onPress={fetchData}
+            />
           </View>
         </View>
       ) : (
-        <FlatList
-          data={state.products}
+        <FlatList<StockLot | Product>
+          data={data}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <View style={styles.cardContent}>
-                <Text style={styles.cardName}>{item.name}</Text>
-                <Text style={styles.cardSubtitle}>
-                  {getProductGroupLabel(item.group)} · {item.unitOfMeasure}
-                </Text>
-              </View>
-              <View style={styles.actions}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Editar ${item.name}`}
-                  onPress={() =>
-                    router.push({
-                      pathname: `/companies/${companyId}/stock/products/${item.id}/edit` as any,
-                      params: { ...(companyName ? { companyName } : {}), ...(isEmployee ? { role: 'EMPLOYEE' } : {}) },
-                    } as any)
-                  }
-                  hitSlop={8}
-                  style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-                >
-                  <MaterialCommunityIcons name="square-edit-outline" size={26} color={colors.brandDeep} />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Excluir ${item.name}`}
-                  onPress={() => handleDelete(item)}
-                  hitSlop={8}
-                  style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-                >
-                  <MaterialCommunityIcons name="trash-can-outline" size={26} color={colors.danger} />
-                </Pressable>
-              </View>
-            </View>
-          )}
+          renderItem={({ item }) =>
+            activeTab === 'lots' && isStockLot(item)
+              ? renderLot(item)
+              : renderProduct(item as Product)
+          }
           ListHeaderComponent={renderHeader}
           ListEmptyComponent={renderEmpty}
           refreshControl={
@@ -226,11 +387,28 @@ export default function StockScreen() {
               colors={[colors.brandDeep]}
             />
           }
-          contentContainerStyle={[styles.listContent, { paddingBottom: Math.max(16, insets.bottom + 8) }]}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: Math.max(16, insets.bottom + 8) },
+          ]}
           showsVerticalScrollIndicator={false}
         />
       )}
 
+      <Modal transparent animationType="fade" visible={filterOpen !== null} onRequestClose={() => setFilterOpen(null)}>
+        <Pressable style={styles.overlay} onPress={() => setFilterOpen(null)}>
+          <Pressable style={styles.optionsCard} accessibilityViewIsModal onPress={() => undefined}>
+            <Text style={styles.optionsTitle}>{filterOpen === 'group' ? 'Grupo' : 'Vencimento'}</Text>
+            {(filterOpen === 'group' ? [{ value: 'ALL', label: 'Todos' }, ...PRODUCT_GROUPS] : [{ value: 'asc', label: 'Mais próximo' }, { value: 'desc', label: 'Mais distante' }]).map((option, index, options) => (
+              <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: option.value === (filterOpen === 'group' ? group : expirationOrder) }} style={[styles.option, index === options.length - 1 && styles.lastOption]} onPress={() => {
+                if (filterOpen === 'group') setGroup(option.value as ProductGroup | 'ALL');
+                else setExpirationOrder(option.value as 'asc' | 'desc');
+                setFilterOpen(null);
+              }}><Text style={styles.optionText}>{option.label}</Text></Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
       <ProductDeleteModal
         visible={Boolean(productToDelete)}
         companyId={companyId}
@@ -240,14 +418,29 @@ export default function StockScreen() {
       />
 
       {isEmployee ? (
-        <EmployeeBottomNav activeTab="stock" companyId={companyId} companyName={companyName} />
+        <EmployeeBottomNav
+          activeTab="stock"
+          companyId={companyId}
+          companyName={companyName}
+        />
       ) : (
-        <CompanyBottomNav companyId={companyId} companyName={companyName} activeTab={null} />
+        <CompanyBottomNav
+          companyId={companyId}
+          companyName={companyName}
+          activeTab={null}
+        />
       )}
       <Toast
         message={toastMessage}
         visible={Boolean(toastKey)}
-        onDismiss={() => router.setParams({ created: undefined, updated: undefined, deleted: undefined })}
+        onDismiss={() =>
+          router.setParams({
+            created: undefined,
+            lotCreated: undefined,
+            updated: undefined,
+            deleted: undefined,
+          })
+        }
         aboveBottomNavigation
       />
     </View>
@@ -257,40 +450,62 @@ export default function StockScreen() {
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.surface, flex: 1 },
   centeredContainer: { flex: 1 },
-  headerSection: { paddingBottom: 4 },
-  titleRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    justifyContent: 'space-between',
-    paddingBottom: 10,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-  },
-  title: { color: colors.brandDeep, fontSize: 16, fontWeight: '600', letterSpacing: 0.2 },
+  headerSection: { paddingBottom: 16 },
+  tabs: { flexDirection: 'row', gap: 12, marginHorizontal: 20, marginTop: 18 },
+  tab: { alignItems: 'center', backgroundColor: colors.tabInactive, borderRadius: 6, flex: 1, justifyContent: 'center', minHeight: 42, paddingVertical: 8 },
+  activeTab: { backgroundColor: colors.brandDeep },
+  tabText: { color: colors.brandDeep, fontSize: 14, fontWeight: '600' },
+  activeTabText: { color: colors.white },
+  createButton: { marginHorizontal: 20, marginTop: 26 },
+  title: { color: colors.brandDeep, fontSize: 15, fontWeight: '600', marginHorizontal: 20, marginTop: 20 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 20, marginTop: 10 },
+  filter: { alignItems: 'center', backgroundColor: colors.white, borderRadius: 6, flexBasis: 145, flexGrow: 1, flexShrink: 0, flexDirection: 'row', maxWidth: '100%', minHeight: 48, paddingHorizontal: 10, paddingVertical: 8 },
+  clearFilters: { minHeight: 48 },
+  filterText: { color: colors.brandDeep, flex: 1, fontSize: 13 },
   listContent: { flexGrow: 1 },
-  card: {
-    alignItems: 'center',
-    backgroundColor: colors.white,
-    borderColor: '#E8E8E8',
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: 'row',
-    marginBottom: 12,
-    marginHorizontal: 20,
-    padding: 16,
-  },
+  card: { backgroundColor: colors.white, borderColor: colors.surface, borderRadius: 7, borderWidth: 1, flexDirection: 'row', marginBottom: 8, marginHorizontal: 20, minHeight: 76, paddingHorizontal: 18, paddingVertical: 13, elevation: 2, shadowColor: '#000', shadowOpacity: 0.1, shadowOffset: { width: 0, height: 4 }, shadowRadius: 2 },
   cardContent: { flex: 1 },
-  cardName: { color: colors.textDark, fontSize: 14, fontWeight: '600' },
-  cardSubtitle: { color: colors.textDarkMuted, fontSize: 12, marginTop: 4 },
-  actions: { flexDirection: 'row', gap: 14, marginLeft: 12 },
+  cardName: { color: colors.textDark, fontSize: 15, fontWeight: '600' },
+  cardSubtitle: { color: colors.textDarkMuted, fontSize: 13, marginTop: 4 },
+  cardMeta: { color: colors.textDarkMuted, fontSize: 13, flexShrink: 1 },
+  lotFooter: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 4 },
+  expiration: { fontSize: 13, fontWeight: '500', textAlign: 'right', flexShrink: 1 },
+  actions: { flexDirection: 'row', gap: 14, marginLeft: 12, alignItems: 'center' },
   actionButton: { borderRadius: 20, padding: 4 },
   pressed: { opacity: 0.55 },
-  loadingContainer: { alignItems: 'center', flex: 1, gap: 12, justifyContent: 'center', paddingBottom: 60 },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 24 },
+  optionsCard: { backgroundColor: colors.white, borderRadius: 12, padding: 16 },
+  optionsTitle: { color: colors.brandDeep, fontSize: 16, fontWeight: '600', marginBottom: 8 },
+  option: { borderBottomColor: '#E8E8E8', borderBottomWidth: 1, paddingVertical: 14 },
+  lastOption: { borderBottomWidth: 0 },
+  optionText: { color: colors.brandDeep, fontSize: 14 },
+  loadingContainer: {
+    alignItems: 'center',
+    flex: 1,
+    gap: 12,
+    justifyContent: 'center',
+    paddingBottom: 60,
+  },
   loadingText: { color: colors.textDarkMuted, fontSize: 13 },
-  errorContainer: { alignItems: 'center', flex: 1, gap: 12, justifyContent: 'center', paddingBottom: 60, paddingHorizontal: 30 },
-  errorText: { color: colors.danger, fontSize: 13, lineHeight: 18, textAlign: 'center' },
-  emptyContainer: { alignItems: 'center', gap: 8, paddingHorizontal: 30, paddingTop: 60 },
+  errorContainer: {
+    alignItems: 'center',
+    flex: 1,
+    gap: 12,
+    justifyContent: 'center',
+    paddingBottom: 60,
+    paddingHorizontal: 30,
+  },
+  errorText: {
+    color: colors.danger,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 30,
+    paddingTop: 60,
+  },
   emptyText: { color: colors.textDarkMuted, fontSize: 13, textAlign: 'center' },
 });

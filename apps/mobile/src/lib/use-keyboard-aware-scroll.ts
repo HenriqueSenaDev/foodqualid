@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export function useKeyboardAwareScroll() {
+export function useKeyboardAwareScroll(options: { reserveKeyboardOverlap?: boolean } = {}) {
   const insets = useSafeAreaInsets();
   const scrollViewRef = useRef<ScrollView>(null);
   const viewportRef = useRef<View>(null);
@@ -16,6 +16,14 @@ export function useKeyboardAwareScroll() {
   const scrollOffset = useRef(0);
   const keyboardTop = useRef<number | null>(null);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [keyboardOverlap, setKeyboardOverlap] = useState(0);
+
+  const updateKeyboardOverlap = useCallback(() => {
+    if (!options.reserveKeyboardOverlap) return;
+    viewportRef.current?.measureInWindow((_x, y, _width, height) => {
+      setKeyboardOverlap(Math.max(0, y + height - (keyboardTop.current ?? y + height)));
+    });
+  }, [options.reserveKeyboardOverlap]);
 
   const revealFocusedInput = useCallback(() => {
     const input = focusedInput.current;
@@ -42,17 +50,21 @@ export function useKeyboardAwareScroll() {
     const shown = Keyboard.addListener('keyboardDidShow', (event) => {
       keyboardTop.current = event.endCoordinates.screenY;
       setKeyboardHeight(event.endCoordinates.height);
-      setTimeout(revealFocusedInput, 100);
+      setTimeout(() => {
+        updateKeyboardOverlap();
+        setTimeout(revealFocusedInput, 100);
+      }, 100);
     });
     const hidden = Keyboard.addListener('keyboardDidHide', () => {
       keyboardTop.current = null;
       setKeyboardHeight(0);
+      setKeyboardOverlap(0);
     });
     return () => {
       shown.remove();
       hidden.remove();
     };
-  }, [revealFocusedInput]);
+  }, [revealFocusedInput, updateKeyboardOverlap]);
 
   const onInputFocus = useCallback(
     (event: Parameters<NonNullable<TextInputProps['onFocus']>>[0]) => {
@@ -67,8 +79,11 @@ export function useKeyboardAwareScroll() {
   }, []);
 
   const onViewportLayout = useCallback(() => {
-    setTimeout(revealFocusedInput, 100);
-  }, [revealFocusedInput]);
+    setTimeout(() => {
+      updateKeyboardOverlap();
+      setTimeout(revealFocusedInput, 100);
+    }, 100);
+  }, [revealFocusedInput, updateKeyboardOverlap]);
 
   return {
     scrollViewRef,
@@ -76,6 +91,8 @@ export function useKeyboardAwareScroll() {
     onInputFocus,
     onScroll,
     onViewportLayout,
-    bottomPadding: Math.max(24, insets.bottom + 24) + keyboardHeight,
+    bottomPadding: options.reserveKeyboardOverlap
+      ? 32 + keyboardOverlap
+      : Math.max(24, insets.bottom + 24) + keyboardHeight,
   };
 }
