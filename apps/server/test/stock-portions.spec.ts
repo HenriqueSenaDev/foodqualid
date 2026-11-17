@@ -10,6 +10,7 @@ import { validate } from 'class-validator';
 import { PrismaService } from '../src/common/database/prisma.service';
 import { CreateStockPortionDto } from '../src/domain/stock-portions/use-cases/create/dto';
 import { CreateStockPortionUseCase } from '../src/domain/stock-portions/use-cases/create/use-case';
+import { ListStockPortionsUseCase } from '../src/domain/stock-portions/use-cases/list/use-case';
 
 const actor = {
   sub: 'employee',
@@ -50,6 +51,7 @@ function setup({
   };
   const prisma = {
     company: { findFirst: jest.fn().mockResolvedValue(company) },
+    stockPortion: { findMany: jest.fn().mockResolvedValue([portionRow]) },
     $transaction: jest.fn((callback: (client: typeof tx) => unknown) =>
       callback(tx),
     ),
@@ -59,6 +61,7 @@ function setup({
     tx,
     prisma,
     create: new CreateStockPortionUseCase(client),
+    list: new ListStockPortionsUseCase(client),
   };
 }
 
@@ -178,5 +181,42 @@ describe('portion quantity payload', () => {
     expect(await errorsFor(1.234)).toContain(
       'A quantidade deve ter no máximo duas casas decimais',
     );
+  });
+});
+
+describe('listing stock portions', () => {
+  it('returns available portions ordered by the origin lot expiration', async () => {
+    const { prisma, list } = setup();
+
+    const result = await list.execute('company', actor);
+
+    expect(prisma.stockPortion.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          companyId: 'company',
+          status: StockPortionStatus.AVAILABLE,
+          availableQuantity: { gt: expect.anything() },
+          product: { deletedAt: null },
+        },
+        orderBy: [
+          { lot: { originalExpirationDate: 'asc' } },
+          { portionedAt: 'asc' },
+        ],
+      }),
+    );
+    expect(result[0]).toMatchObject({
+      product: { name: 'Filé de frango' },
+      lot: { enteredAt: portionRow.lot.enteredAt },
+      portionedAt: portionRow.portionedAt,
+    });
+  });
+
+  it('does not query portions when stock access is denied', async () => {
+    const { prisma, list } = setup({ company: null });
+
+    await expect(list.execute('other-company', actor)).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(prisma.stockPortion.findMany).not.toHaveBeenCalled();
   });
 });
