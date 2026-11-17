@@ -27,6 +27,7 @@ import { ApiError } from '@/lib/http-client';
 import { getProductGroupLabel, listProducts, Product, ProductGroup, PRODUCT_GROUPS } from '@/lib/products';
 import { todayInSaoPaulo } from '@/lib/training-form';
 import { listStockLots, StockLot } from '@/lib/stock-lots';
+import { describeExpiration, ExpirationTone } from '@/lib/stock-portion-form';
 
 type StockTab = 'lots' | 'products';
 
@@ -34,6 +35,12 @@ type ScreenState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'success'; lots: StockLot[]; products: Product[] };
+
+const EXPIRATION_COLORS: Record<ExpirationTone, string> = {
+  critical: colors.danger,
+  warning: '#DB9A15',
+  safe: colors.brandDeep,
+};
 
 function formatQuantity(quantity: number): string {
   return quantity.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
@@ -255,8 +262,7 @@ export default function StockScreen() {
   );
 
   const renderLot = (lot: StockLot) => {
-    const days = Math.round((Date.parse(`${lot.originalExpirationDate}T00:00:00Z`) - Date.parse(`${todayInSaoPaulo()}T00:00:00Z`)) / 86400000);
-    const expirationLabel = days < 0 ? `Vencido há ${-days} ${days === -1 ? 'dia' : 'dias'}` : days === 0 ? 'Vence hoje' : `Vence em ${days} ${days === 1 ? 'dia' : 'dias'}`;
+    const expiration = describeExpiration(lot.originalExpirationDate, todayInSaoPaulo());
     const entryDate = new Date(lot.enteredAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
     return (
       <View style={styles.card}>
@@ -265,7 +271,7 @@ export default function StockScreen() {
           <Text style={styles.cardSubtitle}>{getProductGroupLabel(lot.product.group)} · {formatQuantity(lot.availableQuantity)} {lot.product.unitOfMeasure}</Text>
           <View style={styles.lotFooter}>
             <Text style={styles.cardMeta}>Entrada: {entryDate}</Text>
-            <Text style={[styles.expiration, { color: days <= 7 ? colors.danger : days <= 14 ? '#DB9A15' : colors.brandDeep }]}>{expirationLabel}</Text>
+            <Text style={[styles.expiration, { color: EXPIRATION_COLORS[expiration.tone] }]}>{expiration.label}</Text>
           </View>
         </View>
       </View>
