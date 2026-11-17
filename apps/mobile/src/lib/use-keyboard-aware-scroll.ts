@@ -34,7 +34,9 @@ export function useKeyboardAwareScroll(options: { reserveKeyboardOverlap?: boole
       UIManager.measureInWindow(input, (_inputX, inputY, _inputWidth, inputHeight) => {
         const visibleBottom = Math.min(
           scrollY + scrollHeight,
-          keyboardTop.current ?? Keyboard.metrics()?.screenY ?? scrollY + scrollHeight,
+          keyboardTop.current ??
+            (typeof Keyboard.metrics === 'function' ? Keyboard.metrics()?.screenY : undefined) ??
+            scrollY + scrollHeight,
         );
         const distanceAbove = inputY - 48 - (scrollY + 12);
         const distanceBelow = inputY + inputHeight + 24 - visibleBottom;
