@@ -267,8 +267,23 @@ export default function StockScreen() {
     return (
       <View style={styles.card}>
         <View style={styles.cardContent}>
-          <Text style={styles.cardName}>{lot.product.name}</Text>
-          <Text style={styles.cardSubtitle}>{getProductGroupLabel(lot.product.group)} · {formatQuantity(lot.availableQuantity)} {lot.product.unitOfMeasure}</Text>
+          <View style={styles.lotHeader}>
+            <View style={styles.cardContent}>
+              <Text style={styles.cardName}>{lot.product.name}</Text>
+              <Text style={styles.cardSubtitle}>{getProductGroupLabel(lot.product.group)} · {formatQuantity(lot.availableQuantity)} {lot.product.unitOfMeasure}</Text>
+            </View>
+            {lot.availableQuantity > 0 ? (
+              <Button
+                label="Porcionar"
+                style={styles.portionButton}
+                icon={<MaterialCommunityIcons name="chart-pie" size={15} color={colors.brandDeep} />}
+                onPress={() => router.push({
+                  pathname: `/companies/${companyId}/stock/lots/${lot.id}/portion` as any,
+                  params: { ...(companyName ? { companyName } : {}), ...(isEmployee ? { role: 'EMPLOYEE' } : {}) },
+                } as any)}
+              />
+            ) : null}
+          </View>
           <View style={styles.lotFooter}>
             <Text style={styles.cardMeta}>Entrada: {entryDate}</Text>
             <Text style={[styles.expiration, { color: EXPIRATION_COLORS[expiration.tone] }]}>{expiration.label}</Text>
@@ -475,6 +490,8 @@ const styles = StyleSheet.create({
   cardSubtitle: { color: colors.textDarkMuted, fontSize: 13, marginTop: 4 },
   cardMeta: { color: colors.textDarkMuted, fontSize: 13, flexShrink: 1 },
   lotFooter: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 4 },
+  lotHeader: { alignItems: 'flex-start', flexDirection: 'row', gap: 8 },
+  portionButton: { gap: 6, minHeight: 30, paddingHorizontal: 12, paddingVertical: 5 },
   expiration: { fontSize: 13, fontWeight: '500', textAlign: 'right', flexShrink: 1 },
   actions: { flexDirection: 'row', gap: 14, marginLeft: 12, alignItems: 'center' },
   actionButton: { borderRadius: 20, padding: 4 },
