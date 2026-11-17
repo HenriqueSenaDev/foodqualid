@@ -21,6 +21,19 @@ export type StockPortion = {
   updatedAt: string;
 };
 
+export async function listStockPortions(
+  companyId: string,
+): Promise<StockPortion[]> {
+  try {
+    const response = await httpClient.get<StockPortion[]>(
+      `/companies/${companyId}/stock/portions`,
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível carregar as porções.');
+  }
+}
+
 export async function createStockPortion(
   companyId: string,
   lotId: string,
