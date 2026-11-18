@@ -1,5 +1,7 @@
 import { Body, Controller, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthenticatedRequest, JwtAuthGuard } from '../../../../common/auth/jwt-auth.guard';
+import { Roles, RolesGuard } from '../../../../common/auth/roles.guard';
+import { UserRole } from '@prisma/client';
 import { CreateProductDto } from './dto';
 import { CreateProductResponse, CreateProductUseCase } from './use-case';
 
@@ -8,7 +10,8 @@ export class CreateProductController {
   constructor(private readonly createProduct: CreateProductUseCase) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.CONSULTANT, UserRole.EMPLOYEE)
   handle(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Body() dto: CreateProductDto,

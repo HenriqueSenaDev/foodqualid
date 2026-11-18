@@ -13,6 +13,8 @@ import {
   JwtAuthGuard,
 } from '../../../../common/auth/jwt-auth.guard';
 import { RemoveProductUseCase } from './use-case';
+import { Roles, RolesGuard } from '../../../../common/auth/roles.guard';
+import { UserRole } from '@prisma/client';
 
 @Controller('companies/:companyId/products')
 export class RemoveProductController {
@@ -20,7 +22,8 @@ export class RemoveProductController {
 
   @Delete(':productId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.CONSULTANT, UserRole.EMPLOYEE)
   async handle(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('productId', ParseUUIDPipe) productId: string,
