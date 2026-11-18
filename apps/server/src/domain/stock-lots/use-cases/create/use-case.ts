@@ -28,31 +28,34 @@ export class CreateStockLotUseCase {
       );
     }
 
-    const product = await this.prisma.product.findFirst({
-      where: { id: dto.productId, companyId, deletedAt: null },
-      select: { id: true },
-    });
+    const lot = await this.prisma.$transaction(async (tx) => {
+      const products = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM products
+        WHERE id = ${dto.productId}::uuid AND company_id = ${companyId}::uuid AND deleted_at IS NULL
+        FOR UPDATE
+      `;
 
-    if (!product) {
-      throw new NotFoundException('Produto não encontrado');
-    }
+      if (!products.length) {
+        throw new NotFoundException('Produto não encontrado');
+      }
 
-    const lot = await this.prisma.stockLot.create({
-      data: {
-        companyId,
-        productId: dto.productId,
-        originalQuantity: new Prisma.Decimal(dto.quantity),
-        availableQuantity: new Prisma.Decimal(dto.quantity),
-        originalExpirationDate: fromDateOnly(dto.originalExpirationDate),
-        validityAfterPortioningDays: dto.validityAfterPortioningDays ?? null,
-        validityAfterOpeningDays: dto.validityAfterOpeningDays ?? null,
-        createdById: actor.sub,
-      },
-      include: {
-        product: {
-          select: { id: true, name: true, group: true, unitOfMeasure: true },
+      return tx.stockLot.create({
+        data: {
+          companyId,
+          productId: dto.productId,
+          originalQuantity: new Prisma.Decimal(dto.quantity),
+          availableQuantity: new Prisma.Decimal(dto.quantity),
+          originalExpirationDate: fromDateOnly(dto.originalExpirationDate),
+          validityAfterPortioningDays: dto.validityAfterPortioningDays ?? null,
+          validityAfterOpeningDays: dto.validityAfterOpeningDays ?? null,
+          createdById: actor.sub,
         },
-      },
+        include: {
+          product: {
+            select: { id: true, name: true, group: true, unitOfMeasure: true },
+          },
+        },
+      });
     });
 
     return presentStockLot(lot);
