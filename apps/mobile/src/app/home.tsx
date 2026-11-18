@@ -26,13 +26,55 @@ export default function HomeScreen() {
       <AppHeader />
       <View style={[styles.body, { paddingBottom: insets.bottom }]}>
         {role === 'OWNER' ? (
-          <View style={styles.employeeAction}>
-            <Text style={styles.sectionTitle}>FUNCIONÁRIOS</Text>
-            <Button
-              label="Equipe"
-              onPress={() => router.push('/employees')}
-              icon={<MaterialCommunityIcons name="account-group-outline" size={18} color={colors.brandDeep} />}
-            />
+          <View style={styles.roleContainer}>
+            <View style={styles.employeeAction}>
+              <Text style={styles.sectionTitle}>FUNCIONÁRIOS</Text>
+              <Button
+                label="Equipe"
+                onPress={() => router.push('/employees')}
+                icon={<MaterialCommunityIcons name="account-group-outline" size={18} color={colors.brandDeep} />}
+              />
+            </View>
+            <View style={styles.buttonsRow}>
+              <Button label="Checklists" onPress={() => router.push('/owner-checklists' as never)} />
+              <Button
+                label="Treinamentos"
+                onPress={() =>
+                  companyId
+                    ? router.push({
+                        pathname: `/companies/${companyId}/trainings`,
+                        params: {
+                          role: 'OWNER',
+                          ...(companyName ? { companyName } : {}),
+                        },
+                      } as never)
+                    : router.push('/owner-trainings' as never)
+                }
+                icon={<MaterialCommunityIcons name="school-outline" size={18} color={colors.brandDeep} />}
+              />
+            </View>
+          </View>
+        ) : null}
+        {role === 'EMPLOYEE' ? (
+          <View style={styles.roleContainer}>
+            <View style={styles.employeeAction}>
+              <Text style={styles.sectionTitle}>TREINAMENTOS</Text>
+              <Button
+                label="Treinamentos"
+                onPress={() =>
+                  companyId
+                    ? router.push({
+                        pathname: `/companies/${companyId}/trainings`,
+                        params: {
+                          role: 'EMPLOYEE',
+                          ...(companyName ? { companyName } : {}),
+                        },
+                      } as never)
+                    : router.push('/employee-trainings' as never)
+                }
+                icon={<MaterialCommunityIcons name="school-outline" size={18} color={colors.brandDeep} />}
+              />
+            </View>
           </View>
         ) : null}
         <UnderConstruction />
@@ -52,7 +94,21 @@ const styles = StyleSheet.create({
   body: {
     alignItems: 'center',
     flex: 1,
+    justifyContent: 'flex-start',
+    paddingTop: 16,
+  },
+  roleContainer: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  buttonsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
     justifyContent: 'center',
+    paddingTop: 12,
+    paddingHorizontal: 20,
+    width: '100%',
   },
   employeeAction: {
     alignItems: 'center',

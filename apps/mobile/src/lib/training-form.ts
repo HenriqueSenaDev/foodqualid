@@ -4,6 +4,18 @@ export const TITLE_MAX_LENGTH = 100;
 export const COMMENT_MAX_LENGTH = 255;
 export const MATERIAL_MAX_SIZE = 100 * 1024 * 1024;
 
+export const TRAINING_STATUS_COLORS = {
+  SCHEDULED: '#FFC95A',
+  OVERDUE: '#FF765C',
+  COMPLETED: '#D8F36B',
+} as const;
+
+export const TRAINING_STATUS_LABELS = {
+  SCHEDULED: 'Agendado',
+  OVERDUE: 'Atrasado',
+  COMPLETED: 'Finalizado',
+} as const;
+
 const SAO_PAULO_UTC_OFFSET_HOURS = -3;
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 

@@ -4,13 +4,14 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Req,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { UserRole } from '@prisma/client';
-import { JwtAuthGuard } from '../../../../common/auth/jwt-auth.guard';
+import { AuthenticatedRequest, JwtAuthGuard } from '../../../../common/auth/jwt-auth.guard';
 import { Roles, RolesGuard } from '../../../../common/auth/roles.guard';
 import { TRAINING_MATERIAL_MAX_SIZE } from '../../material';
 import { TrainingDetails } from '../get/use-case';
@@ -34,7 +35,8 @@ export class UpdateTrainingController {
     @Param('trainingId', ParseUUIDPipe) trainingId: string,
     @Body() dto: UpdateTrainingDto,
     @UploadedFile() file: Express.Multer.File | undefined,
+    @Req() request: AuthenticatedRequest,
   ): Promise<TrainingDetails> {
-    return this.updateTraining.execute(companyId, trainingId, dto, file);
+    return this.updateTraining.execute(companyId, trainingId, dto, file, request.user);
   }
 }

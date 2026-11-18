@@ -25,16 +25,24 @@ const TABS: TabConfig[] = [
 ];
 
 export type EmployeeBottomNavProps = {
-  activeTab: EmployeeTab;
+  activeTab?: EmployeeTab | null;
   companyId?: string;
   companyName?: string;
+  onPressHome?: () => void;
+  onPressLabels?: () => void;
+  onPressTrainings?: () => void;
 };
 
-export function EmployeeBottomNav({ activeTab, companyId, companyName }: EmployeeBottomNavProps) {
+export function EmployeeBottomNav({ activeTab = 'home', companyId, companyName, onPressHome, onPressLabels, onPressTrainings }: EmployeeBottomNavProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
   const handleTabPress = (tab: EmployeeTab) => {
+    const callback = tab === 'home' ? onPressHome : tab === 'labels' ? onPressLabels : tab === 'trainings' ? onPressTrainings : undefined;
+    if (callback) {
+      callback();
+      return;
+    }
     if (tab === activeTab) return;
 
     if (tab === 'home') {

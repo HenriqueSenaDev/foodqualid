@@ -28,15 +28,15 @@ export function SecondaryHeader({
       <View style={styles.contentRow}>
         <View style={styles.titleContainer}>
           {companyName ? (
-            <Text style={styles.companyName} numberOfLines={1}>
+            <Text style={styles.companyName}>
               {companyName.toUpperCase()}
             </Text>
           ) : null}
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={styles.title}>
             {title}
           </Text>
           {subtitle ? (
-            <Text style={styles.subtitle} numberOfLines={1}>
+            <Text style={styles.subtitle}>
               {subtitle}
             </Text>
           ) : null}
@@ -116,17 +116,21 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 0.2,
     marginBottom: 2,
+    flexWrap: 'wrap',
   },
   title: {
     color: colors.brandDeep,
     fontSize: 24,
     fontWeight: '700',
     lineHeight: 29,
+    flexShrink: 1,
+    flexWrap: 'wrap',
   },
   subtitle: {
     color: colors.textDarkMuted,
     fontSize: 13,
     marginTop: 2,
+    flexWrap: 'wrap',
   },
   pressed: {
     backgroundColor: 'rgba(18, 59, 53, 0.08)',

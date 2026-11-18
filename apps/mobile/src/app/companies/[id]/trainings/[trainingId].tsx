@@ -23,6 +23,7 @@ import {
   TrainingMaterialField,
   TrainingMaterialValue,
 } from '@/components/training-material-field';
+import { TrainingReaderDetail } from '@/components/training-reader';
 import { colors } from '@/constants/colors';
 import { useKeyboardAwareScroll } from '@/lib/use-keyboard-aware-scroll';
 import { ApiError } from '@/lib/http-client';
@@ -61,12 +62,19 @@ export default function EditTrainingScreen() {
     trainingId,
     companyName: companyNameParam,
     companyAddress,
+    role,
+    userRole: userRoleParam,
   } = useLocalSearchParams<{
     id: string;
     trainingId: string;
     companyName?: string;
     companyAddress?: string;
+    role?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
+    userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
   }>();
+
+  const effectiveRole = role ?? userRoleParam;
+  const isReader = effectiveRole === 'OWNER' || effectiveRole === 'EMPLOYEE';
 
   const today = useMemo(() => todayInSaoPaulo(), []);
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
@@ -227,6 +235,17 @@ export default function EditTrainingScreen() {
   };
 
   const isBusy = isSaving || isDeleting;
+
+  if (isReader) {
+    return (
+      <TrainingReaderDetail
+        companyId={companyId}
+        trainingId={trainingId}
+        companyName={companyNameParam}
+        userRole={effectiveRole}
+      />
+    );
+  }
 
   return (
     <View style={styles.screen}>

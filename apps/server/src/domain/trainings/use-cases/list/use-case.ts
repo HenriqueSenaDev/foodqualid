@@ -1,12 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { TrainingStatus, UserRole } from '@prisma/client';
-import { PrismaService } from '../../../../common/database/prisma.service';
+import { Injectable } from "@nestjs/common";
+import { Prisma, TrainingStatus, UserRole } from "@prisma/client";
+import { TokenPayload } from "../../../../common/auth/jwt.service";
+import { PrismaService } from "../../../../common/database/prisma.service";
+import { requireTrainingCompany } from "../../access";
 import {
   getDisplayStatus,
   todayInSaoPaulo,
   toDateOnly,
   TrainingDisplayStatus,
-} from '../../schedule';
+} from "../../schedule";
 
 export interface TrainingListItem {
   id: string;
@@ -28,19 +30,30 @@ export interface ListTrainingsResponse {
 export class ListTrainingsUseCase {
   constructor(private readonly prisma: PrismaService) {}
 
-  async execute(companyId: string): Promise<ListTrainingsResponse> {
-    const company = await this.prisma.company.findFirst({
-      where: { id: companyId, deletedAt: null },
-      select: { name: true },
-    });
+  async execute(
+    companyId: string,
+    actor: TokenPayload,
+  ): Promise<ListTrainingsResponse> {
+    const company = await requireTrainingCompany(this.prisma, companyId, actor);
 
-    if (!company) {
-      throw new NotFoundException('Empresa não encontrada');
-    }
+    const isEmployee = actor.role === UserRole.EMPLOYEE;
+
+    const employeeFilter: Prisma.TrainingWhereInput = isEmployee
+      ? {
+          OR: [
+            { status: TrainingStatus.SCHEDULED },
+            { participants: { some: { employeeId: actor.sub } } },
+          ],
+        }
+      : {};
 
     const [trainings, activeEmployees] = await Promise.all([
       this.prisma.training.findMany({
-        where: { companyId, deletedAt: null },
+        where: {
+          companyId,
+          deletedAt: null,
+          ...employeeFilter,
+        },
         select: {
           id: true,
           title: true,
@@ -50,11 +63,13 @@ export class ListTrainingsUseCase {
           storageFileId: true,
           _count: { select: { participants: true } },
         },
-        orderBy: [{ scheduledDate: 'asc' }, { createdAt: 'asc' }],
+        orderBy: [{ scheduledDate: "asc" }, { createdAt: "asc" }],
       }),
-      this.prisma.user.count({
-        where: { companyId, role: UserRole.EMPLOYEE, deletedAt: null },
-      }),
+      isEmployee
+        ? Promise.resolve(0)
+        : this.prisma.user.count({
+            where: { companyId, role: UserRole.EMPLOYEE, deletedAt: null },
+          }),
     ]);
 
     const today = todayInSaoPaulo();
@@ -78,9 +93,11 @@ export class ListTrainingsUseCase {
             scheduledDate,
             today,
           ),
-          participantsCount: isCompleted
-            ? training._count.participants
-            : activeEmployees,
+          participantsCount: isEmployee
+            ? 1
+            : isCompleted
+              ? training._count.participants
+              : activeEmployees,
           hasMaterial: training.storageFileId !== null,
         };
       }),
