@@ -2,17 +2,27 @@ import { httpClient, toApiError } from './http-client';
 
 export type MonthlyReportStatus = 'SATISFACTORY' | 'WARNING' | 'POOR';
 
+export interface MonthlyReportFile {
+  id: string;
+  size: number;
+  mimetype: string;
+  /** URL assinada do PDF; `null` quando o arquivo não está disponível no storage. */
+  downloadUrl: string | null;
+}
+
 export interface MonthlyReportListItem {
   id: string;
   name: string;
   status: MonthlyReportStatus;
+  /** Data de envio do relatório. */
   createdAt: string;
-  file: {
-    id: string;
-    size: number;
-    mimetype: string;
-    downloadUrl: string;
-  };
+  /** `null` quando o arquivo armazenado foi excluído. */
+  file: MonthlyReportFile | null;
+}
+
+export interface MonthlyReportDetails extends MonthlyReportListItem {
+  companyId: string;
+  companyName: string;
 }
 
 export interface ListMonthlyReportsResponse {
@@ -44,6 +54,20 @@ export async function listMonthlyReports(
     return response.data;
   } catch (error) {
     throw toApiError(error, 'Não foi possível carregar os relatórios.');
+  }
+}
+
+export async function getMonthlyReport(
+  companyId: string,
+  reportId: string,
+): Promise<MonthlyReportDetails> {
+  try {
+    const response = await httpClient.get<MonthlyReportDetails>(
+      `/companies/${companyId}/monthly-reports/${reportId}`,
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível carregar o relatório.');
   }
 }
 

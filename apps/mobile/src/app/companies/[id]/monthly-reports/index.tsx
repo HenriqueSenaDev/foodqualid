@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -18,10 +18,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
+import { OwnerBottomNav } from '@/components/owner-bottom-nav';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
+import {
+  describeReportFile,
+  getMonthlyReportFileAction,
+  getMonthlyReportScreenMode,
+  getMonthlyReportsErrorKind,
+  MonthlyReportsErrorKind,
+  REPORT_FILE_UNAVAILABLE_LABEL,
+} from '@/lib/monthly-report-view';
 import {
   listMonthlyReports,
   MonthlyReportListItem,
@@ -30,31 +39,18 @@ import {
 
 type ScreenState =
   | { status: 'loading' }
-  | { status: 'error'; message: string }
+  | { status: 'error'; kind: MonthlyReportsErrorKind; message: string }
   | {
       status: 'success';
       companyName: string;
       reports: MonthlyReportListItem[];
     };
 
-function formatFileSize(bytes: number): string {
-  if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
+type Feedback = { message: string; key: number };
 
-function formatDate(dateString: string): string {
-  try {
-    const date = new Date(dateString);
-    const day = date.toLocaleDateString('pt-BR', { day: '2-digit' });
-    const month = date.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
-    const year = date.toLocaleDateString('pt-BR', { year: 'numeric' });
-    return `${day} ${month} ${year}`;
-  } catch {
-    return '';
-  }
-}
+const CREATED_MESSAGE = 'Novo relatório enviado com sucesso!';
+const OPEN_FILE_ERROR = 'Não foi possível abrir o arquivo do relatório. Tente novamente.';
+const REFRESH_ERROR = 'Não foi possível atualizar os relatórios. Tente novamente.';
 
 function StatusBadge({ status }: { status: MonthlyReportStatus }) {
   let label = 'Satisfatório';
@@ -87,23 +83,37 @@ export default function MonthlyReportsScreen() {
     address: addressParam,
     companyAddress: companyAddressParam,
     created,
+    role,
+    userRole,
   } = useLocalSearchParams<{
     id: string;
     companyName?: string;
     address?: string;
     companyAddress?: string;
     created?: string;
+    role?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
+    userRole?: 'CONSULTANT' | 'OWNER' | 'EMPLOYEE';
   }>();
 
+  const mode = useMemo(() => getMonthlyReportScreenMode(role ?? userRole), [role, userRole]);
+  const isOwner = mode.role === 'OWNER';
   const resolvedAddress = companyAddressParam ?? addressParam;
 
   const [dismissedCreated, setDismissedCreated] = useState<string | null>(null);
-  const isToastVisible = Boolean(created) && created !== dismissedCreated;
+  const isCreatedToastVisible = mode.canCreate && Boolean(created) && created !== dismissedCreated;
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
 
-  const handleDismissToast = useCallback(
-    () => setDismissedCreated(created ?? null),
-    [created],
-  );
+  const showFeedback = useCallback((message: string) => {
+    setFeedback({ message, key: Date.now() });
+  }, []);
+
+  const handleDismissToast = useCallback(() => {
+    if (feedback) {
+      setFeedback(null);
+      return;
+    }
+    setDismissedCreated(created ?? null);
+  }, [created, feedback]);
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -125,11 +135,14 @@ export default function MonthlyReportsScreen() {
     } catch (error) {
       setState((prevState) => {
         if (prevState.status === 'success') return prevState;
-        const message =
-          error instanceof ApiError
-            ? error.message
-            : 'Não foi possível carregar os relatórios. Tente novamente.';
-        return { status: 'error', message };
+        const apiError = error instanceof ApiError ? error : null;
+        return {
+          status: 'error',
+          kind: getMonthlyReportsErrorKind(apiError?.status),
+          message:
+            apiError?.message ??
+            'Não foi possível carregar os relatórios. Tente novamente.',
+        };
       });
     }
   }, [companyId]);
@@ -145,15 +158,26 @@ export default function MonthlyReportsScreen() {
         reports: response.reports,
       });
     } catch {
-      // keep existing state
+      showFeedback(REFRESH_ERROR);
     } finally {
       setIsRefreshing(false);
     }
-  }, [companyId]);
+  }, [companyId, showFeedback]);
 
   const handleBack = useCallback(() => {
+    if (isOwner) {
+      router.dismissTo({
+        pathname: '/home',
+        params: {
+          role: 'OWNER',
+          ...(companyId ? { id: companyId } : {}),
+          ...(companyNameParam ? { companyName: companyNameParam } : {}),
+        },
+      });
+      return;
+    }
     router.dismissTo('/consultant-home');
-  }, [router]);
+  }, [router, isOwner, companyId, companyNameParam]);
 
   useFocusEffect(
     useCallback(() => {
@@ -180,36 +204,44 @@ export default function MonthlyReportsScreen() {
     companyNameParam ??
     undefined;
 
-  const handleOpenFile = (url: string) => {
-    if (!url) return;
-    void Linking.openURL(url);
-  };
+  const handleOpenFile = useCallback(
+    async (url: string) => {
+      try {
+        await Linking.openURL(url);
+      } catch {
+        showFeedback(OPEN_FILE_ERROR);
+      }
+    },
+    [showFeedback],
+  );
 
   const renderHeader = () => (
     <View style={styles.headerSection}>
       <View style={styles.titleRow}>
         <Text style={styles.title}>RELATÓRIOS</Text>
-        <Button
-          label="Novo relatório"
-          variant="primary"
-          onPress={() =>
-            router.push(
-              {
-                pathname: `/companies/${companyId}/monthly-reports/create` as any,
-                params: currentCompanyName
-                  ? { companyName: currentCompanyName }
-                  : {},
-              } as any,
-            )
-          }
-          icon={
-            <MaterialCommunityIcons
-              name="upload"
-              size={18}
-              color={colors.brandDeep}
-            />
-          }
-        />
+        {mode.canCreate ? (
+          <Button
+            label="Novo relatório"
+            variant="primary"
+            onPress={() =>
+              router.push(
+                {
+                  pathname: `/companies/${companyId}/monthly-reports/create` as any,
+                  params: currentCompanyName
+                    ? { companyName: currentCompanyName }
+                    : {},
+                } as any,
+              )
+            }
+            icon={
+              <MaterialCommunityIcons
+                name="upload"
+                size={18}
+                color={colors.brandDeep}
+              />
+            }
+          />
+        ) : null}
       </View>
     </View>
   );
@@ -221,9 +253,87 @@ export default function MonthlyReportsScreen() {
         size={48}
         color={colors.textDarkMuted}
       />
-      <Text style={styles.emptyText}>Nenhum relatório enviado.</Text>
+      <Text style={styles.emptyText}>{mode.emptyMessage}</Text>
     </View>
   );
+
+  const renderReport = ({ item }: { item: MonthlyReportListItem }) => {
+    const fileAction = getMonthlyReportFileAction(item);
+
+    return (
+      <View style={styles.card}>
+        <View style={styles.cardContent}>
+          <View style={styles.cardInfo}>
+            <Text style={styles.cardName}>{item.name}</Text>
+            <Text style={styles.cardSubtitle}>{describeReportFile(item)}</Text>
+            {fileAction.type === 'unavailable' ? (
+              <Text style={styles.cardUnavailable}>{REPORT_FILE_UNAVAILABLE_LABEL}</Text>
+            ) : null}
+          </View>
+
+          <View style={styles.cardActions}>
+            <StatusBadge status={item.status} />
+            {fileAction.type === 'open' ? (
+              <Pressable
+                onPress={() => void handleOpenFile(fileAction.url)}
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.actionButton,
+                  pressed && styles.actionButtonPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`Visualizar arquivo do relatório ${item.name}`}
+              >
+                <MaterialCommunityIcons
+                  name="eye-outline"
+                  size={20}
+                  color={colors.brandDeep}
+                />
+              </Pressable>
+            ) : (
+              <View
+                style={styles.actionButton}
+                accessible
+                accessibilityLabel={fileAction.message}
+              >
+                <MaterialCommunityIcons
+                  name="eye-off-outline"
+                  size={20}
+                  color={colors.textDarkMuted}
+                />
+              </View>
+            )}
+          </View>
+        </View>
+      </View>
+    );
+  };
+
+  const renderError = (error: Extract<ScreenState, { status: 'error' }>) => {
+    const isAccessDenied = error.kind === 'access-denied';
+
+    return (
+      <View style={styles.errorContainer}>
+        <MaterialCommunityIcons
+          name={isAccessDenied ? 'lock-outline' : 'alert-circle-outline'}
+          size={48}
+          color={colors.danger}
+        />
+        <Text accessibilityRole="alert" style={styles.errorText}>
+          {error.message}
+        </Text>
+        {isAccessDenied ? (
+          <Button label="Voltar" variant="outline-dark" onPress={handleBack} />
+        ) : (
+          <Button
+            label="Tentar novamente"
+            variant="outline-dark"
+            onPress={fetchReports}
+          />
+        )}
+      </View>
+    );
+  };
 
   return (
     <View style={styles.screen}>
@@ -246,58 +356,13 @@ export default function MonthlyReportsScreen() {
       ) : state.status === 'error' ? (
         <View style={styles.centeredContainer}>
           {renderHeader()}
-          <View style={styles.errorContainer}>
-            <MaterialCommunityIcons
-              name="alert-circle-outline"
-              size={48}
-              color={colors.danger}
-            />
-            <Text style={styles.errorText}>{state.message}</Text>
-            <Button
-              label="Tentar novamente"
-              variant="outline-dark"
-              onPress={fetchReports}
-            />
-          </View>
+          {renderError(state)}
         </View>
       ) : (
         <FlatList
           data={state.reports}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <View style={styles.cardContent}>
-                <View style={styles.cardInfo}>
-                  <Text style={styles.cardName}>{item.name}</Text>
-                  <Text style={styles.cardSubtitle}>
-                    Enviado em {formatDate(item.createdAt)} ·{' '}
-                    {formatFileSize(item.file.size)}
-                  </Text>
-                </View>
-
-                <View style={styles.cardActions}>
-                  <StatusBadge status={item.status} />
-                  {item.file.downloadUrl ? (
-                    <Pressable
-                      onPress={() => handleOpenFile(item.file.downloadUrl)}
-                      hitSlop={8}
-                      style={({ pressed }) => [
-                        styles.actionButton,
-                        pressed && styles.actionButtonPressed,
-                      ]}
-                      accessibilityLabel="Visualizar arquivo do relatório"
-                    >
-                      <MaterialCommunityIcons
-                        name="eye-outline"
-                        size={20}
-                        color={colors.brandDeep}
-                      />
-                    </Pressable>
-                  ) : null}
-                </View>
-              </View>
-            </View>
-          )}
+          renderItem={renderReport}
           ListHeaderComponent={renderHeader}
           ListEmptyComponent={renderEmpty}
           refreshControl={
@@ -317,18 +382,28 @@ export default function MonthlyReportsScreen() {
       )}
 
       {companyId ? (
-        <CompanyBottomNav
-          companyId={companyId}
-          companyName={currentCompanyName}
-          companyAddress={resolvedAddress}
-          activeTab="reports"
-        />
+        isOwner ? (
+          <OwnerBottomNav
+            activeTab="reports"
+            companyId={companyId}
+            companyName={currentCompanyName}
+          />
+        ) : (
+          <CompanyBottomNav
+            companyId={companyId}
+            companyName={currentCompanyName}
+            companyAddress={resolvedAddress}
+            activeTab="reports"
+          />
+        )
       ) : null}
 
       <Toast
-        message="Novo relatório enviado com sucesso!"
-        visible={isToastVisible}
+        key={feedback?.key ?? 'created'}
+        message={feedback?.message ?? CREATED_MESSAGE}
+        visible={Boolean(feedback) || isCreatedToastVisible}
         onDismiss={handleDismissToast}
+        icon={feedback ? 'alert-circle-outline' : undefined}
         aboveBottomNavigation
       />
     </View>
@@ -405,6 +480,11 @@ const styles = StyleSheet.create({
   cardSubtitle: {
     color: colors.textDarkMuted,
     fontSize: 11,
+  },
+  cardUnavailable: {
+    color: colors.danger,
+    fontSize: 11,
+    fontWeight: '500',
   },
   badge: {
     borderRadius: 7,

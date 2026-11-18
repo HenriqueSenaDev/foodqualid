@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/colors';
 
-export type OwnerTab = 'home' | 'trainings' | 'employees';
+export type OwnerTab = 'home' | 'trainings' | 'reports' | 'employees';
 
 export type OwnerBottomNavProps = {
   activeTab?: OwnerTab | null;
@@ -13,6 +13,7 @@ export type OwnerBottomNavProps = {
   companyName?: string;
   onPressHome?: () => void;
   onPressTrainings?: () => void;
+  onPressReports?: () => void;
 };
 
 export function OwnerBottomNav({
@@ -21,6 +22,7 @@ export function OwnerBottomNav({
   companyName,
   onPressHome,
   onPressTrainings,
+  onPressReports,
 }: OwnerBottomNavProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -57,8 +59,26 @@ export function OwnerBottomNav({
     }
   };
 
+  const handleReports = () => {
+    if (onPressReports) {
+      onPressReports();
+      return;
+    }
+    if (activeTab === 'reports') return;
+    if (companyId) {
+      router.replace({
+        pathname: `/companies/${companyId}/monthly-reports` as any,
+        params: {
+          role: 'OWNER',
+          ...(companyName ? { companyName } : {}),
+        },
+      } as any);
+    }
+  };
+
   const isHomeSelected = activeTab === 'home';
   const isTrainingsSelected = activeTab === 'trainings';
+  const isReportsSelected = activeTab === 'reports';
 
   return (
     <View
@@ -103,6 +123,24 @@ export function OwnerBottomNav({
         </View>
         <Text style={styles.navLabel}>Treinamentos</Text>
       </Pressable>
+
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityLabel="Relatórios"
+        accessibilityState={{ selected: isReportsSelected }}
+        style={styles.navItem}
+        hitSlop={8}
+        onPress={handleReports}
+      >
+        <View style={[styles.tabHighlight, isReportsSelected && styles.selectedTab]}>
+          <MaterialCommunityIcons
+            name={isReportsSelected ? 'file-document' : 'file-document-outline'}
+            size={24}
+            color={colors.brandDeep}
+          />
+        </View>
+        <Text style={styles.navLabel}>Relatórios</Text>
+      </Pressable>
     </View>
   );
 }
@@ -139,4 +177,3 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 });
-

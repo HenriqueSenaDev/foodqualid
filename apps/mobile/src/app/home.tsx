@@ -52,6 +52,21 @@ export default function HomeScreen() {
                 }
                 icon={<MaterialCommunityIcons name="school-outline" size={18} color={colors.brandDeep} />}
               />
+              {companyId ? (
+                <Button
+                  label="Relatórios"
+                  onPress={() =>
+                    router.push({
+                      pathname: `/companies/${companyId}/monthly-reports`,
+                      params: {
+                        role: 'OWNER',
+                        ...(companyName ? { companyName } : {}),
+                      },
+                    } as never)
+                  }
+                  icon={<MaterialCommunityIcons name="file-document-outline" size={18} color={colors.brandDeep} />}
+                />
+              ) : null}
             </View>
           </View>
         ) : null}
