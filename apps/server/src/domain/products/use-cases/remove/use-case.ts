@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { TokenPayload } from '../../../../common/auth/jwt.service';
 import { PrismaService } from '../../../../common/database/prisma.service';
 import { ensureProductCompanyAccess } from '../../access';
@@ -14,18 +14,29 @@ export class RemoveProductUseCase {
   ): Promise<void> {
     await ensureProductCompanyAccess(this.prisma, companyId, actor);
 
-    const product = await this.prisma.product.findFirst({
-      where: { id: productId, companyId, deletedAt: null },
-      select: { id: true },
-    });
+    await this.prisma.$transaction(async (tx) => {
+      const products = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM products
+        WHERE id = ${productId}::uuid AND company_id = ${companyId}::uuid AND deleted_at IS NULL
+        FOR UPDATE
+      `;
 
-    if (!product) {
-      throw new NotFoundException('Produto não encontrado');
-    }
+      if (!products.length) {
+        throw new NotFoundException('Produto não encontrado');
+      }
 
-    await this.prisma.product.update({
-      where: { id: product.id },
-      data: { deletedAt: new Date() },
+      const lot = await tx.stockLot.findFirst({
+        where: { productId, availableQuantity: { gt: 0 } },
+        select: { id: true },
+      });
+      if (lot) {
+        throw new ConflictException('Não é possível excluir o produto enquanto houver lotes com saldo em estoque.');
+      }
+
+      await tx.product.update({
+        where: { id: productId },
+        data: { deletedAt: new Date() },
+      });
     });
   }
 }

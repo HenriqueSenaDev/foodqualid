@@ -12,6 +12,7 @@ import { validate } from 'class-validator';
 import { Roles, RolesGuard } from '../src/common/auth/roles.guard';
 import { PrismaService } from '../src/common/database/prisma.service';
 import { StorageService } from '../src/shared/storage/storage.service';
+import { TokenPayload } from '../src/common/auth/jwt.service';
 import { ensurePdfMaterial } from '../src/domain/trainings/material';
 import {
   getDisplayStatus,
@@ -30,6 +31,12 @@ const companyId = '5f0f3b1e-0000-4000-8000-000000000001';
 const trainingId = '5f0f3b1e-0000-4000-8000-0000000000f1';
 const employeeA = '5f0f3b1e-0000-4000-8000-0000000000a1';
 const employeeB = '5f0f3b1e-0000-4000-8000-0000000000b2';
+
+const consultantActor: TokenPayload = {
+  sub: '5f0f3b1e-0000-4000-8000-000000000003',
+  email: 'consultant@foodqualid.com',
+  role: UserRole.CONSULTANT,
+};
 
 const pdfBuffer = Buffer.from('%PDF-1.7\n%test');
 
@@ -388,7 +395,10 @@ describe('listar treinamentos', () => {
       },
     ]);
 
-    const result = await new ListTrainingsUseCase(db).execute(companyId);
+    const result = await new ListTrainingsUseCase(db).execute(
+      companyId,
+      consultantActor,
+    );
 
     expect(result.companyName).toBe('Cozinha Central');
     expect(
@@ -459,6 +469,7 @@ describe('detalhar treinamento', () => {
     const result = await new GetTrainingUseCase(db, files).execute(
       companyId,
       trainingId,
+      consultantActor,
     );
 
     expect(result.scheduledDate).toBe('2026-09-10');
@@ -491,6 +502,7 @@ describe('detalhar treinamento', () => {
     const result = await new GetTrainingUseCase(db, files).execute(
       companyId,
       trainingId,
+      consultantActor,
     );
 
     expect(result.material).toBeNull();
@@ -502,7 +514,11 @@ describe('detalhar treinamento', () => {
     prisma.training.findFirst.mockResolvedValue(null);
 
     await expect(
-      new GetTrainingUseCase(db, files).execute(companyId, trainingId),
+      new GetTrainingUseCase(db, files).execute(
+        companyId,
+        trainingId,
+        consultantActor,
+      ),
     ).rejects.toThrow(NotFoundException);
     expect(prisma.training.findFirst.mock.calls[0][0].where).toMatchObject({
       id: trainingId,

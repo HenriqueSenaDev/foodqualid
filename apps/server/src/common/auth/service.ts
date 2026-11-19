@@ -78,8 +78,18 @@ export class AuthService {
         fullName: user.fullName,
         email: user.email,
         role: user.role,
-        companyId: user.role === UserRole.EMPLOYEE ? user.employer?.id ?? null : null,
-        companyName: user.role === UserRole.EMPLOYEE ? user.employer?.name ?? null : null,
+        companyId:
+          user.role === UserRole.EMPLOYEE
+            ? user.employer?.id ?? null
+            : user.role === UserRole.OWNER
+              ? (user.ownedCompanies ?? []).find((c) => !c.archivedAt)?.id ?? user.ownedCompanies?.[0]?.id ?? null
+              : null,
+        companyName:
+          user.role === UserRole.EMPLOYEE
+            ? user.employer?.name ?? null
+            : user.role === UserRole.OWNER
+              ? (user.ownedCompanies ?? []).find((c) => !c.archivedAt)?.name ?? user.ownedCompanies?.[0]?.name ?? null
+              : null,
       },
     };
   }
@@ -114,8 +124,18 @@ export class AuthService {
         fullName: user.fullName,
         email: user.email,
         role: user.role,
-        companyId: user.role === UserRole.EMPLOYEE ? user.employer?.id ?? null : null,
-        companyName: user.role === UserRole.EMPLOYEE ? user.employer?.name ?? null : null,
+        companyId:
+          user.role === UserRole.EMPLOYEE
+            ? user.employer?.id ?? null
+            : user.role === UserRole.OWNER
+              ? (user.ownedCompanies ?? []).find((c) => !c.archivedAt)?.id ?? user.ownedCompanies?.[0]?.id ?? null
+              : null,
+        companyName:
+          user.role === UserRole.EMPLOYEE
+            ? user.employer?.name ?? null
+            : user.role === UserRole.OWNER
+              ? (user.ownedCompanies ?? []).find((c) => !c.archivedAt)?.name ?? user.ownedCompanies?.[0]?.name ?? null
+              : null,
       },
     };
   }
