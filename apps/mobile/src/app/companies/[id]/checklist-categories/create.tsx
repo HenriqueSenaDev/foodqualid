@@ -1,29 +1,28 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   BackHandler,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
+import { AppHeader } from '@/components/app-header';
+import { Button, ButtonGroup } from '@/components/button';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { TextField } from '@/components/text-field';
 import { colors } from '@/constants/colors';
 import { createChecklistCategory } from '@/lib/checklist-categories';
 import { ApiError } from '@/lib/http-client';
+import { useKeyboardAwareScroll } from '@/lib/use-keyboard-aware-scroll';
 
 export default function CreateChecklistCategoryScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { scrollViewRef, viewportRef, onInputFocus, onScroll, onViewportLayout, bottomPadding } = useKeyboardAwareScroll();
   const { id: companyId, companyName } = useLocalSearchParams<{
     id: string;
     companyName?: string;
@@ -80,7 +79,7 @@ export default function CreateChecklistCategoryScreen() {
         items: validItems.map((statement) => ({ statement })),
       });
 
-      router.replace({
+      router.dismissTo({
         pathname: `/companies/${companyId}/checklist-categories` as any,
         params: {
           created: Date.now().toString(),
@@ -100,48 +99,46 @@ export default function CreateChecklistCategoryScreen() {
 
   const handleBack = useCallback(() => {
     if (!companyId) return;
-    router.replace({
+    router.dismissTo({
       pathname: `/companies/${companyId}/checklist-categories` as any,
       params: companyName ? { companyName } : {},
     } as any);
   }, [companyId, companyName, router]);
 
-  useEffect(() => {
-    const onBackPress = () => {
-      handleBack();
-      return true;
-    };
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          handleBack();
+          return true;
+        },
+      );
 
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      onBackPress,
-    );
-
-    return () => {
-      subscription.remove();
-    };
-  }, [handleBack]);
+      return () => subscription.remove();
+    }, [handleBack]),
+  );
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={styles.screen}>
       <StatusBar style="light" />
-      <ChecklistHeader
+      <AppHeader />
+      <SecondaryHeader
         companyName={companyName}
         title="Nova Categoria"
         onBack={handleBack}
       />
 
-      <ScrollView
-        contentContainerStyle={[
-          styles.formContent,
-          { paddingBottom: Math.max(48, insets.bottom + 24) },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+      <View ref={viewportRef} onLayout={onViewportLayout} style={styles.formArea}>
+        <ScrollView
+          ref={scrollViewRef}
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={[styles.formContent, { paddingBottom: bottomPadding }]}
+          keyboardShouldPersistTaps="handled"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+        >
         {errorMessage ? (
           <View style={styles.errorBox}>
             <MaterialCommunityIcons
@@ -162,6 +159,7 @@ export default function CreateChecklistCategoryScreen() {
             variant="light"
             value={name}
             onChangeText={setName}
+            onFocus={onInputFocus}
             maxLength={60}
             showLimitReached
             placeholder="Ex: Higiene e manipulação"
@@ -173,6 +171,7 @@ export default function CreateChecklistCategoryScreen() {
             variant="light"
             value={notes}
             onChangeText={setNotes}
+            onFocus={onInputFocus}
             maxLength={255}
             showLimitReached
             placeholder="Observações sobre a categoria..."
@@ -193,6 +192,7 @@ export default function CreateChecklistCategoryScreen() {
                     variant="light"
                     value={itemValue}
                     onChangeText={(text) => handleItemChange(index, text)}
+                    onFocus={onInputFocus}
                     maxLength={150}
                     showLimitReached
                     placeholder="Descreva o item de verificação..."
@@ -237,32 +237,32 @@ export default function CreateChecklistCategoryScreen() {
         </View>
 
         {/* ACTION BUTTONS */}
-        <View style={styles.buttonRow}>
-          <View style={styles.cancelButtonWrapper}>
-            <Button
-              label="Cancelar"
-              variant="outline-dark"
-              onPress={handleBack}
-              disabled={isSubmitting}
-            />
-          </View>
-          <View style={styles.saveButtonWrapper}>
-            <Button
-              label="Salvar categoria"
-              variant="dark"
-              onPress={handleSubmit}
-              loading={isSubmitting}
-            />
-          </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <ButtonGroup style={styles.buttonRow}>
+          <Button
+            label="Cancelar"
+            variant="outline-dark"
+            onPress={handleBack}
+            disabled={isSubmitting}
+          />
+          <Button
+            label="Salvar categoria"
+            variant="dark"
+            onPress={handleSubmit}
+            loading={isSubmitting}
+          />
+        </ButtonGroup>
+        </ScrollView>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.surface,
+    flex: 1,
+  },
+  formArea: {
     flex: 1,
   },
   formContent: {
@@ -274,9 +274,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: colors.brandDeep,
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: '600',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
     marginBottom: 8,
   },
   inputSpacing: {
@@ -317,12 +317,10 @@ const styles = StyleSheet.create({
   deleteButton: {
     alignItems: 'center',
     backgroundColor: colors.white,
-    borderColor: '#DFE4EA',
     borderRadius: 7,
-    borderWidth: 1,
-    height: 45,
+    height: 52,
     justifyContent: 'center',
-    width: 44,
+    width: 52,
   },
   deleteButtonPressed: {
     opacity: 0.7,
@@ -333,17 +331,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   buttonRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
     gap: 10,
     marginTop: 12,
-  },
-  cancelButtonWrapper: {
-    flexShrink: 1,
-    minWidth: 100,
-  },
-  saveButtonWrapper: {
-    flexGrow: 1,
-    flexShrink: 0,
   },
 });

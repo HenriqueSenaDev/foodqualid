@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/colors';
@@ -8,11 +9,35 @@ import { UserMenu } from './user-menu';
 
 export function AppHeader() {
   const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+  const router = useRouter();
+  const { role, id, companyName } = useLocalSearchParams<{
+    role?: string;
+    id?: string;
+    companyName?: string;
+  }>();
+  const isConsultantScreen =
+    pathname === '/consultant-home' ||
+    pathname === '/create-company' ||
+    pathname === '/company-home' ||
+    pathname.startsWith('/companies/');
 
   return (
     <View style={[styles.header, { paddingTop: insets.top }]}>
       <View style={styles.headerContent}>
-        <Logo size={24} />
+        {isConsultantScreen ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={role === 'EMPLOYEE' ? 'Voltar ao início' : 'Voltar à lista de empresas'}
+            onPress={() => router.replace(role === 'EMPLOYEE'
+              ? { pathname: '/home', params: { role, ...(id ? { id } : {}), ...(companyName ? { companyName } : {}) } }
+              : '/consultant-home')}
+          >
+            <Logo size={24} />
+          </Pressable>
+        ) : (
+          <Logo size={24} />
+        )}
         <UserMenu />
       </View>
     </View>
@@ -22,6 +47,9 @@ export function AppHeader() {
 const styles = StyleSheet.create({
   header: {
     backgroundColor: colors.brandDeep,
+    elevation: 20,
+    overflow: 'visible',
+    zIndex: 20,
   },
   headerContent: {
     alignItems: 'center',

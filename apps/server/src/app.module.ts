@@ -8,6 +8,8 @@ import { CompaniesModule } from './domain/companies/module';
 import { EmployeesModule } from './domain/employees/module';
 import { MonthlyReportsModule } from './domain/monthly-reports/module';
 import { ProductsModule } from './domain/products/module';
+import { StockLotsModule } from './domain/stock-lots/module';
+import { TrainingsModule } from './domain/trainings/module';
 import { StorageModule } from './shared/storage/storage.module';
 
 @Module({
@@ -21,6 +23,8 @@ import { StorageModule } from './shared/storage/storage.module';
     ChecklistsModule,
     MonthlyReportsModule,
     ProductsModule,
+    StockLotsModule,
+    TrainingsModule,
     StorageModule,
   ],
 })

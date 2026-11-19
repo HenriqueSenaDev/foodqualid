@@ -1,13 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  BackHandler,
   Dimensions,
-  Modal,
   Pressable,
   StyleSheet,
   Text,
-  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 
@@ -18,7 +17,25 @@ export function UserMenu() {
   const router = useRouter();
   const triggerRef = useRef<View>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState({ top: 60, right: 20 });
+  const [menuPosition, setMenuPosition] = useState({
+    top: 60,
+    right: 20,
+    overlayTop: 0,
+    overlayLeft: 0,
+    width: Dimensions.get('window').width,
+    height: Dimensions.get('window').height,
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setIsOpen(false);
+      return true;
+    });
+
+    return () => subscription.remove();
+  }, [isOpen]);
 
   const handleToggle = () => {
     if (isOpen) {
@@ -27,10 +44,14 @@ export function UserMenu() {
     }
 
     triggerRef.current?.measureInWindow((x, y, width, height) => {
-      const windowWidth = Dimensions.get('window').width;
+      const window = Dimensions.get('window');
       setMenuPosition({
         top: Math.round(y + height + 2),
-        right: Math.max(16, Math.round(windowWidth - (x + width))),
+        right: Math.max(16, Math.round(window.width - (x + width))),
+        overlayTop: -Math.round(y),
+        overlayLeft: -Math.round(x),
+        width: window.width,
+        height: window.height,
       });
       setIsOpen(true);
     });
@@ -43,52 +64,64 @@ export function UserMenu() {
   };
 
   return (
-    <View style={styles.container}>
-      <View ref={triggerRef} collapsable={false}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Menu do usuário"
-          hitSlop={12}
-          onPress={handleToggle}
-          style={({ pressed }) => [
-            styles.trigger,
-            pressed && styles.triggerPressed,
+    <View
+      ref={triggerRef}
+      collapsable={false}
+      style={[styles.container, isOpen && styles.containerOpen]}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Menu do usuário"
+        hitSlop={12}
+        onPress={handleToggle}
+        style={({ pressed }) => [
+          styles.trigger,
+          pressed && styles.triggerPressed,
+        ]}
+      >
+        <Feather name="user" size={18} color={colors.white} />
+      </Pressable>
+
+      {isOpen ? (
+        <View
+          accessibilityViewIsModal
+          style={[
+            styles.overlayHost,
+            {
+              top: menuPosition.overlayTop,
+              left: menuPosition.overlayLeft,
+              width: menuPosition.width,
+              height: menuPosition.height,
+            },
           ]}
         >
-          <Feather name="user" size={18} color={colors.white} />
-        </Pressable>
-      </View>
-
-      <Modal
-        transparent
-        visible={isOpen}
-        animationType="none"
-        onRequestClose={() => setIsOpen(false)}
-      >
-        <TouchableWithoutFeedback onPress={() => setIsOpen(false)}>
-          <View style={styles.backdrop}>
-            <View
-              style={[
-                styles.popover,
-                { top: menuPosition.top, right: menuPosition.right },
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Fechar menu do usuário"
+            onPress={() => setIsOpen(false)}
+            style={styles.backdrop}
+          />
+          <View
+            style={[
+              styles.popover,
+              { top: menuPosition.top, right: menuPosition.right },
+            ]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Sair da conta"
+              onPress={handleLogoutPress}
+              style={({ pressed }) => [
+                styles.menuItem,
+                pressed && styles.menuItemPressed,
               ]}
             >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Sair da conta"
-                onPress={handleLogoutPress}
-                style={({ pressed }) => [
-                  styles.menuItem,
-                  pressed && styles.menuItemPressed,
-                ]}
-              >
-                <Feather name="log-out" size={15} color={colors.danger} />
-                <Text style={styles.menuItemLabel}>Sair</Text>
-              </Pressable>
-            </View>
+              <Feather name="log-out" size={15} color={colors.danger} />
+              <Text style={styles.menuItemLabel}>Sair</Text>
+            </Pressable>
           </View>
-        </TouchableWithoutFeedback>
-      </Modal>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -97,6 +130,11 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'visible',
+  },
+  containerOpen: {
+    elevation: 40,
+    zIndex: 40,
   },
   trigger: {
     alignItems: 'center',
@@ -110,7 +148,19 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.16)',
   },
   backdrop: {
+    backgroundColor: 'rgba(0, 0, 0, 0.08)',
+    bottom: 0,
     flex: 1,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+  },
+  overlayHost: {
+    elevation: 40,
+    overflow: 'visible',
+    position: 'absolute',
+    zIndex: 40,
   },
   popover: {
     backgroundColor: colors.white,

@@ -1,6 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ProductGroup } from '@prisma/client';
+import { TokenPayload } from '../../../../common/auth/jwt.service';
 import { PrismaService } from '../../../../common/database/prisma.service';
+import { ensureProductCompanyAccess } from '../../access';
 import { CreateProductDto } from './dto';
 
 export interface CreateProductResponse {
@@ -20,20 +22,16 @@ export class CreateProductUseCase {
   async execute(
     companyId: string,
     dto: CreateProductDto,
+    actor: TokenPayload,
   ): Promise<CreateProductResponse> {
-    const company = await this.prisma.company.findFirst({
-      where: { id: companyId, deletedAt: null },
-    });
-    if (!company) {
-      throw new NotFoundException('Empresa não encontrada');
-    }
+    await ensureProductCompanyAccess(this.prisma, companyId, actor);
 
     const product = await this.prisma.product.create({
       data: {
-        name: dto.name,
+        name: dto.name.trim(),
         group: dto.group,
-        unitOfMeasure: dto.unitOfMeasure,
-        observations: dto.observations ?? null,
+        unitOfMeasure: dto.unitOfMeasure.trim(),
+        observations: dto.observations?.trim() || null,
         companyId,
       },
     });

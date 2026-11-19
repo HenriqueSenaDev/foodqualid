@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
   Image,
   Platform,
   Pressable,
@@ -15,15 +16,15 @@ import {
   View,
 } from 'react-native';
 
-import { Button } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
+import { AppHeader } from '@/components/app-header';
+import { Button, ButtonGroup } from '@/components/button';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { colors } from '@/constants/colors';
 import {
   ChecklistAnswerType,
   ChecklistPhoto,
   ChecklistTemplate,
-  calculateConformity,
   createChecklist,
   getChecklistTemplate,
 } from '@/lib/checklists';
@@ -61,6 +62,7 @@ export default function NewChecklistScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [focusedNotesId, setFocusedNotesId] = useState<string | null>(null);
 
   const [attempt, setAttempt] = useState(0);
   const scrollRef = useRef<ScrollView>(null);
@@ -118,17 +120,26 @@ export default function NewChecklistScreen() {
     [category, answers],
   );
 
-  const conformity = useMemo(
-    () => calculateConformity(Object.values(answers).map((answer) => answer.type)),
-    [answers],
-  );
-
   const goBackToList = useCallback(() => {
-    router.replace({
+    router.dismissTo({
       pathname: `/companies/${companyId}/checklist-categories` as any,
       params: currentCompanyName ? { companyName: currentCompanyName } : {},
     } as any);
   }, [router, companyId, currentCompanyName]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          goBackToList();
+          return true;
+        },
+      );
+
+      return () => subscription.remove();
+    }, [goBackToList]),
+  );
 
   const selectType = (itemId: string, type: ChecklistAnswerType) => {
     setAnswers((current) => ({
@@ -208,7 +219,7 @@ export default function NewChecklistScreen() {
           photo: answer.photo,
         })),
       );
-      router.replace({
+      router.dismissTo({
         pathname: `/companies/${companyId}/checklist-categories` as any,
         params: {
           checklistCreated: Date.now().toString(),
@@ -256,6 +267,11 @@ export default function NewChecklistScreen() {
     if (!category) {
       return (
         <View style={styles.centered}>
+          <MaterialCommunityIcons
+            name="clipboard-text-outline"
+            size={48}
+            color={colors.textDarkMuted}
+          />
           <Text style={styles.emptyText}>
             Cadastre ao menos uma categoria com itens para iniciar uma inspeção.
           </Text>
@@ -274,15 +290,15 @@ export default function NewChecklistScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.progressRow}>
-            <Text style={styles.progressText}>
-              {categoryIndex + 1} de {categories.length} categorias
-            </Text>
-            <Text style={styles.conformityText}>
-              Conformidade: {conformity === null ? '-' : `${conformity}%`}
-            </Text>
-          </View>
-          <View style={styles.progressTrack}>
+          <Text style={styles.progressText}>
+            {categoryIndex + 1} de {categories.length}{' '}
+            {categories.length === 1 ? 'categoria' : 'categorias'}
+          </Text>
+          <View
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 0, max: categories.length, now: categoryIndex + 1 }}
+            style={styles.progressTrack}
+          >
             <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
           </View>
 
@@ -324,14 +340,21 @@ export default function NewChecklistScreen() {
                   })}
                 </View>
                 {answer?.type === 'NON_COMPLIANT' ? (
-                  <View style={styles.notesBox}>
+                  <View
+                    style={[
+                      styles.notesBox,
+                      focusedNotesId === item.id && styles.notesBoxFocused,
+                    ]}
+                  >
                     <View style={styles.notesContent}>
                       <Text style={styles.notesLabel}>Observações</Text>
                       <TextInput
                         accessibilityLabel={`Observações do item ${index + 1}`}
                         maxLength={255}
                         multiline
+                        onBlur={() => setFocusedNotesId(null)}
                         onChangeText={(text) => changeNotes(item.id, text)}
+                        onFocus={() => setFocusedNotesId(item.id)}
                         placeholder="Descreva a não conformidade encontrada..."
                         placeholderTextColor={colors.textDarkMuted}
                         style={styles.notesInput}
@@ -378,23 +401,21 @@ export default function NewChecklistScreen() {
           {photoError ? <Text style={styles.errorText}>{photoError}</Text> : null}
           {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
 
-          <View style={styles.footer}>
+          <ButtonGroup style={styles.footer}>
             <Button
               label={categoryIndex > 0 ? 'Anterior' : 'Cancelar'}
               variant="outline-dark"
               disabled={submitting}
               onPress={handleCancelOrPrevious}
-              style={styles.footerButton}
             />
             <Button
-              label={isLastCategory ? 'Finalizar' : 'Próxima categoria'}
+              label={isLastCategory ? 'Finalizar inspeção' : 'Próxima categoria'}
               variant="primary"
               disabled={!isCategoryComplete}
               loading={submitting}
               onPress={() => void handleAdvance()}
-              style={styles.footerButtonWide}
             />
-          </View>
+          </ButtonGroup>
         </ScrollView>
 
       </>
@@ -404,9 +425,10 @@ export default function NewChecklistScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <ChecklistHeader
+      <AppHeader />
+      <SecondaryHeader
         companyName={currentCompanyName}
-        title="Checklists"
+        title="Nova Checklist"
         onBack={goBackToList}
       />
       {renderBody()}
@@ -438,37 +460,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
   },
-  progressRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
   progressText: {
     color: colors.textDark,
     fontSize: 12,
-  },
-  conformityText: {
-    color: colors.textDark,
-    fontSize: 12,
-    fontWeight: '600',
+    marginBottom: 6,
   },
   progressTrack: {
     backgroundColor: colors.answerIdle,
-    borderRadius: 4,
-    height: 8,
+    borderRadius: 5,
+    height: 10,
     overflow: 'hidden',
   },
   progressFill: {
     backgroundColor: colors.brandLime,
-    borderRadius: 4,
-    height: 8,
+    borderRadius: 5,
+    height: 10,
   },
   categoryName: {
     color: colors.brandDeep,
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
     marginBottom: 12,
     marginTop: 24,
   },
@@ -511,11 +523,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderColor: colors.danger,
     borderRadius: 6,
-    borderWidth: 1,
+    borderWidth: 2,
     flexDirection: 'row',
     gap: 8,
     marginTop: 12,
     padding: 10,
+  },
+  notesBoxFocused: {
+    borderColor: '#A8CE4D',
   },
   notesContent: {
     flex: 1,
@@ -548,26 +563,20 @@ const styles = StyleSheet.create({
   },
   notesLabel: {
     color: colors.danger,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
   },
   notesInput: {
     color: colors.textDark,
-    fontSize: 12,
-    minHeight: 28,
+    fontSize: 15,
+    lineHeight: 21,
+    minHeight: 52,
     padding: 0,
     paddingTop: 4,
   },
   footer: {
-    flexDirection: 'row',
     gap: 12,
     marginTop: 8,
-  },
-  footerButton: {
-    flex: 1,
-  },
-  footerButtonWide: {
-    flex: 1.6,
   },
   errorText: {
     color: colors.danger,

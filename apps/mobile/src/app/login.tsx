@@ -63,9 +63,18 @@ export default function LoginScreen() {
 
       await saveTokens(accessToken, refreshToken);
       setAuthorizationHeader(accessToken);
-      router.replace(user.role === 'CONSULTANT'
-        ? '/consultant-home'
-        : { pathname: '/home', params: { role: user.role } });
+      if (user.role === 'CONSULTANT') {
+        router.replace('/consultant-home');
+      } else {
+        router.replace({
+          pathname: '/home',
+          params: {
+            role: user.role,
+            ...(user.companyId ? { id: user.companyId } : {}),
+            ...(user.companyName ? { companyName: user.companyName } : {}),
+          },
+        });
+      }
     } catch (error) {
       setSubmitError(toApiError(error, 'Não foi possível entrar. Tente novamente.').message);
     }

@@ -1,0 +1,183 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useCallback, useEffect, useRef } from 'react';
+import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Button, ButtonGroup } from '@/components/button';
+import { SelectField } from '@/components/select-field';
+import { TextField } from '@/components/text-field';
+import { ProductGroup, PRODUCT_GROUPS } from '@/lib/products';
+import { colors } from '@/constants/colors';
+
+type ProductFieldsProps = {
+  name: string;
+  group: ProductGroup | null;
+  unitOfMeasure: string;
+  observations: string;
+  errorMessage: string | null;
+  isSubmitting: boolean;
+  onNameChange: (value: string) => void;
+  onGroupChange: (value: ProductGroup) => void;
+  onUnitOfMeasureChange: (value: string) => void;
+  onObservationsChange: (value: string) => void;
+  onSubmit: () => void;
+  onCancel: () => void;
+};
+
+export function ProductFields({
+  name,
+  group,
+  unitOfMeasure,
+  observations,
+  errorMessage,
+  isSubmitting,
+  onNameChange,
+  onGroupChange,
+  onUnitOfMeasureChange,
+  onObservationsChange,
+  onSubmit,
+  onCancel,
+}: ProductFieldsProps) {
+  const scrollRef = useRef<ScrollView>(null);
+  const observationsFocused = useRef(false);
+
+  const scrollToObservations = useCallback(() => {
+    if (!observationsFocused.current) return;
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    });
+  }, []);
+
+  useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidShow', scrollToObservations);
+    return () => subscription.remove();
+  }, [scrollToObservations]);
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+        onContentSizeChange={scrollToObservations}
+        onLayout={scrollToObservations}
+        showsVerticalScrollIndicator={false}
+      >
+          {errorMessage ? (
+            <View style={styles.errorBox}>
+              <MaterialCommunityIcons name="alert-circle-outline" size={20} color={colors.danger} />
+              <Text style={styles.errorText}>{errorMessage}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>INFORMAÇÕES DO PRODUTO</Text>
+            <TextField
+              label="Nome"
+              required
+              variant="light"
+              value={name}
+              onChangeText={onNameChange}
+              maxLength={120}
+              showLimitReached
+              placeholder="Ex: Arroz branco"
+            />
+
+            <SelectField
+              label="Grupo"
+              required
+              value={group}
+              options={PRODUCT_GROUPS}
+              onChange={(value) => onGroupChange(value as ProductGroup)}
+              placeholder="Selecione um grupo"
+            />
+
+            <TextField
+              label="Unidade de medida"
+              required
+              variant="light"
+              value={unitOfMeasure}
+              onChangeText={onUnitOfMeasureChange}
+              maxLength={30}
+              showLimitReached
+              placeholder="Ex: kg, L ou unidade"
+            />
+
+            <TextField
+              label="Observações (opcional)"
+              variant="light"
+              value={observations}
+              onChangeText={onObservationsChange}
+              maxLength={500}
+              showLimitReached
+              multiline
+              scrollEnabled={false}
+              textAlignVertical="top"
+              placeholder="Observações sobre o produto..."
+              style={styles.observationsInput}
+              onFocus={() => {
+                observationsFocused.current = true;
+                scrollToObservations();
+              }}
+              onBlur={() => {
+                observationsFocused.current = false;
+              }}
+            />
+          </View>
+
+          <ButtonGroup style={styles.actions}>
+            <Button
+              label="Cancelar"
+              variant="outline-dark"
+              disabled={isSubmitting}
+              onPress={onCancel}
+            />
+            <Button
+              label="Salvar produto"
+              variant="dark"
+              loading={isSubmitting}
+              onPress={onSubmit}
+            />
+          </ButtonGroup>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 48,
+  },
+  section: {
+    marginBottom: 4,
+  },
+  sectionTitle: {
+    color: colors.brandDeep,
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+  observationsInput: {
+    minHeight: 72,
+  },
+  actions: { marginTop: 4 },
+  errorBox: {
+    alignItems: 'center',
+    backgroundColor: '#FFF0ED',
+    borderRadius: 8,
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+    padding: 12,
+  },
+  errorText: {
+    color: colors.danger,
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+});

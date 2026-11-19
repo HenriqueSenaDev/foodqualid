@@ -1,8 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   BackHandler,
   KeyboardAvoidingView,
@@ -16,8 +16,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { ChecklistHeader } from '@/components/checklist-header';
+import { AppHeader } from '@/components/app-header';
+import { Button, ButtonGroup } from '@/components/button';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { TextField } from '@/components/text-field';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
@@ -127,7 +128,7 @@ export default function CreateMonthlyReportScreen() {
         file: selectedFile,
       });
 
-      router.replace({
+      router.dismissTo({
         pathname: `/companies/${companyId}/monthly-reports` as any,
         params: {
           created: Date.now().toString(),
@@ -147,27 +148,25 @@ export default function CreateMonthlyReportScreen() {
 
   const handleBack = useCallback(() => {
     if (!companyId) return;
-    router.replace({
+    router.dismissTo({
       pathname: `/companies/${companyId}/monthly-reports` as any,
       params: companyName ? { companyName } : {},
     } as any);
   }, [companyId, companyName, router]);
 
-  useEffect(() => {
-    const onBackPress = () => {
-      handleBack();
-      return true;
-    };
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          handleBack();
+          return true;
+        },
+      );
 
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      onBackPress,
-    );
-
-    return () => {
-      subscription.remove();
-    };
-  }, [handleBack]);
+      return () => subscription.remove();
+    }, [handleBack]),
+  );
 
   const selectedStatusOption =
     STATUS_OPTIONS.find((opt) => opt.value === status) ?? STATUS_OPTIONS[0];
@@ -178,7 +177,8 @@ export default function CreateMonthlyReportScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <StatusBar style="light" />
-      <ChecklistHeader
+      <AppHeader />
+      <SecondaryHeader
         companyName={companyName}
         title="Novo Relatório"
         onBack={handleBack}
@@ -222,11 +222,6 @@ export default function CreateMonthlyReportScreen() {
 
           {/* FILE PICKER INPUT FIELD */}
           <View style={styles.fieldWrapper}>
-            <View style={styles.labelRow}>
-              <Text style={styles.fieldLabel}>Arquivo do relatório</Text>
-              <Text style={styles.requiredAsterisk}>*</Text>
-            </View>
-
             {selectedFile ? (
               <View style={styles.fileSelectedBox}>
                 <MaterialCommunityIcons
@@ -235,14 +230,20 @@ export default function CreateMonthlyReportScreen() {
                   color={colors.danger}
                 />
                 <View style={styles.fileInfo}>
-                  <Text style={styles.fileName} numberOfLines={1}>
-                    {selectedFile.name}
-                  </Text>
-                  {selectedFile.size ? (
-                    <Text style={styles.fileSize}>
-                      {formatFileSize(selectedFile.size)}
+                  <View style={styles.labelRow}>
+                    <Text style={styles.fieldLabel}>Arquivo do relatório</Text>
+                    <Text style={styles.requiredAsterisk}>*</Text>
+                  </View>
+                  <View style={styles.fileDetailsRow}>
+                    <Text style={styles.fileName} numberOfLines={1}>
+                      {selectedFile.name}
                     </Text>
-                  ) : null}
+                    {selectedFile.size ? (
+                      <Text style={styles.fileSize}>
+                        {formatFileSize(selectedFile.size)}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
                 <Pressable
                   onPress={handleRemoveFile}
@@ -271,6 +272,10 @@ export default function CreateMonthlyReportScreen() {
                   color={colors.brandDeep}
                 />
                 <View style={styles.uploadTextContainer}>
+                  <View style={styles.labelRow}>
+                    <Text style={styles.fieldLabel}>Arquivo do relatório</Text>
+                    <Text style={styles.requiredAsterisk}>*</Text>
+                  </View>
                   <Text style={styles.uploadPrompt} numberOfLines={1}>
                     Selecionar arquivo PDF (máx. 100 MB)
                   </Text>
@@ -281,11 +286,6 @@ export default function CreateMonthlyReportScreen() {
 
           {/* STATUS SELECTION FIELD */}
           <View style={styles.fieldWrapper}>
-            <View style={styles.labelRow}>
-              <Text style={styles.fieldLabel}>Status mensal</Text>
-              <Text style={styles.requiredAsterisk}>*</Text>
-            </View>
-
             <Pressable
               onPress={() => setIsStatusModalVisible(true)}
               style={({ pressed }) => [
@@ -293,9 +293,13 @@ export default function CreateMonthlyReportScreen() {
                 pressed && styles.selectButtonPressed,
               ]}
             >
-              <Text style={styles.selectButtonText}>
-                {selectedStatusOption.label}
-              </Text>
+              <View style={styles.selectContent}>
+                <View style={styles.labelRow}>
+                  <Text style={styles.fieldLabel}>Status mensal</Text>
+                  <Text style={styles.requiredAsterisk}>*</Text>
+                </View>
+                <Text style={styles.selectButtonText}>{selectedStatusOption.label}</Text>
+              </View>
               <MaterialCommunityIcons
                 name="chevron-down"
                 size={20}
@@ -306,24 +310,20 @@ export default function CreateMonthlyReportScreen() {
         </View>
 
         {/* ACTION BUTTONS */}
-        <View style={styles.buttonRow}>
-          <View style={styles.cancelButtonWrapper}>
-            <Button
-              label="Cancelar"
-              variant="outline-dark"
-              onPress={handleBack}
-              disabled={isSubmitting}
-            />
-          </View>
-          <View style={styles.saveButtonWrapper}>
-            <Button
-              label="Salvar relatório"
-              variant="dark"
-              onPress={handleSubmit}
-              loading={isSubmitting}
-            />
-          </View>
-        </View>
+        <ButtonGroup style={styles.buttonRow}>
+          <Button
+            label="Cancelar"
+            variant="outline-dark"
+            onPress={handleBack}
+            disabled={isSubmitting}
+          />
+          <Button
+            label="Salvar relatório"
+            variant="dark"
+            onPress={handleSubmit}
+            loading={isSubmitting}
+          />
+        </ButtonGroup>
       </ScrollView>
 
       {/* STATUS SELECTION MODAL */}
@@ -399,9 +399,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: colors.brandDeep,
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: '600',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
     marginBottom: 12,
   },
   inputSpacing: {
@@ -414,16 +414,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 2,
-    marginBottom: 4,
   },
   fieldLabel: {
     color: colors.brandDeep,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
+    lineHeight: 16,
   },
   requiredAsterisk: {
     color: colors.danger,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   fileUploadBox: {
@@ -435,8 +435,9 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     flexDirection: 'row',
     gap: 10,
-    height: 45,
+    height: 52,
     paddingHorizontal: 12,
+    paddingVertical: 4,
   },
   fileUploadBoxPressed: {
     backgroundColor: '#F9FAFB',
@@ -444,11 +445,13 @@ const styles = StyleSheet.create({
   },
   uploadTextContainer: {
     flex: 1,
+    justifyContent: 'center',
   },
   uploadPrompt: {
     color: colors.textDarkMuted,
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '400',
+    lineHeight: 20,
   },
   fileSelectedBox: {
     alignItems: 'center',
@@ -458,20 +461,29 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: 'row',
     gap: 10,
-    height: 45,
+    height: 52,
     paddingHorizontal: 12,
   },
   fileInfo: {
     flex: 1,
   },
+  fileDetailsRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
   fileName: {
     color: colors.textDark,
+    flex: 1,
     fontSize: 13,
     fontWeight: '500',
+    lineHeight: 18,
+    minWidth: 0,
   },
   fileSize: {
     color: colors.textDarkMuted,
-    fontSize: 10,
+    fontSize: 12,
+    lineHeight: 15,
   },
   removeFileBtn: {
     padding: 4,
@@ -483,17 +495,24 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     borderWidth: 1,
     flexDirection: 'row',
-    height: 45,
+    height: 52,
     justifyContent: 'space-between',
     paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  selectContent: {
+    flex: 1,
+    justifyContent: 'center',
   },
   selectButtonPressed: {
     backgroundColor: '#F9FAFB',
   },
   selectButtonText: {
     color: colors.textDark,
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '500',
+    lineHeight: 21,
+    marginTop: 1,
   },
   errorBox: {
     alignItems: 'center',
@@ -510,18 +529,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   buttonRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
     gap: 10,
     marginTop: 12,
-  },
-  cancelButtonWrapper: {
-    flexShrink: 1,
-    minWidth: 100,
-  },
-  saveButtonWrapper: {
-    flexGrow: 1,
-    flexShrink: 0,
   },
   modalOverlay: {
     alignItems: 'center',

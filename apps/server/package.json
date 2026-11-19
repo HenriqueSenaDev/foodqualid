@@ -12,10 +12,10 @@
     "db:deploy": "pnpm with-env prisma migrate deploy",
     "db:reset": "pnpm with-env prisma migrate reset",
     "db:studio": "pnpm with-env prisma studio",
-    "db:seed": "pnpm with-env ts-node prisma/seed.ts"
+    "db:seed": "pnpm with-env prisma db seed"
   },
   "prisma": {
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "pnpm with-env ts-node prisma/seed.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1146.0",

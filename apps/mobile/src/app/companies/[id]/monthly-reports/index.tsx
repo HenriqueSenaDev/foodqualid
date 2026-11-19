@@ -15,9 +15,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
-import { ChecklistHeader } from '@/components/checklist-header';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
@@ -83,12 +84,18 @@ export default function MonthlyReportsScreen() {
   const {
     id: companyId,
     companyName: companyNameParam,
+    address: addressParam,
+    companyAddress: companyAddressParam,
     created,
   } = useLocalSearchParams<{
     id: string;
     companyName?: string;
+    address?: string;
+    companyAddress?: string;
     created?: string;
   }>();
+
+  const resolvedAddress = companyAddressParam ?? addressParam;
 
   const [dismissedCreated, setDismissedCreated] = useState<string | null>(null);
   const isToastVisible = Boolean(created) && created !== dismissedCreated;
@@ -145,7 +152,7 @@ export default function MonthlyReportsScreen() {
   }, [companyId]);
 
   const handleBack = useCallback(() => {
-    router.replace('/consultant-home');
+    router.dismissTo('/consultant-home');
   }, [router]);
 
   useFocusEffect(
@@ -214,14 +221,15 @@ export default function MonthlyReportsScreen() {
         size={48}
         color={colors.textDarkMuted}
       />
-      <Text style={styles.emptyText}>Nenhum relatório enviado ainda.</Text>
+      <Text style={styles.emptyText}>Nenhum relatório enviado.</Text>
     </View>
   );
 
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <ChecklistHeader
+      <AppHeader />
+      <SecondaryHeader
         companyName={currentCompanyName}
         title="Relatórios"
         onBack={handleBack}
@@ -258,34 +266,35 @@ export default function MonthlyReportsScreen() {
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <View style={styles.card}>
-              <View style={styles.cardHeaderRow}>
-                <Text style={styles.cardName}>{item.name}</Text>
-                <StatusBadge status={item.status} />
-              </View>
+              <View style={styles.cardContent}>
+                <View style={styles.cardInfo}>
+                  <Text style={styles.cardName}>{item.name}</Text>
+                  <Text style={styles.cardSubtitle}>
+                    Enviado em {formatDate(item.createdAt)} ·{' '}
+                    {formatFileSize(item.file.size)}
+                  </Text>
+                </View>
 
-              <View style={styles.cardFooterRow}>
-                <Text style={styles.cardSubtitle}>
-                  Enviado em {formatDate(item.createdAt)} ·{' '}
-                  {formatFileSize(item.file.size)}
-                </Text>
-
-                {item.file.downloadUrl ? (
-                  <Pressable
-                    onPress={() => handleOpenFile(item.file.downloadUrl)}
-                    hitSlop={8}
-                    style={({ pressed }) => [
-                      styles.actionButton,
-                      pressed && styles.actionButtonPressed,
-                    ]}
-                    accessibilityLabel="Visualizar arquivo do relatório"
-                  >
-                    <MaterialCommunityIcons
-                      name="eye-outline"
-                      size={20}
-                      color={colors.brandDeep}
-                    />
-                  </Pressable>
-                ) : null}
+                <View style={styles.cardActions}>
+                  <StatusBadge status={item.status} />
+                  {item.file.downloadUrl ? (
+                    <Pressable
+                      onPress={() => handleOpenFile(item.file.downloadUrl)}
+                      hitSlop={8}
+                      style={({ pressed }) => [
+                        styles.actionButton,
+                        pressed && styles.actionButtonPressed,
+                      ]}
+                      accessibilityLabel="Visualizar arquivo do relatório"
+                    >
+                      <MaterialCommunityIcons
+                        name="eye-outline"
+                        size={20}
+                        color={colors.brandDeep}
+                      />
+                    </Pressable>
+                  ) : null}
+                </View>
               </View>
             </View>
           )}
@@ -311,6 +320,7 @@ export default function MonthlyReportsScreen() {
         <CompanyBottomNav
           companyId={companyId}
           companyName={currentCompanyName}
+          companyAddress={resolvedAddress}
           activeTab="reports"
         />
       ) : null}
@@ -319,6 +329,7 @@ export default function MonthlyReportsScreen() {
         message="Novo relatório enviado com sucesso!"
         visible={isToastVisible}
         onDismiss={handleDismissToast}
+        aboveBottomNavigation
       />
     </View>
   );
@@ -347,9 +358,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.brandDeep,
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: '600',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
   },
   listContent: {
     flexGrow: 1,
@@ -368,42 +379,46 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 4,
   },
-  cardHeaderRow: {
-    alignItems: 'flex-start',
+  cardContent: {
+    alignItems: 'stretch',
     flexDirection: 'row',
+    gap: 12,
+  },
+  cardInfo: {
+    flex: 1,
+    gap: 4,
+    justifyContent: 'center',
+    minWidth: 0,
+  },
+  cardActions: {
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 8,
   },
   cardName: {
     color: colors.textDark,
-    flex: 1,
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '600',
     lineHeight: 20,
-  },
-  cardFooterRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
+    minWidth: 0,
   },
   cardSubtitle: {
     color: colors.textDarkMuted,
-    flex: 1,
     fontSize: 11,
   },
   badge: {
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    borderRadius: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
   badgeText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '600',
+    lineHeight: 14,
     textAlign: 'center',
   },
   actionButton: {
+    alignSelf: 'flex-end',
     alignItems: 'center',
     borderRadius: 6,
     height: 28,

@@ -47,7 +47,11 @@ export class JwtAuthGuard implements CanActivate {
       });
     }
 
-    request.user = payload;
+    request.user = {
+      ...payload,
+      email: typeof user?.email === 'string' ? user.email : payload.email,
+      role: user?.role ?? payload.role,
+    };
 
     return true;
   }

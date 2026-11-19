@@ -1,11 +1,7 @@
-import { ReactNode } from 'react';
-import {
-  Pressable,
-  StyleProp,
-  StyleSheet,
-  Text,
-  ViewStyle,
-} from 'react-native';
+import { Children, cloneElement, isValidElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 
 import { colors } from '@/constants/colors';
 
@@ -23,6 +19,25 @@ type ButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
+type ButtonGroupProps = {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+};
+
+export function ButtonGroup({ children, style }: ButtonGroupProps) {
+  return (
+    <View style={[styles.group, style]}>
+      {Children.map(children, (child) =>
+        isValidElement<ButtonProps>(child)
+          ? cloneElement(child as ReactElement<ButtonProps>, {
+              style: [styles.groupButton, child.props.style],
+            })
+          : child,
+      )}
+    </View>
+  );
+}
+
 export function Button({
   label,
   onPress,
@@ -33,7 +48,6 @@ export function Button({
   style,
 }: ButtonProps) {
   const isBlocked = disabled || loading;
-
   const getVariantStyle = () => {
     switch (variant) {
       case 'dark':
@@ -62,6 +76,7 @@ export function Button({
         return styles.outlineDarkLabel;
       case 'outline':
         return styles.outlineLabel;
+      case 'neutral':
       case 'primary':
       default:
         return styles.primaryLabel;
@@ -98,23 +113,36 @@ export function Button({
         style,
       ]}
     >
-      {loading ? (
+      <View collapsable={false} style={[styles.content, loading && styles.hiddenContent]}>
+        {icon}
+        <Text style={[styles.label, getLabelStyle()]}>{label}</Text>
+      </View>
+      <View
+        collapsable={false}
+        pointerEvents="none"
+        style={[styles.spinner, !loading && styles.hiddenSpinner]}
+        accessibilityElementsHidden={!loading}
+        importantForAccessibility={loading ? 'yes' : 'no-hide-descendants'}
+      >
         <Spinner color={getSpinnerColor()} />
-      ) : (
-        <>
-          {icon}
-          <Text
-            style={[styles.label, getLabelStyle()]}
-          >
-            {label}
-          </Text>
-        </>
-      )}
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  group: {
+    alignItems: 'stretch',
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  groupButton: {
+    flexBasis: 'auto',
+    flexGrow: 1,
+    flexShrink: 0,
+  },
   base: {
     alignItems: 'center',
     borderRadius: 7,
@@ -125,6 +153,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 11,
   },
+  content: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+  hiddenContent: { opacity: 0 },
+  spinner: { position: 'absolute' },
+  hiddenSpinner: { opacity: 0 },
   primary: {
     backgroundColor: colors.brandLime,
   },

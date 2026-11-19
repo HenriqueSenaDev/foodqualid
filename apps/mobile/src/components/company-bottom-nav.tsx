@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/constants/colors';
 
 export type CompanyTab = 'checklists' | 'trainings' | 'home' | 'reports' | 'calendar';
+export const COMPANY_BOTTOM_NAV_HEIGHT = 64;
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -35,11 +36,12 @@ const TABS: TabConfig[] = [
   { key: 'calendar', label: 'Agenda', icon: 'calendar-month-outline', activeIcon: 'calendar-month' },
 ];
 
-type CompanyBottomNavProps = {
-  activeTab: CompanyTab;
+export type CompanyBottomNavProps = {
+  activeTab?: CompanyTab | null;
   onTabPress?: (tab: CompanyTab) => void;
   companyId?: string;
   companyName?: string;
+  companyAddress?: string | null;
 };
 
 export function CompanyBottomNav({
@@ -47,6 +49,7 @@ export function CompanyBottomNav({
   onTabPress,
   companyId,
   companyName,
+  companyAddress,
 }: CompanyBottomNavProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -59,25 +62,38 @@ export function CompanyBottomNav({
 
     if (!companyId || tab === activeTab) return;
 
-    const params = companyName ? { companyName } : {};
+    const baseParams: Record<string, string> = {
+      ...(companyName ? { companyName } : {}),
+      ...(companyAddress ? { companyAddress, address: companyAddress } : {}),
+    };
 
     switch (tab) {
       case 'home':
         router.replace({
           pathname: '/company-home',
-          params: { id: companyId, name: companyName ?? '' },
+          params: {
+            id: companyId,
+            name: companyName ?? '',
+            ...(companyAddress ? { address: companyAddress } : {}),
+          },
         });
         break;
       case 'checklists':
         router.replace({
           pathname: `/companies/${companyId}/checklist-categories` as any,
-          params,
+          params: baseParams,
+        } as any);
+        break;
+      case 'trainings':
+        router.replace({
+          pathname: `/companies/${companyId}/trainings` as any,
+          params: baseParams,
         } as any);
         break;
       case 'reports':
         router.replace({
           pathname: `/companies/${companyId}/monthly-reports` as any,
-          params,
+          params: baseParams,
         } as any);
         break;
       default:
@@ -86,56 +102,64 @@ export function CompanyBottomNav({
   };
 
   return (
-    <View
-      accessibilityRole="tablist"
-      style={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) }]}
-    >
-      {TABS.map((tab) => {
-        const selected = tab.key === activeTab;
+    <View style={styles.safeArea}>
+      <View accessibilityRole="tablist" style={styles.container}>
+        {TABS.map((tab) => {
+          const selected = Boolean(activeTab && tab.key === activeTab);
 
-        return (
-          <Pressable
-            key={tab.key}
-            accessibilityRole="tab"
-            accessibilityLabel={tab.label}
-            accessibilityState={{ selected }}
-            hitSlop={8}
-            onPress={() => handleTabPress(tab.key)}
-            style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
-          >
-            <MaterialCommunityIcons
-              name={selected ? tab.activeIcon : tab.icon}
-              size={28}
-              color={selected ? colors.brandDeep : colors.textDarkMuted}
-            />
-            <View style={[styles.indicator, selected && styles.indicatorActive]} />
-          </Pressable>
-        );
-      })}
+          return (
+            <Pressable
+              key={tab.key}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected }}
+              hitSlop={8}
+              onPress={() => handleTabPress(tab.key)}
+              style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
+            >
+              <View style={[styles.highlight, selected && styles.highlightActive]}>
+                <MaterialCommunityIcons
+                  name={selected ? tab.activeIcon : tab.icon}
+                  size={24}
+                  color={selected ? colors.brandDeep : colors.textDarkMuted}
+                />
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={{ height: insets.bottom }} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    backgroundColor: colors.white,
+  },
   container: {
+    alignItems: 'center',
     backgroundColor: colors.white,
     borderTopColor: '#E8E8E8',
     borderTopWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingTop: 12,
+    minHeight: COMPANY_BOTTOM_NAV_HEIGHT,
+    paddingVertical: 12,
   },
   tab: {
     alignItems: 'center',
     flex: 1,
-    gap: 6,
+    justifyContent: 'center',
   },
-  indicator: {
-    borderRadius: 2,
-    height: 4,
-    width: 20,
+  highlight: {
+    alignItems: 'center',
+    borderRadius: 20,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
   },
-  indicatorActive: {
+  highlightActive: {
     backgroundColor: colors.brandLime,
   },
   pressed: {

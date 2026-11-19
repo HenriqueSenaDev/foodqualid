@@ -108,7 +108,7 @@ export default function ConsultantHomeScreen() {
     <View style={styles.emptyContainer}>
       <MaterialCommunityIcons name="office-building-outline" size={48} color={colors.textDarkMuted} />
       <Text style={styles.emptyText}>
-        {tab === 'active' ? 'Nenhuma empresa cadastrada ainda.' : 'Nenhuma empresa arquivada.'}
+        {tab === 'active' ? 'Nenhuma empresa cadastrada.' : 'Nenhuma empresa arquivada.'}
       </Text>
     </View>
   );
@@ -240,9 +240,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.brandDeep,
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '500',
-    letterSpacing: 0.8,
+    letterSpacing: 0.2,
   },
   listContent: {
     flexGrow: 1,

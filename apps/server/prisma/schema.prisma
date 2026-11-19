@@ -37,11 +37,13 @@ model User {
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
-  consultedCompanies Company[]           @relation("CompanyConsultant")
-  ownedCompanies     Company[]           @relation("CompanyOwner")
-  employer           Company?            @relation("CompanyEmployee", fields: [companyId], references: [id])
-  companyId          String?             @map("company_id") @db.Uuid
+  consultedCompanies Company[]             @relation("CompanyConsultant")
+  ownedCompanies     Company[]             @relation("CompanyOwner")
+  employer           Company?              @relation("CompanyEmployee", fields: [companyId], references: [id])
+  companyId          String?               @map("company_id") @db.Uuid
   verificationTokens VerificationToken[]
+  trainings          TrainingParticipant[]
+  stockLotsCreated   StockLot[]            @relation("StockLotCreatedBy")
 
   @@index([companyId])
   @@map("users")
@@ -74,6 +76,8 @@ model Company {
   checklists          Checklist[]
   monthlyReports      MonthlyReport[]
   products            Product[]
+  trainings           Training[]
+  stockLots           StockLot[]
 
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
@@ -171,8 +175,9 @@ model StorageFile {
   updatedAt  DateTime  @updatedAt @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
 
-  monthlyReports MonthlyReport[]
+  monthlyReports   MonthlyReport[]
   checklistAnswers ChecklistCategoryItemAnswer[]
+  trainings        Training[]
 
   @@map("storage_files")
 }
@@ -186,9 +191,9 @@ model MonthlyReport {
   storageFileId String              @map("storage_file_id") @db.Uuid
   storageFile   StorageFile         @relation(fields: [storageFileId], references: [id], onDelete: Restrict)
 
-  createdAt     DateTime            @default(now()) @map("created_at")
-  updatedAt     DateTime            @updatedAt @map("updated_at")
-  deletedAt     DateTime?           @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
   @@index([companyId])
   @@index([storageFileId])
@@ -209,6 +214,81 @@ model Product {
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
+  stockLots StockLot[]
+
   @@map("products")
 }
 
+model StockLot {
+  id        String  @id @default(uuid()) @db.Uuid
+  companyId String  @map("company_id") @db.Uuid
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  productId String  @map("product_id") @db.Uuid
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  originalQuantity            Decimal  @map("original_quantity") @db.Decimal(12, 2)
+  availableQuantity           Decimal  @map("available_quantity") @db.Decimal(12, 2)
+  originalExpirationDate      DateTime @map("original_expiration_date") @db.Date
+  validityAfterPortioningDays Int?     @map("validity_after_portioning_days")
+  validityAfterOpeningDays    Int?     @map("validity_after_opening_days")
+  enteredAt                   DateTime @default(now()) @map("entered_at")
+  createdById                 String   @map("created_by_id") @db.Uuid
+  createdBy                   User     @relation("StockLotCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([availableQuantity])
+  @@index([companyId, originalExpirationDate])
+  @@index([productId])
+  @@map("stock_lots")
+}
+
+enum TrainingStatus {
+  SCHEDULED
+  COMPLETED
+
+  @@map("training_status")
+}
+
+model Training {
+  id            String         @id @default(uuid()) @db.Uuid
+  title         String         @db.VarChar(100)
+  scheduledDate DateTime       @map("scheduled_date") @db.Date
+  realizedDate  DateTime?      @map("realized_date") @db.Date
+  status        TrainingStatus @default(SCHEDULED)
+
+  companyId     String       @map("company_id") @db.Uuid
+  company       Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  storageFileId String?      @map("storage_file_id") @db.Uuid
+  storageFile   StorageFile? @relation(fields: [storageFileId], references: [id], onDelete: SetNull)
+
+  participants TrainingParticipant[]
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([companyId])
+  @@index([scheduledDate])
+  @@index([status])
+  @@index([deletedAt])
+  @@index([storageFileId])
+  @@map("trainings")
+}
+
+model TrainingParticipant {
+  id         String   @id @default(uuid()) @db.Uuid
+  trainingId String   @map("training_id") @db.Uuid
+  training   Training @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  employeeId String   @map("employee_id") @db.Uuid
+  employee   User     @relation(fields: [employeeId], references: [id])
+  comment    String   @db.VarChar(255)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([trainingId, employeeId])
+  @@index([employeeId])
+  @@map("training_participants")
+}

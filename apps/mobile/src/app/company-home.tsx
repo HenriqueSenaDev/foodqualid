@@ -1,14 +1,15 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
+import { AppHeader } from '@/components/app-header';
 import { ArchiveCompanyModal } from '@/components/archive-company-modal';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { CompanyHeader } from '@/components/company-header';
 import { EditCompanyModal } from '@/components/edit-company-modal';
 import { colors } from '@/constants/colors';
-import { CompanyListItem } from '@/lib/companies';
+import { CompanyListItem, listCompanies } from '@/lib/companies';
 
 type CompanyHomeParams = {
   id: string;
@@ -26,20 +27,44 @@ export default function CompanyHomeScreen() {
     name: string;
     address?: string | null;
   } | null>(null);
+  const [fetchedAddress, setFetchedAddress] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!address && !fetchedAddress && id) {
+        void listCompanies()
+          .then((companies) => {
+            const found = companies.find((c) => c.id === id);
+            if (found?.address) {
+              setFetchedAddress(found.address);
+            }
+          })
+          .catch(() => {});
+      }
+    }, [id, address, fetchedAddress]),
+  );
 
   const displayName = updatedData?.name ?? name ?? '';
-  const displayAddress = updatedData
-    ? updatedData.address || null
-    : address || null;
+  const displayAddress =
+    updatedData?.address ?? address ?? fetchedAddress ?? null;
 
   const handleBack = useCallback(() => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-
-    router.replace('/consultant-home');
+    router.dismissTo('/consultant-home');
   }, [router]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          handleBack();
+          return true;
+        },
+      );
+
+      return () => subscription.remove();
+    }, [handleBack]),
+  );
 
   const handleArchived = useCallback(() => {
     setArchiveVisible(false);
@@ -49,6 +74,7 @@ export default function CompanyHomeScreen() {
   const handleSaved = useCallback(
     (updated: CompanyListItem) => {
       setUpdatedData({ name: updated.name, address: updated.address });
+      setFetchedAddress(updated.address || null);
       setEditVisible(false);
       router.setParams({ name: updated.name, address: updated.address ?? '' });
     },
@@ -58,6 +84,7 @@ export default function CompanyHomeScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
+      <AppHeader />
       <CompanyHeader
         name={displayName}
         address={displayAddress}
@@ -68,7 +95,12 @@ export default function CompanyHomeScreen() {
 
       <View style={styles.content} />
 
-      <CompanyBottomNav activeTab="home" companyId={id} companyName={displayName} />
+      <CompanyBottomNav
+        activeTab="home"
+        companyId={id}
+        companyName={displayName}
+        companyAddress={displayAddress}
+      />
 
       <EditCompanyModal
         visible={editVisible}
