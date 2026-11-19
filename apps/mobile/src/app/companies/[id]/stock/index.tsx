@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -27,20 +27,30 @@ import { ApiError } from '@/lib/http-client';
 import { getProductGroupLabel, listProducts, Product, ProductGroup, PRODUCT_GROUPS } from '@/lib/products';
 import { todayInSaoPaulo } from '@/lib/training-form';
 import { listStockLots, StockLot } from '@/lib/stock-lots';
+import { describeExpiration, ExpirationTone, formatStockQuantity, formatTimestampShort } from '@/lib/stock-portion-form';
+import { listStockPortions, StockPortion } from '@/lib/stock-portions';
 
-type StockTab = 'lots' | 'products';
+type StockTab = 'lots' | 'portions' | 'products';
 
 type ScreenState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'success'; lots: StockLot[]; products: Product[] };
+  | { status: 'success'; lots: StockLot[]; portions: StockPortion[]; products: Product[] };
+
+const STOCK_TABS: { value: StockTab; label: string }[] = [
+  { value: 'lots', label: 'Lotes' },
+  { value: 'portions', label: 'Porções' },
+  { value: 'products', label: 'Produtos' },
+];
+
+const EXPIRATION_COLORS: Record<ExpirationTone, string> = {
+  critical: colors.danger,
+  warning: '#DB9A15',
+  safe: colors.brandDeep,
+};
 
 function formatQuantity(quantity: number): string {
   return quantity.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
-}
-
-function isStockLot(item: StockLot | Product): item is StockLot {
-  return 'product' in item;
 }
 
 export default function StockScreen() {
@@ -52,6 +62,7 @@ export default function StockScreen() {
     role,
     created,
     lotCreated,
+    portionCreated,
     updated,
     deleted,
   } = useLocalSearchParams<{
@@ -60,6 +71,7 @@ export default function StockScreen() {
     role?: string;
     created?: string;
     lotCreated?: string;
+    portionCreated?: string;
     updated?: string;
     deleted?: string;
   }>();
@@ -74,8 +86,10 @@ export default function StockScreen() {
   const [filterOpen, setFilterOpen] = useState<'group' | 'order' | null>(null);
   const requestId = useRef(0);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-  const toastKey = lotCreated ?? created ?? updated ?? deleted;
-  const toastMessage = lotCreated
+  const toastKey = portionCreated ?? lotCreated ?? created ?? updated ?? deleted;
+  const toastMessage = portionCreated
+    ? 'Porção criada com sucesso.'
+    : lotCreated
     ? 'Lote registrado com sucesso.'
     : created
       ? 'Produto cadastrado com sucesso.'
@@ -83,17 +97,27 @@ export default function StockScreen() {
         ? 'Produto atualizado com sucesso.'
         : 'Produto excluído com sucesso.';
 
+  useEffect(() => {
+    if (portionCreated) setActiveTab('portions');
+  }, [portionCreated]);
+
+  const loadStock = useCallback(async () => {
+    const [lots, portions, products] = await Promise.all([
+      isEmployee ? listStockLots(companyId, { group: group === 'ALL' ? undefined : group, expirationOrder }) : Promise.resolve<StockLot[]>([]),
+      isEmployee ? listStockPortions(companyId) : Promise.resolve<StockPortion[]>([]),
+      listProducts(companyId),
+    ]);
+    return { status: 'success' as const, lots, portions, products };
+  }, [companyId, isEmployee, group, expirationOrder]);
+
   const fetchData = useCallback(async () => {
     if (!companyId) return;
     const currentRequest = ++requestId.current;
     setState({ status: 'loading' });
 
     try {
-      const [lots, products] = await Promise.all([
-        isEmployee ? listStockLots(companyId, { group: group === 'ALL' ? undefined : group, expirationOrder }) : Promise.resolve<StockLot[]>([]),
-        listProducts(companyId),
-      ]);
-      if (currentRequest === requestId.current) setState({ status: 'success', lots, products });
+      const nextState = await loadStock();
+      if (currentRequest === requestId.current) setState(nextState);
     } catch (error) {
       if (currentRequest !== requestId.current) return;
       setState((previous) => {
@@ -107,24 +131,21 @@ export default function StockScreen() {
         };
       });
     }
-  }, [companyId, isEmployee, group, expirationOrder]);
+  }, [companyId, loadStock]);
 
   const handleRefresh = useCallback(async () => {
     if (!companyId) return;
     const currentRequest = ++requestId.current;
     setIsRefreshing(true);
     try {
-      const [lots, products] = await Promise.all([
-        isEmployee ? listStockLots(companyId, { group: group === 'ALL' ? undefined : group, expirationOrder }) : Promise.resolve<StockLot[]>([]),
-        listProducts(companyId),
-      ]);
-      if (currentRequest === requestId.current) setState({ status: 'success', lots, products });
+      const nextState = await loadStock();
+      if (currentRequest === requestId.current) setState(nextState);
     } catch {
       // Keep the current list visible when a refresh fails.
     } finally {
       setIsRefreshing(false);
     }
-  }, [companyId, isEmployee, group, expirationOrder]);
+  }, [companyId, loadStock]);
 
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -174,40 +195,28 @@ export default function StockScreen() {
 
   const renderTabs = () => (
     <View style={styles.tabs}>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityState={{ selected: activeTab === 'lots' }}
-        onPress={() => setActiveTab('lots')}
-        style={[styles.tab, activeTab === 'lots' && styles.activeTab]}
-      >
-        <Text
-          style={[styles.tabText, activeTab === 'lots' && styles.activeTabText]}
+      {STOCK_TABS.map((tab) => (
+        <Pressable
+          key={tab.value}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === tab.value }}
+          onPress={() => setActiveTab(tab.value)}
+          style={[styles.tab, activeTab === tab.value && styles.activeTab]}
         >
-          Lotes
-        </Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityState={{ selected: activeTab === 'products' }}
-        onPress={() => setActiveTab('products')}
-        style={[styles.tab, activeTab === 'products' && styles.activeTab]}
-      >
-        <Text
-          style={[
-            styles.tabText,
-            activeTab === 'products' && styles.activeTabText,
-          ]}
-        >
-          Produtos
-        </Text>
-      </Pressable>
+          <Text
+            style={[styles.tabText, activeTab === tab.value && styles.activeTabText]}
+          >
+            {tab.label}
+          </Text>
+        </Pressable>
+      ))}
     </View>
   );
 
   const renderHeader = () => (
     <View style={styles.headerSection}>
       {isEmployee ? renderTabs() : null}
-      <Button
+      {activeTab === 'portions' ? null : <Button
         label={activeTab === 'lots' ? 'Registrar entrada de novo lote' : 'Novo produto'}
         style={styles.createButton}
         onPress={() => router.push({
@@ -217,8 +226,8 @@ export default function StockScreen() {
           params: { ...(companyName ? { companyName } : {}), ...(isEmployee ? { role: 'EMPLOYEE' } : {}) },
         } as any)}
         icon={<MaterialCommunityIcons name="plus" size={16} color={colors.brandDeep} />}
-      />
-      <Text style={styles.title}>{activeTab === 'lots' ? 'LOTES' : 'PRODUTOS'}</Text>
+      />}
+      <Text style={[styles.title, activeTab === 'portions' && styles.portionsTitle]}>{activeTab === 'lots' ? 'LOTES' : activeTab === 'portions' ? 'PORÇÕES' : 'PRODUTOS'}</Text>
       {activeTab === 'lots' ? (
         <View style={styles.filters}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Grupo: ${group === 'ALL' ? 'Todos' : getProductGroupLabel(group)}`} onPress={() => setFilterOpen('group')} style={styles.filter}>
@@ -241,7 +250,11 @@ export default function StockScreen() {
     <View style={styles.emptyContainer}>
       <MaterialCommunityIcons
         name={
-          activeTab === 'lots' ? 'package-variant-closed' : 'food-apple-outline'
+          activeTab === 'lots'
+            ? 'package-variant-closed'
+            : activeTab === 'portions'
+              ? 'chart-pie'
+              : 'food-apple-outline'
         }
         size={48}
         color={colors.textDarkMuted}
@@ -249,23 +262,57 @@ export default function StockScreen() {
       <Text style={styles.emptyText}>
         {activeTab === 'lots'
           ? group === 'ALL' ? 'Nenhum lote disponível.' : 'Nenhum lote encontrado neste grupo.'
-          : 'Nenhum produto cadastrado.'}
+          : activeTab === 'portions'
+            ? 'Nenhuma porção disponível.'
+            : 'Nenhum produto cadastrado.'}
       </Text>
     </View>
   );
 
   const renderLot = (lot: StockLot) => {
-    const days = Math.round((Date.parse(`${lot.originalExpirationDate}T00:00:00Z`) - Date.parse(`${todayInSaoPaulo()}T00:00:00Z`)) / 86400000);
-    const expirationLabel = days < 0 ? `Vencido há ${-days} ${days === -1 ? 'dia' : 'dias'}` : days === 0 ? 'Vence hoje' : `Vence em ${days} ${days === 1 ? 'dia' : 'dias'}`;
+    const expiration = describeExpiration(lot.originalExpirationDate, todayInSaoPaulo());
     const entryDate = new Date(lot.enteredAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
     return (
       <View style={styles.card}>
         <View style={styles.cardContent}>
-          <Text style={styles.cardName}>{lot.product.name}</Text>
-          <Text style={styles.cardSubtitle}>{getProductGroupLabel(lot.product.group)} · {formatQuantity(lot.availableQuantity)} {lot.product.unitOfMeasure}</Text>
+          <View style={styles.lotHeader}>
+            <View style={styles.cardContent}>
+              <Text style={styles.cardName}>{lot.product.name}</Text>
+              <Text style={styles.cardSubtitle}>{getProductGroupLabel(lot.product.group)} · {formatQuantity(lot.availableQuantity)} {lot.product.unitOfMeasure}</Text>
+            </View>
+            {lot.availableQuantity > 0 ? (
+              <Button
+                label="Porcionar"
+                style={styles.portionButton}
+                icon={<MaterialCommunityIcons name="chart-pie" size={15} color={colors.brandDeep} />}
+                onPress={() => router.push({
+                  pathname: `/companies/${companyId}/stock/lots/${lot.id}/portion` as any,
+                  params: { ...(companyName ? { companyName } : {}), ...(isEmployee ? { role: 'EMPLOYEE' } : {}) },
+                } as any)}
+              />
+            ) : null}
+          </View>
           <View style={styles.lotFooter}>
             <Text style={styles.cardMeta}>Entrada: {entryDate}</Text>
-            <Text style={[styles.expiration, { color: days <= 7 ? colors.danger : days <= 14 ? '#DB9A15' : colors.brandDeep }]}>{expirationLabel}</Text>
+            <Text style={[styles.expiration, { color: EXPIRATION_COLORS[expiration.tone] }]}>{expiration.label}</Text>
+          </View>
+        </View>
+      </View>
+    );
+  };
+
+  const renderPortion = (portion: StockPortion) => {
+    const expiration = describeExpiration(portion.lot.originalExpirationDate, todayInSaoPaulo());
+    return (
+      <View style={styles.card}>
+        <View style={styles.cardContent}>
+          <Text style={styles.cardName}>{portion.product.name} · {formatStockQuantity(portion.availableQuantity, portion.product.unitOfMeasure)}</Text>
+          <View style={styles.lotFooter}>
+            <View style={styles.portionDates}>
+              <Text style={styles.cardMeta}>Origem: lote de {formatTimestampShort(portion.lot.enteredAt)}</Text>
+              <Text style={styles.cardMeta}>Porcionado em {formatTimestampShort(portion.portionedAt)}</Text>
+            </View>
+            <Text style={[styles.expiration, styles.portionExpiration, { color: EXPIRATION_COLORS[expiration.tone] }]}>{expiration.label}</Text>
           </View>
         </View>
       </View>
@@ -326,11 +373,13 @@ export default function StockScreen() {
     </View>
   );
 
-  const data: (StockLot | Product)[] =
+  const data: (StockLot | StockPortion | Product)[] =
     state.status === 'success'
       ? activeTab === 'lots'
         ? [...state.lots]
-        : [...state.products]
+        : activeTab === 'portions'
+          ? [...state.portions]
+          : [...state.products]
       : [];
 
   return (
@@ -369,13 +418,15 @@ export default function StockScreen() {
           </View>
         </View>
       ) : (
-        <FlatList<StockLot | Product>
+        <FlatList<StockLot | StockPortion | Product>
           data={data}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) =>
-            activeTab === 'lots' && isStockLot(item)
-              ? renderLot(item)
-              : renderProduct(item as Product)
+            activeTab === 'lots'
+              ? renderLot(item as StockLot)
+              : activeTab === 'portions'
+                ? renderPortion(item as StockPortion)
+                : renderProduct(item as Product)
           }
           ListHeaderComponent={renderHeader}
           ListEmptyComponent={renderEmpty}
@@ -437,6 +488,7 @@ export default function StockScreen() {
           router.setParams({
             created: undefined,
             lotCreated: undefined,
+            portionCreated: undefined,
             updated: undefined,
             deleted: undefined,
           })
@@ -469,6 +521,11 @@ const styles = StyleSheet.create({
   cardSubtitle: { color: colors.textDarkMuted, fontSize: 13, marginTop: 4 },
   cardMeta: { color: colors.textDarkMuted, fontSize: 13, flexShrink: 1 },
   lotFooter: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 4 },
+  lotHeader: { alignItems: 'flex-start', flexDirection: 'row', gap: 8 },
+  portionButton: { gap: 6, minHeight: 30, paddingHorizontal: 12, paddingVertical: 5 },
+  portionDates: { flexShrink: 1, gap: 4 },
+  portionExpiration: { alignSelf: 'flex-start' },
+  portionsTitle: { marginTop: 26 },
   expiration: { fontSize: 13, fontWeight: '500', textAlign: 'right', flexShrink: 1 },
   actions: { flexDirection: 'row', gap: 14, marginLeft: 12, alignItems: 'center' },
   actionButton: { borderRadius: 20, padding: 4 },
