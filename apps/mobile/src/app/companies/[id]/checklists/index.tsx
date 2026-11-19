@@ -13,7 +13,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { AppHeader } from '@/components/app-header';
 import { ChecklistHeader } from '@/components/checklist-header';
+import { OwnerBottomNav } from '@/components/owner-bottom-nav';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
 import {
@@ -65,9 +67,10 @@ export default function OwnerChecklistsScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
+      <AppHeader />
       <ChecklistHeader companyName={currentCompanyName} title="Checklists" onBack={goHome} />
       <View style={styles.sectionHeading}>
-        <Text style={styles.sectionTitle}>HISTÓRICO DE CHECKLIST</Text>
+        <Text style={styles.sectionTitle}>HISTÓRICO DE CHECKLISTS</Text>
       </View>
 
       {state.status === 'loading' ? (
@@ -98,7 +101,7 @@ export default function OwnerChecklistsScreen() {
               accessibilityLabel={`Abrir checklist de ${formatChecklistDate(item.createdAt)}`}
               onPress={() => router.push({
                 pathname: `/companies/${companyId}/checklists/${item.id}` as any,
-                params: { ...(currentCompanyName ? { companyName: currentCompanyName } : {}) },
+                params: { role: 'OWNER', ...(currentCompanyName ? { companyName: currentCompanyName } : {}) },
               } as any)}
               style={({ pressed }) => [styles.card, pressed && styles.pressed]}
             >
@@ -114,15 +117,16 @@ export default function OwnerChecklistsScreen() {
           )}
         />
       )}
+      <OwnerBottomNav activeTab="checklists" companyId={companyId} companyName={currentCompanyName} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.surface, flex: 1 },
-  sectionHeading: { borderBottomColor: '#E4E4E4', borderBottomWidth: 1, paddingHorizontal: 20, paddingVertical: 16 },
-  sectionTitle: { color: colors.textDark, fontSize: 11, fontWeight: '500' },
-  list: { gap: 10, paddingHorizontal: 20, paddingTop: 16 },
+  sectionHeading: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 },
+  sectionTitle: { color: colors.brandDeep, fontSize: 13, fontWeight: '600', letterSpacing: 0.8 },
+  list: { gap: 10, paddingHorizontal: 20 },
   card: {
     alignItems: 'center',
     backgroundColor: colors.white,
@@ -137,8 +141,8 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   cardText: { flex: 1, gap: 4 },
-  cardTitle: { color: colors.textDark, fontSize: 12, fontWeight: '500' },
-  cardSubtitle: { color: colors.textDark, fontSize: 10 },
+  cardTitle: { color: colors.textDark, fontSize: 14, fontWeight: '600', flexWrap: 'wrap' },
+  cardSubtitle: { color: colors.textDarkMuted, fontSize: 11, lineHeight: 16, flexWrap: 'wrap' },
   pressed: { opacity: 0.75 },
   centered: { alignItems: 'center', flex: 1, gap: 14, justifyContent: 'center', paddingHorizontal: 28 },
   secondaryText: { color: colors.textDarkMuted, fontSize: 14 },

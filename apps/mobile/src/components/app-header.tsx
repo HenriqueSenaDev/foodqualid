@@ -28,8 +28,8 @@ export function AppHeader() {
         {isConsultantScreen ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={role === 'EMPLOYEE' ? 'Voltar ao início' : 'Voltar à lista de empresas'}
-            onPress={() => router.replace(role === 'EMPLOYEE'
+            accessibilityLabel={role === 'EMPLOYEE' || role === 'OWNER' ? 'Voltar ao início' : 'Voltar à lista de empresas'}
+            onPress={() => router.replace(role === 'EMPLOYEE' || role === 'OWNER'
               ? { pathname: '/home', params: { role, ...(id ? { id } : {}), ...(companyName ? { companyName } : {}) } }
               : '/consultant-home')}
           >

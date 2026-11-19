@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { AppHeader } from '@/components/app-header';
 import { ChecklistHeader } from '@/components/checklist-header';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
@@ -79,13 +80,14 @@ export default function OwnerChecklistDetailScreen() {
   const goBack = useCallback(() => {
     router.replace({
       pathname: `/companies/${companyId}/checklists` as any,
-      params: { ...(companyName ? { companyName } : {}) },
+      params: { role: 'OWNER', ...(companyName ? { companyName } : {}) },
     } as any);
   }, [companyId, companyName, router]);
 
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
+      <AppHeader />
       <ChecklistHeader companyName={companyName || undefined} title="Checklist operacional" onBack={goBack} />
 
       {state.status === 'loading' ? (
@@ -162,6 +164,7 @@ export default function OwnerChecklistDetailScreen() {
               ))}
             </View>
           ))}
+          <Button label="Voltar para a lista" variant="outline-dark" onPress={goBack} style={styles.backButton} />
         </ScrollView>
       )}
     </View>
@@ -193,4 +196,5 @@ const styles = StyleSheet.create({
   photo: { backgroundColor: '#E8E8E8', borderRadius: 6, height: 200, width: '100%' },
   emptyCard: { alignItems: 'center', backgroundColor: colors.white, borderRadius: 8, padding: 20 },
   errorText: { color: colors.danger, fontSize: 14, textAlign: 'center' },
+  backButton: { alignSelf: 'stretch', marginTop: 8 },
 });

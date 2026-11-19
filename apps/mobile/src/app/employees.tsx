@@ -3,10 +3,10 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
+import { OwnerBottomNav } from '@/components/owner-bottom-nav';
 import {
   DeleteEmployeeDialog,
   EditEmployeeDialog,
@@ -25,7 +25,6 @@ type Dialog = { kind: 'edit' | 'delete'; employee: Employee } | null;
 
 export default function EmployeesScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const {
     companyId,
     companyName: companyNameParam,
@@ -221,44 +220,11 @@ export default function EmployeesScreen() {
           activeTab={null}
         />
       ) : (
-        <View
-          style={[
-            styles.navigation,
-            { paddingBottom: Math.max(insets.bottom, 10) },
-          ]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Voltar ao início"
-            style={styles.navItem}
-            onPress={() =>
-              router.canGoBack()
-                ? router.back()
-                : router.replace({ pathname: '/home', params: { role: 'OWNER' } })
-            }
-          >
-            <MaterialCommunityIcons
-              name="home-outline"
-              size={24}
-              color={colors.brandDeep}
-            />
-            <Text style={styles.navLabel}>Início</Text>
-          </Pressable>
-          <View
-            accessibilityRole="tab"
-            accessibilityState={{ selected: true }}
-            style={styles.navItem}
-          >
-            <View style={styles.selectedTab}>
-              <MaterialCommunityIcons
-                name="account-group-outline"
-                size={24}
-                color={colors.brandDeep}
-              />
-            </View>
-            <Text style={styles.navLabel}>Equipe</Text>
-          </View>
-        </View>
+        <OwnerBottomNav
+          activeTab="employees"
+          companyId={state.status === 'success' ? state.data.company.id : undefined}
+          companyName={currentCompanyName}
+        />
       )}
       {dialog?.kind === 'edit' ? (
         <EditEmployeeDialog
@@ -351,22 +317,4 @@ const styles = StyleSheet.create({
   },
   error: { color: colors.danger, textAlign: 'center' },
   empty: { color: colors.textDarkMuted, textAlign: 'center', paddingTop: 50 },
-  navigation: {
-    backgroundColor: colors.white,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingTop: 8,
-  },
-  navItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 64,
-    minHeight: 48,
-  },
-  selectedTab: {
-    borderRadius: 20,
-    backgroundColor: colors.brandLime,
-    padding: 6,
-  },
-  navLabel: { color: colors.brandDeep, fontSize: 11 },
 });

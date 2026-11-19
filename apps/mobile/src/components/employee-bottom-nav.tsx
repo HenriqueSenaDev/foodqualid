@@ -57,7 +57,10 @@ export function EmployeeBottomNav({ activeTab = 'home', companyId, companyName, 
       return;
     }
 
-    if (!companyId) return;
+    if (!companyId) {
+      if (tab === 'trainings') router.replace('/employee-trainings' as never);
+      return;
+    }
 
     const params = {
       role: 'EMPLOYEE',
