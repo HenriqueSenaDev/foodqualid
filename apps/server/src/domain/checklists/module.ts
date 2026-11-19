@@ -14,8 +14,8 @@ import { GetChecklistTemplateUseCase } from './use-cases/template/use-case';
   controllers: [
     CreateChecklistController,
     ListChecklistsController,
-    GetChecklistController,
     GetChecklistTemplateController,
+    GetChecklistController,
   ],
   providers: [
     CreateChecklistUseCase,
