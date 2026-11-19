@@ -14,6 +14,8 @@ import { CreateChecklistDto } from '../src/domain/checklists/use-cases/create/dt
 import { CreateChecklistUseCase } from '../src/domain/checklists/use-cases/create/use-case';
 import { ListChecklistsController } from '../src/domain/checklists/use-cases/list/controller';
 import { ListChecklistsUseCase } from '../src/domain/checklists/use-cases/list/use-case';
+import { GetChecklistController } from '../src/domain/checklists/use-cases/detail/controller';
+import { GetChecklistUseCase } from '../src/domain/checklists/use-cases/detail/use-case';
 
 const companyId = '5f0f3b1e-0000-4000-8000-000000000001';
 const consultantId = 'consultant-id';
@@ -33,11 +35,13 @@ function setup(options: { company?: object | null; items?: { id: string }[] } = 
     checklist: {
       create: jest.fn().mockResolvedValue({ id: 'checklist-id', companyId, createdAt: new Date() }),
       findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
     },
   };
   const storage = {
     uploadFile: jest.fn().mockResolvedValue(undefined),
     deleteFile: jest.fn().mockResolvedValue(undefined),
+    generatePresignedDownloadUrl: jest.fn().mockResolvedValue({ downloadUrl: 'https://signed.example/photo' }),
   };
   return {
     prisma,
@@ -133,7 +137,7 @@ describe('preencher checklist', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('responde 403 para quem não é consultor', () => {
+  it('mantém criação restrita à consultora e leitura negada a funcionários', () => {
     const { db, files } = setup();
     const create = new CreateChecklistController(new CreateChecklistUseCase(db, files));
     const list = new ListChecklistsController(new ListChecklistsUseCase(db));
@@ -142,8 +146,8 @@ describe('preencher checklist', () => {
       expect(() =>
         create.handle(companyId, { answers: [answer(itemA)] }, undefined, request(role)),
       ).toThrow(ForbiddenException);
-      expect(() => list.handle(companyId, request(role))).toThrow(ForbiddenException);
     }
+    expect(() => list.handle(companyId, request(UserRole.EMPLOYEE))).toThrow(ForbiddenException);
   });
 
   it('valida o tipo da resposta e exige ao menos uma resposta', async () => {
@@ -266,5 +270,82 @@ describe('preencher checklist', () => {
     await expect(
       new ListChecklistsUseCase(db).execute(companyId, consultantId),
     ).resolves.toEqual([{ id: 'checklist-id', createdAt, categoriesCount: 2 }]);
+  });
+
+  it('permite ao proprietário listar apenas a própria empresa', async () => {
+    const { prisma, db } = setup();
+    const list = new ListChecklistsController(new ListChecklistsUseCase(db));
+    const ownerRequest = { user: { sub: 'owner-id', role: UserRole.OWNER } } as never;
+
+    await expect(list.handle(companyId, ownerRequest)).resolves.toEqual([]);
+    expect(prisma.company.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: companyId,
+        deletedAt: null,
+        ownerId: 'owner-id',
+        owner: { deletedAt: null },
+      },
+      select: { id: true },
+    });
+    expect(prisma.checklist.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { companyId } }));
+  });
+
+  it('retorna o detalhe agrupado e usa URL assinada para a foto', async () => {
+    const { prisma, db, files, storage } = setup();
+    const checklistCreatedAt = new Date('2026-10-14T14:30:00.000Z');
+    const categoryCreatedAt = new Date('2026-10-01T00:00:00.000Z');
+    const itemCreatedAt = new Date('2026-10-02T00:00:00.000Z');
+    prisma.checklist.findFirst.mockResolvedValue({
+      id: 'checklist-id',
+      createdAt: checklistCreatedAt,
+      answers: [{
+        type: ChecklistAnswerType.NON_COMPLIANT,
+        notes: 'Higienizar a bancada',
+        storageFile: { id: 'file-id', externalId: 'checklists/file.jpg', mimetype: 'image/jpeg', size: 42 },
+        item: {
+          id: itemA,
+          statement: 'A bancada está limpa?',
+          createdAt: itemCreatedAt,
+          category: { id: 'category-id', name: 'Higiene', notes: null, createdAt: categoryCreatedAt },
+        },
+      }],
+    });
+
+    const detail = new GetChecklistController(new GetChecklistUseCase(db, files));
+    await expect(detail.handle(companyId, 'checklist-id', {
+      user: { sub: 'owner-id', role: UserRole.OWNER },
+    } as never)).resolves.toEqual({
+      id: 'checklist-id',
+      createdAt: checklistCreatedAt,
+      categories: [{
+        id: 'category-id',
+        name: 'Higiene',
+        notes: null,
+        items: [{
+          id: itemA,
+          statement: 'A bancada está limpa?',
+          answer: {
+            type: ChecklistAnswerType.NON_COMPLIANT,
+            notes: 'Higienizar a bancada',
+            photo: { id: 'file-id', mimetype: 'image/jpeg', size: 42, downloadUrl: 'https://signed.example/photo' },
+          },
+        }],
+      }],
+    });
+    expect(storage.generatePresignedDownloadUrl).toHaveBeenCalledWith({ key: 'checklists/file.jpg' });
+  });
+
+  it('retorna 404 se a empresa não pertence ao proprietário ou o checklist não existe nela', async () => {
+    const { prisma, db, files } = setup({ company: null });
+    const useCase = new GetChecklistUseCase(db, files);
+    await expect(useCase.execute(companyId, 'checklist-id', 'owner-id', UserRole.OWNER))
+      .rejects.toBeInstanceOf(NotFoundException);
+
+    prisma.company.findFirst.mockResolvedValue({ id: companyId });
+    await expect(useCase.execute(companyId, 'missing-checklist', 'owner-id', UserRole.OWNER))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.checklist.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'missing-checklist', companyId },
+    }));
   });
 });
