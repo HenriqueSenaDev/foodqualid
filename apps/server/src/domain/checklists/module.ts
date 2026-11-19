@@ -4,6 +4,8 @@ import { CreateChecklistController } from './use-cases/create/controller';
 import { CreateChecklistUseCase } from './use-cases/create/use-case';
 import { ListChecklistsController } from './use-cases/list/controller';
 import { ListChecklistsUseCase } from './use-cases/list/use-case';
+import { GetChecklistController } from './use-cases/detail/controller';
+import { GetChecklistUseCase } from './use-cases/detail/use-case';
 import { GetChecklistTemplateController } from './use-cases/template/controller';
 import { GetChecklistTemplateUseCase } from './use-cases/template/use-case';
 
@@ -12,11 +14,13 @@ import { GetChecklistTemplateUseCase } from './use-cases/template/use-case';
   controllers: [
     CreateChecklistController,
     ListChecklistsController,
+    GetChecklistController,
     GetChecklistTemplateController,
   ],
   providers: [
     CreateChecklistUseCase,
     ListChecklistsUseCase,
+    GetChecklistUseCase,
     GetChecklistTemplateUseCase,
   ],
 })

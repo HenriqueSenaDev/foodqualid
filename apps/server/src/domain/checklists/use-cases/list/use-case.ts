@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
 import { PrismaService } from '../../../../common/database/prisma.service';
 
 export interface ChecklistHistoryItem {
@@ -13,10 +14,17 @@ export class ListChecklistsUseCase {
 
   async execute(
     companyId: string,
-    consultantId: string,
+    actorId: string,
+    role: UserRole = UserRole.CONSULTANT,
   ): Promise<ChecklistHistoryItem[]> {
     const company = await this.prisma.company.findFirst({
-      where: { id: companyId, consultantId, deletedAt: null },
+      where: {
+        id: companyId,
+        deletedAt: null,
+        ...(role === UserRole.OWNER
+          ? { ownerId: actorId, owner: { deletedAt: null } }
+          : { consultantId: actorId, consultant: { deletedAt: null } }),
+      },
       select: { id: true },
     });
 

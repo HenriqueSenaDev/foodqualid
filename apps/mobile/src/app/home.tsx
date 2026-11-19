@@ -1,14 +1,17 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
 import { AppHeader } from '@/components/app-header';
+import { Button } from '@/components/button';
 import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
 import { UnderConstruction } from '@/components/under-construction';
 import { colors } from '@/constants/colors';
+import { listEmployees } from '@/lib/employees';
+import { ApiError } from '@/lib/http-client';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -19,6 +22,32 @@ export default function HomeScreen() {
     companyName?: string;
   }>();
   const isEmployee = role === 'EMPLOYEE';
+  const [company, setCompany] = useState<{ id: string; name: string } | null>(null);
+  const [companyError, setCompanyError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (role !== 'OWNER' || companyId) return;
+    let active = true;
+    listEmployees()
+      .then(({ company: ownerCompany }) => {
+        if (active) setCompany(ownerCompany);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setCompanyError(
+            error instanceof ApiError
+              ? error.message
+              : 'Não foi possível carregar a empresa.',
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [role, companyId]);
+
+  const resolvedCompanyId = companyId || company?.id;
+  const resolvedCompanyName = companyName || company?.name;
 
   return (
     <View style={styles.screen}>
@@ -36,18 +65,31 @@ export default function HomeScreen() {
               />
             </View>
             <View style={styles.buttonsRow}>
-              <Button label="Checklists" onPress={() => router.push('/owner-checklists' as never)} />
+              {resolvedCompanyId ? (
+                <Button
+                  label="Checklists"
+                  onPress={() => router.push({
+                    pathname: `/companies/${resolvedCompanyId}/checklists` as any,
+                    params: { ...(resolvedCompanyName ? { companyName: resolvedCompanyName } : {}) },
+                  } as any)}
+                  icon={<MaterialCommunityIcons name="checkbox-marked-outline" size={18} color={colors.brandDeep} />}
+                />
+              ) : companyError ? (
+                <Text style={styles.errorText}>{companyError}</Text>
+              ) : (
+                <ActivityIndicator color={colors.brandDeep} />
+              )}
               <Button
                 label="Treinamentos"
                 onPress={() =>
-                  companyId
+                  resolvedCompanyId
                     ? router.push({
-                        pathname: `/companies/${companyId}/trainings`,
+                        pathname: `/companies/${resolvedCompanyId}/trainings` as any,
                         params: {
                           role: 'OWNER',
-                          ...(companyName ? { companyName } : {}),
+                          ...(resolvedCompanyName ? { companyName: resolvedCompanyName } : {}),
                         },
-                      } as never)
+                      } as any)
                     : router.push('/owner-trainings' as never)
                 }
                 icon={<MaterialCommunityIcons name="school-outline" size={18} color={colors.brandDeep} />}
@@ -64,12 +106,12 @@ export default function HomeScreen() {
                 onPress={() =>
                   companyId
                     ? router.push({
-                        pathname: `/companies/${companyId}/trainings`,
+                        pathname: `/companies/${companyId}/trainings` as any,
                         params: {
                           role: 'EMPLOYEE',
                           ...(companyName ? { companyName } : {}),
                         },
-                      } as never)
+                      } as any)
                     : router.push('/employee-trainings' as never)
                 }
                 icon={<MaterialCommunityIcons name="school-outline" size={18} color={colors.brandDeep} />}
@@ -119,4 +161,5 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   sectionTitle: { color: colors.brandDeep, fontSize: 14, fontWeight: '500' },
+  errorText: { color: colors.danger, flexShrink: 1, textAlign: 'right' },
 });

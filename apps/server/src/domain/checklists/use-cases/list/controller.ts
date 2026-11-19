@@ -24,12 +24,19 @@ export class ListChecklistsController {
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Req() request: AuthenticatedRequest,
   ): Promise<ChecklistHistoryItem[]> {
-    if (request.user.role !== UserRole.CONSULTANT) {
+    if (
+      request.user.role !== UserRole.CONSULTANT &&
+      request.user.role !== UserRole.OWNER
+    ) {
       throw new ForbiddenException(
-        'Apenas consultores podem listar checklists',
+        'Apenas consultores e proprietários podem listar checklists',
       );
     }
 
-    return this.listChecklists.execute(companyId, request.user.sub);
+    return this.listChecklists.execute(
+      companyId,
+      request.user.sub,
+      request.user.role,
+    );
   }
 }

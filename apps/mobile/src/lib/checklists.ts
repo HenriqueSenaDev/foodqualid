@@ -8,6 +8,29 @@ export type ChecklistHistoryItem = {
   categoriesCount: number;
 };
 
+export type ChecklistItemDetail = {
+  id: string;
+  statement: string;
+  answer: {
+    type: ChecklistAnswerType;
+    notes: string | null;
+    photo: { id: string; mimetype: string; size: number; downloadUrl: string } | null;
+  };
+};
+
+export type ChecklistCategoryDetail = {
+  id: string;
+  name: string;
+  notes: string | null;
+  items: ChecklistItemDetail[];
+};
+
+export type ChecklistDetail = {
+  id: string;
+  createdAt: string;
+  categories: ChecklistCategoryDetail[];
+};
+
 export type ChecklistTemplateItem = {
   id: string;
   statement: string;
@@ -46,6 +69,20 @@ export async function listChecklists(companyId: string): Promise<ChecklistHistor
     return response.data;
   } catch (error) {
     throw toApiError(error, 'Não foi possível carregar o histórico de checklists.');
+  }
+}
+
+export async function getChecklist(
+  companyId: string,
+  checklistId: string,
+): Promise<ChecklistDetail> {
+  try {
+    const response = await httpClient.get<ChecklistDetail>(
+      `/companies/${companyId}/checklists/${checklistId}`,
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível carregar o checklist.');
   }
 }
 
