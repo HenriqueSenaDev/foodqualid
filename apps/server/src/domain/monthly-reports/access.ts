@@ -14,10 +14,9 @@ export interface MonthlyReportCompany {
 
 /**
  * Valida o acesso de leitura aos relatórios mensais de uma empresa.
- *
- * - Consultora: mantém a validação pelo vínculo de consultoria (`consultantId`).
- * - Proprietário: somente quando `company.ownerId` é o usuário autenticado.
- * - Demais perfis: sem acesso.
+ - Consultora: mantém a validação pelo vínculo de consultoria (`consultantId`).
+ - Proprietário: somente quando `company.ownerId` é o usuário autenticado.
+ - Demais perfis: sem acesso.
  */
 export async function requireMonthlyReportReadAccess(
   prisma: PrismaService,

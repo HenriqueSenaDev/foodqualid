@@ -42,6 +42,12 @@ export function getMonthlyReportScreenMode(
 }
 
 export const REPORT_FILE_UNAVAILABLE_LABEL = 'Arquivo indisponível';
+export const REPORT_CREATED_MESSAGE = 'Novo relatório enviado com sucesso!';
+
+export function getReportDownloadedMessage(reportName: string): string {
+  const name = reportName.trim();
+  return name ? `${name} baixado com sucesso!` : 'Relatório baixado com sucesso!';
+}
 
 export type MonthlyReportFileAction =
   | { type: 'open'; url: string }

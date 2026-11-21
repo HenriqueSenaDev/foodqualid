@@ -8,6 +8,8 @@ import {
   getMonthlyReportFileAction,
   getMonthlyReportScreenMode,
   getMonthlyReportsErrorKind,
+  getReportDownloadedMessage,
+  REPORT_CREATED_MESSAGE,
 } from '../src/lib/monthly-report-view.ts';
 
 const report = (file) => ({
@@ -114,5 +116,19 @@ describe('relatórios mensais — estados de erro', () => {
     assert.equal(getMonthlyReportsErrorKind(500), 'generic');
     assert.equal(getMonthlyReportsErrorKind(0), 'generic');
     assert.equal(getMonthlyReportsErrorKind(undefined), 'generic');
+  });
+});
+
+describe('relatórios mensais — avisos de sucesso', () => {
+  it('informa o relatório baixado pelo nome', () => {
+    assert.equal(
+      getReportDownloadedMessage('Relatório mensal - Agosto/2026'),
+      'Relatório mensal - Agosto/2026 baixado com sucesso!',
+    );
+    assert.equal(getReportDownloadedMessage('   '), 'Relatório baixado com sucesso!');
+  });
+
+  it('mantém a mensagem de envio da consultora', () => {
+    assert.equal(REPORT_CREATED_MESSAGE, 'Novo relatório enviado com sucesso!');
   });
 });

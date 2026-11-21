@@ -299,6 +299,7 @@ integration('HTTP + PostgreSQL: relatórios mensais', () => {
       const response = await request(
         `${reportsPath()}/${reports.older.id}`,
         ownerToken,
+        ownerToken,
       );
 
       expect(response.status).toBe(200);
