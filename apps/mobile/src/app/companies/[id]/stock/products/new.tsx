@@ -49,11 +49,11 @@ export default function CreateProductScreen() {
       return;
     }
     if (!group) {
-      setErrorMessage('Selecione o grupo do produto.');
+      setErrorMessage('Selecione o grupo de armazenamento.');
       return;
     }
     if (!trimmedUnit) {
-      setErrorMessage('Informe a unidade de medida.');
+      setErrorMessage('Selecione a unidade de medida.');
       return;
     }
 

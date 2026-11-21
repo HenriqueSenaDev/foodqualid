@@ -4,7 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/constants/colors';
 
-export type SelectOption = { value: string; label: string };
+export type SelectOption = { value: string; label: string; shortLabel?: string };
 
 type SelectFieldProps = {
   label: string;
@@ -52,7 +52,7 @@ export function SelectField({
             {required ? <Text style={styles.asterisk}> *</Text> : null}
           </Text>
           <Text style={[styles.value, !selectedOption && styles.placeholder]} numberOfLines={1}>
-            {selectedOption?.label ?? placeholder}
+            {selectedOption?.shortLabel ?? selectedOption?.label ?? placeholder}
           </Text>
         </View>
         <MaterialCommunityIcons name="chevron-down" size={22} color={colors.brandDeep} />

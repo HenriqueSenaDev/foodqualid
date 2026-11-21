@@ -5,6 +5,7 @@ import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, ButtonGroup } from '@/components/button';
 import { SelectField } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
+import { unitOfMeasureOptions } from '@/lib/product-units';
 import { ProductGroup, PRODUCT_GROUPS } from '@/lib/products';
 import { colors } from '@/constants/colors';
 
@@ -72,40 +73,38 @@ export function ProductFields({
           ) : null}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>INFORMAÇÕES DO PRODUTO</Text>
+            <Text style={styles.sectionTitle}>INFORMAÇÕES</Text>
             <TextField
-              label="Nome"
+              label="Nome do produto"
               required
               variant="light"
               value={name}
               onChangeText={onNameChange}
               maxLength={120}
               showLimitReached
-              placeholder="Ex: Arroz branco"
+              placeholder="Ex: Requeijão"
             />
 
             <SelectField
-              label="Grupo"
+              label="Grupo de armazenamento"
               required
               value={group}
               options={PRODUCT_GROUPS}
               onChange={(value) => onGroupChange(value as ProductGroup)}
-              placeholder="Selecione um grupo"
+              placeholder="Selecione o grupo de armazenamento"
             />
 
-            <TextField
+            <SelectField
               label="Unidade de medida"
               required
-              variant="light"
-              value={unitOfMeasure}
-              onChangeText={onUnitOfMeasureChange}
-              maxLength={30}
-              showLimitReached
-              placeholder="Ex: kg, L ou unidade"
+              value={unitOfMeasure || null}
+              options={unitOfMeasureOptions(unitOfMeasure)}
+              onChange={onUnitOfMeasureChange}
+              placeholder="Selecione a unidade de medida"
             />
 
             <TextField
-              label="Observações (opcional)"
+              label="Observações"
               variant="light"
               value={observations}
               onChangeText={onObservationsChange}
@@ -114,7 +113,7 @@ export function ProductFields({
               multiline
               scrollEnabled={false}
               textAlignVertical="top"
-              placeholder="Observações sobre o produto..."
+              placeholder="Instruções/dicas de manuseio e armazenamento"
               style={styles.observationsInput}
               onFocus={() => {
                 observationsFocused.current = true;
