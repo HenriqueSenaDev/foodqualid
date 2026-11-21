@@ -14,7 +14,7 @@ import { colors } from '@/constants/colors';
 import { signIn } from '@/lib/auth';
 import { byteLength, EMAIL_MAX_LENGTH, PASSWORD_MAX_BYTES } from '@/lib/credentials';
 import { setAuthorizationHeader, toApiError } from '@/lib/http-client';
-import { saveTokens } from '@/lib/session';
+import { saveTokens, saveUserFullName } from '@/lib/session';
 
 const loginSchema = z.object({
   email: z
@@ -62,6 +62,7 @@ export default function LoginScreen() {
       const { accessToken, refreshToken, user } = await signIn(email, password);
 
       await saveTokens(accessToken, refreshToken);
+      await saveUserFullName(user.fullName);
       setAuthorizationHeader(accessToken);
       if (user.role === 'CONSULTANT') {
         router.replace('/consultant-home');
