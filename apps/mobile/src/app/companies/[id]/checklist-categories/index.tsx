@@ -232,7 +232,7 @@ export default function ChecklistCategoriesScreen() {
   const renderHeader = () => (
     <View style={styles.headerSection}>
       <View style={styles.titleRow}>
-        <Text style={styles.title}>CHECKLISTS</Text>
+        <Text style={styles.title}>HISTÓRICO</Text>
         <Button
           label="Nova inspeção"
           variant="primary"
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
     borderColor: '#E8E8E8',
     borderRadius: 8,
     borderWidth: 1,
-    marginBottom: 12,
+    marginBottom: 6,
     marginHorizontal: 20,
     padding: 16,
   },
