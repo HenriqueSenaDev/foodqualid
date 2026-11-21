@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   BackHandler,
   FlatList,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -15,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
+import { ChecklistCategoryDeleteModal } from '@/components/checklist-category-delete-modal';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
 import { SecondaryHeader } from '@/components/secondary-header';
@@ -81,6 +83,11 @@ export default function ChecklistCategoriesScreen() {
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState<ChecklistCategoryListItem | null>(null);
+  const currentCompanyName =
+    (state.status === 'success' ? state.companyName : null) ??
+    companyNameParam ??
+    undefined;
 
   const fetchData = useCallback(async () => {
     if (isEmployee || !companyId) return;
@@ -198,6 +205,22 @@ export default function ChecklistCategoriesScreen() {
     }
   }, [companyId]);
 
+  const handleOpenCategory = useCallback((category: ChecklistCategoryListItem) => {
+    router.push({
+      pathname: `/companies/${companyId}/checklist-categories/${category.id}` as any,
+      params: currentCompanyName ? { companyName: currentCompanyName } : {},
+    } as any);
+  }, [companyId, currentCompanyName, router]);
+
+  const handleDeleteCategory = useCallback((category: ChecklistCategoryListItem) => {
+    setCategoryToDelete(category);
+  }, []);
+
+  const handleCategoryDeleted = useCallback(() => {
+    setCategoryToDelete(null);
+    void fetchData();
+  }, [fetchData]);
+
   const handleBack = useCallback(() => {
     router.replace(isEmployee
       ? { pathname: '/home', params: { role: 'EMPLOYEE', id: companyId, ...(companyNameParam ? { companyName: companyNameParam } : {}) } }
@@ -223,11 +246,6 @@ export default function ChecklistCategoriesScreen() {
       };
     }, [fetchData, handleBack]),
   );
-
-  const currentCompanyName =
-    (state.status === 'success' ? state.companyName : null) ??
-    companyNameParam ??
-    undefined;
 
   const renderHeader = () => (
     <View style={styles.headerSection}>
@@ -390,11 +408,31 @@ export default function ChecklistCategoriesScreen() {
           data={state.categories.error ? [] : state.categories.items}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <View style={styles.card}>
-              <Text style={styles.cardName}>{item.name}</Text>
-              <Text style={styles.cardCount}>
-                {item.itemsCount} {item.itemsCount === 1 ? 'item' : 'itens'}
-              </Text>
+            <View style={[styles.card, styles.categoryCard]}>
+              <View style={styles.categoryCardContent}>
+                <Text style={styles.cardName}>{item.name}</Text>
+                <Text style={[styles.cardCount, styles.categoryCardCount]}>
+                  {item.itemsCount} {item.itemsCount === 1 ? 'item' : 'itens'}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Editar categoria ${item.name}`}
+                hitSlop={10}
+                onPress={() => handleOpenCategory(item)}
+                style={styles.categoryActionButton}
+              >
+                <MaterialCommunityIcons name="square-edit-outline" size={22} color={colors.brandDeep} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Excluir categoria ${item.name}`}
+                hitSlop={10}
+                onPress={() => handleDeleteCategory(item)}
+                style={styles.categoryActionButton}
+              >
+                <MaterialCommunityIcons name="trash-can-outline" size={22} color={colors.danger} />
+              </Pressable>
             </View>
           )}
           ListHeaderComponent={renderHeader}
@@ -431,6 +469,13 @@ export default function ChecklistCategoriesScreen() {
         visible={isToastVisible}
         onDismiss={handleDismissToast}
         aboveBottomNavigation
+      />
+      <ChecklistCategoryDeleteModal
+        visible={categoryToDelete !== null}
+        companyId={companyId}
+        category={categoryToDelete}
+        onCancel={() => setCategoryToDelete(null)}
+        onDeleted={handleCategoryDeleted}
       />
     </View>
   );
@@ -476,9 +521,23 @@ const styles = StyleSheet.create({
     borderColor: '#E8E8E8',
     borderRadius: 8,
     borderWidth: 1,
-    marginBottom: 12,
+    marginBottom: 6,
     marginHorizontal: 20,
     padding: 16,
+  },
+  categoryCardContent: {
+    flex: 1,
+  },
+  categoryCard: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 4,
+  },
+  categoryActionButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 40,
+    minWidth: 36,
   },
   cardName: {
     color: colors.textDark,
@@ -489,6 +548,9 @@ const styles = StyleSheet.create({
     color: colors.textDarkMuted,
     fontSize: 12,
     marginTop: 4,
+  },
+  categoryCardCount: {
+    marginTop: 2,
   },
   loadingContainer: {
     alignItems: 'center',
