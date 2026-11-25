@@ -9,4 +9,5 @@ export const CONSULTANT_SUCCESS_MESSAGES = {
   companyArchived: 'Empresa arquivada com sucesso',
   companyUnarchived: 'Empresa reativada com sucesso',
   monthlyReportCreated: 'Novo Relatório enviado com sucesso',
+  monthlyReportDeleted: 'Relatório excluído com sucesso',
 } as const;
