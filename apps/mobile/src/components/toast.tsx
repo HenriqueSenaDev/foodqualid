@@ -15,6 +15,7 @@ type ToastProps = {
   onDismiss: () => void;
   aboveBottomNavigation?: boolean;
   icon?: ComponentProps<typeof MaterialCommunityIcons>['name'];
+  inline?: boolean;
 };
 
 export function Toast({
@@ -23,6 +24,7 @@ export function Toast({
   onDismiss,
   aboveBottomNavigation = false,
   icon = 'checkbox-marked-outline',
+  inline = false,
 }: ToastProps) {
   const insets = useSafeAreaInsets();
 
@@ -37,6 +39,15 @@ export function Toast({
 
   if (!visible) {
     return null;
+  }
+
+  if (inline) {
+    return (
+      <View accessibilityLiveRegion="polite" style={[styles.container, styles.inline]}>
+        <MaterialCommunityIcons name={icon} size={20} color={colors.toastText} />
+        <Text style={styles.message}>{message}</Text>
+      </View>
+    );
   }
 
   return (
@@ -80,6 +91,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     position: 'absolute',
     right: 20,
+  },
+  inline: {
+    left: 0,
+    position: 'relative',
+    right: 0,
   },
   message: {
     color: colors.toastText,
