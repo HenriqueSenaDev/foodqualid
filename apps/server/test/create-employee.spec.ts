@@ -123,7 +123,7 @@ describe('E6.1 cadastro de funcionário', () => {
     const passwordHash = prisma.user.create.mock.calls[0][0].data
       .password as string;
     const html = mailer.sendMail.mock.calls[0][0].html as string;
-    const temporaryPassword = /Senha temporária:<\/strong> ([^<]+)/
+    const temporaryPassword = /Senha tempor(?:á|&aacute;)ria:<\/strong> ([^<]+)/
       .exec(html)?.[1]
       .replace(/&amp;/g, '&')
       .replace(/&lt;/g, '<')

@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
+import { DeleteMonthlyReportModal } from '@/components/delete-monthly-report-modal';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
@@ -32,6 +33,7 @@ import { useRouteToast } from '@/lib/use-route-toast';
 
 const TOAST_MESSAGES = {
   created: CONSULTANT_SUCCESS_MESSAGES.monthlyReportCreated,
+  deleted: CONSULTANT_SUCCESS_MESSAGES.monthlyReportDeleted,
 };
 
 type ScreenState =
@@ -102,9 +104,13 @@ export default function MonthlyReportsScreen() {
   const resolvedAddress = companyAddressParam ?? addressParam;
 
   const toast = useRouteToast(TOAST_MESSAGES);
+  const showToast = toast.show;
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [reportToDelete, setReportToDelete] = useState<MonthlyReportListItem | null>(
+    null,
+  );
 
   const fetchReports = useCallback(async () => {
     if (!companyId) return;
@@ -143,6 +149,7 @@ export default function MonthlyReportsScreen() {
         reports: response.reports,
       });
     } catch {
+      // keep existing state
     } finally {
       setIsRefreshing(false);
     }
@@ -151,6 +158,24 @@ export default function MonthlyReportsScreen() {
   const handleBack = useCallback(() => {
     router.dismissTo('/consultant-home');
   }, [router]);
+
+  // Chamado só depois que a API confirmou a exclusão.
+  const handleReportDeleted = useCallback(
+    (reportId: string) => {
+      setReportToDelete(null);
+      setState((prevState) =>
+        prevState.status === 'success'
+          ? {
+              ...prevState,
+              reports: prevState.reports.filter((report) => report.id !== reportId),
+            }
+          : prevState,
+      );
+      showToast('deleted');
+      void fetchReports();
+    },
+    [fetchReports, showToast],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -274,23 +299,42 @@ export default function MonthlyReportsScreen() {
 
                 <View style={styles.cardActions}>
                   <StatusBadge status={item.status} />
-                  {item.file.downloadUrl ? (
+                  <View style={styles.iconRow}>
+                    {item.file.downloadUrl ? (
+                      <Pressable
+                        onPress={() => handleOpenFile(item.file.downloadUrl)}
+                        hitSlop={8}
+                        style={({ pressed }) => [
+                          styles.actionButton,
+                          pressed && styles.actionButtonPressed,
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityLabel="Visualizar arquivo do relatório"
+                      >
+                        <MaterialCommunityIcons
+                          name="eye-outline"
+                          size={20}
+                          color={colors.brandDeep}
+                        />
+                      </Pressable>
+                    ) : null}
                     <Pressable
-                      onPress={() => handleOpenFile(item.file.downloadUrl)}
+                      onPress={() => setReportToDelete(item)}
                       hitSlop={8}
                       style={({ pressed }) => [
                         styles.actionButton,
                         pressed && styles.actionButtonPressed,
                       ]}
-                      accessibilityLabel="Visualizar arquivo do relatório"
+                      accessibilityRole="button"
+                      accessibilityLabel={`Excluir relatório ${item.name}`}
                     >
                       <MaterialCommunityIcons
-                        name="eye-outline"
+                        name="trash-can-outline"
                         size={20}
-                        color={colors.brandDeep}
+                        color={colors.danger}
                       />
                     </Pressable>
-                  ) : null}
+                  </View>
                 </View>
               </View>
             </View>
@@ -319,6 +363,15 @@ export default function MonthlyReportsScreen() {
           companyName={currentCompanyName}
           companyAddress={resolvedAddress}
           activeTab="reports"
+        />
+      ) : null}
+
+      {companyId ? (
+        <DeleteMonthlyReportModal
+          companyId={companyId}
+          report={reportToDelete}
+          onCancel={() => setReportToDelete(null)}
+          onDeleted={handleReportDeleted}
         />
       ) : null}
 
@@ -414,8 +467,12 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     textAlign: 'center',
   },
-  actionButton: {
+  iconRow: {
     alignSelf: 'flex-end',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  actionButton: {
     alignItems: 'center',
     borderRadius: 6,
     height: 28,
