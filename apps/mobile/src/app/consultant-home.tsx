@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,8 +13,18 @@ import { Spinner } from '@/components/spinner';
 import { UnarchiveCompanyModal } from '@/components/unarchive-company-modal';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
+import { CONSULTANT_SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { CompanyListItem, listCompanies } from '@/lib/companies';
 import { ApiError } from '@/lib/http-client';
+import { useRouteToast } from '@/lib/use-route-toast';
+
+// `created` e `archived` chegam pela rota (cadastro e arquivamento);
+// `unarchived` é definido nesta tela após reativar uma empresa.
+const TOAST_MESSAGES = {
+  created: CONSULTANT_SUCCESS_MESSAGES.companyCreated,
+  archived: CONSULTANT_SUCCESS_MESSAGES.companyArchived,
+  unarchived: CONSULTANT_SUCCESS_MESSAGES.companyUnarchived,
+};
 
 type Tab = 'active' | 'archived';
 
@@ -26,14 +36,8 @@ type ScreenState =
 export default function ConsultantHomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { created } = useLocalSearchParams<{ created?: string }>();
-  const [dismissedCreated, setDismissedCreated] = useState<string | null>(null);
-  const isToastVisible = Boolean(created) && created !== dismissedCreated;
-
-  const handleDismissToast = useCallback(
-    () => setDismissedCreated(created ?? null),
-    [created],
-  );
+  const toast = useRouteToast(TOAST_MESSAGES);
+  const showToast = toast.show;
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [tab, setTab] = useState<Tab>('active');
@@ -65,8 +69,9 @@ export default function ConsultantHomeScreen() {
 
   const handleUnarchived = useCallback(() => {
     setCompanyToUnarchive(null);
+    showToast('unarchived');
     void fetchCompanies();
-  }, [fetchCompanies]);
+  }, [fetchCompanies, showToast]);
 
   const renderTab = (value: Tab, label: string) => {
     const isSelected = tab === value;
@@ -184,11 +189,7 @@ export default function ConsultantHomeScreen() {
         onUnarchived={handleUnarchived}
       />
 
-      <Toast
-        message="Empresa cadastrada com sucesso"
-        visible={isToastVisible}
-        onDismiss={handleDismissToast}
-      />
+      <Toast message={toast.message} visible={toast.visible} onDismiss={toast.dismiss} />
     </View>
   );
 }

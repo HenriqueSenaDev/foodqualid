@@ -21,12 +21,18 @@ import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
+import { CONSULTANT_SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { ApiError } from '@/lib/http-client';
 import {
   listMonthlyReports,
   MonthlyReportListItem,
   MonthlyReportStatus,
 } from '@/lib/monthly-reports';
+import { useRouteToast } from '@/lib/use-route-toast';
+
+const TOAST_MESSAGES = {
+  created: CONSULTANT_SUCCESS_MESSAGES.monthlyReportCreated,
+};
 
 type ScreenState =
   | { status: 'loading' }
@@ -86,24 +92,16 @@ export default function MonthlyReportsScreen() {
     companyName: companyNameParam,
     address: addressParam,
     companyAddress: companyAddressParam,
-    created,
   } = useLocalSearchParams<{
     id: string;
     companyName?: string;
     address?: string;
     companyAddress?: string;
-    created?: string;
   }>();
 
   const resolvedAddress = companyAddressParam ?? addressParam;
 
-  const [dismissedCreated, setDismissedCreated] = useState<string | null>(null);
-  const isToastVisible = Boolean(created) && created !== dismissedCreated;
-
-  const handleDismissToast = useCallback(
-    () => setDismissedCreated(created ?? null),
-    [created],
-  );
+  const toast = useRouteToast(TOAST_MESSAGES);
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -145,7 +143,6 @@ export default function MonthlyReportsScreen() {
         reports: response.reports,
       });
     } catch {
-      // keep existing state
     } finally {
       setIsRefreshing(false);
     }
@@ -326,9 +323,9 @@ export default function MonthlyReportsScreen() {
       ) : null}
 
       <Toast
-        message="Novo relatório enviado com sucesso!"
-        visible={isToastVisible}
-        onDismiss={handleDismissToast}
+        message={toast.message}
+        visible={toast.visible}
+        onDismiss={toast.dismiss}
         aboveBottomNavigation
       />
     </View>

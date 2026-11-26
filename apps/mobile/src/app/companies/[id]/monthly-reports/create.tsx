@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   BackHandler,
   KeyboardAvoidingView,
@@ -67,6 +67,8 @@ export default function CreateMonthlyReportScreen() {
   const [status, setStatus] = useState<MonthlyReportStatus>('SATISFACTORY');
   const [isStatusModalVisible, setIsStatusModalVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Evita dois envios (e dois toasts) num toque duplo antes do botão travar.
+  const isSubmittingRef = useRef(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handlePickDocument = async () => {
@@ -105,7 +107,7 @@ export default function CreateMonthlyReportScreen() {
   };
 
   const handleSubmit = async () => {
-    if (!companyId) return;
+    if (!companyId || isSubmittingRef.current) return;
 
     const trimmedName = name.trim();
     if (!trimmedName) {
@@ -119,6 +121,7 @@ export default function CreateMonthlyReportScreen() {
     }
 
     setErrorMessage(null);
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -128,6 +131,7 @@ export default function CreateMonthlyReportScreen() {
         file: selectedFile,
       });
 
+      // Só volta para a lista após a API confirmar; `created` é único por envio.
       router.dismissTo({
         pathname: `/companies/${companyId}/monthly-reports` as any,
         params: {
@@ -142,6 +146,7 @@ export default function CreateMonthlyReportScreen() {
           : 'Não foi possível cadastrar o relatório. Tente novamente.';
       setErrorMessage(message);
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
