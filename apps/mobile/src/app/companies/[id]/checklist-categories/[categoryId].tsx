@@ -49,6 +49,7 @@ export default function EditChecklistCategoryScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const goBack = useCallback(() => {
     router.dismissTo({
@@ -57,23 +58,32 @@ export default function EditChecklistCategoryScreen() {
     } as any);
   }, [companyId, companyName, router]);
 
-  const loadCategory = useCallback(async () => {
+  useEffect(() => {
     if (!companyId || !categoryId) return;
+    let active = true;
+    getChecklistCategory(companyId, categoryId)
+      .then((result) => {
+        if (!active) return;
+        setCategory(result);
+        setName(result.name);
+        setItems(result.items.map((item) => ({ id: item.id, statement: item.statement })));
+        setLoading(false);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setErrorMessage(error instanceof ApiError ? error.message : 'Não foi possível carregar a categoria.');
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [categoryId, companyId, attempt]);
+
+  const loadCategory = useCallback(() => {
     setLoading(true);
     setErrorMessage(null);
-    try {
-      const result = await getChecklistCategory(companyId, categoryId);
-      setCategory(result);
-      setName(result.name);
-      setItems(result.items.map((item) => ({ id: item.id, statement: item.statement })));
-    } catch (error) {
-      setErrorMessage(error instanceof ApiError ? error.message : 'Não foi possível carregar a categoria.');
-    } finally {
-      setLoading(false);
-    }
-  }, [categoryId, companyId]);
-
-  useEffect(() => { void loadCategory(); }, [loadCategory]);
+    setAttempt((current) => current + 1);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -137,7 +147,7 @@ export default function EditChecklistCategoryScreen() {
       ) : errorMessage && !category ? (
         <View style={styles.centered}>
           <Text style={styles.errorText}>{errorMessage}</Text>
-          <Button label="Tentar novamente" variant="outline-dark" onPress={() => void loadCategory()} />
+          <Button label="Tentar novamente" variant="outline-dark" onPress={loadCategory} />
         </View>
       ) : (
         <View ref={viewportRef} onLayout={onViewportLayout} style={styles.formArea}>
