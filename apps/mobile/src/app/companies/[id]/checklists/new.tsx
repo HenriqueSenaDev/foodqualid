@@ -146,13 +146,17 @@ export default function NewChecklistScreen() {
       const subscription = BackHandler.addEventListener(
         'hardwareBackPress',
         () => {
+          if (showSummary) {
+            setShowSummary(false);
+            return true;
+          }
           goBackToList();
           return true;
         },
       );
 
       return () => subscription.remove();
-    }, [goBackToList]),
+    }, [goBackToList, showSummary]),
   );
 
   const selectType = (itemId: string, type: ChecklistAnswerType) => {
