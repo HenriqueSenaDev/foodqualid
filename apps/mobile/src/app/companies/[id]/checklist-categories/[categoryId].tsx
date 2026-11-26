@@ -45,6 +45,7 @@ export default function EditChecklistCategoryScreen() {
   }>();
   const [category, setCategory] = useState<ChecklistCategoryDetail | null>(null);
   const [name, setName] = useState('');
+  const [notes, setNotes] = useState('');
   const [items, setItems] = useState<ItemFormValue[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -66,6 +67,7 @@ export default function EditChecklistCategoryScreen() {
         if (!active) return;
         setCategory(result);
         setName(result.name);
+        setNotes(result.notes ?? '');
         setItems(result.items.map((item) => ({ id: item.id, statement: item.statement })));
         setLoading(false);
       })
@@ -119,6 +121,7 @@ export default function EditChecklistCategoryScreen() {
     try {
       await updateChecklistCategory(companyId, categoryId, {
         name: name.trim(),
+        notes,
         items: validItems,
       });
       goBack();
@@ -173,6 +176,16 @@ export default function EditChecklistCategoryScreen() {
               maxLength={60}
               showLimitReached
               placeholder="Ex: Higiene e manipulação"
+            />
+            <TextField
+              label="Observações (opcional)"
+              variant="light"
+              value={notes}
+              onChangeText={setNotes}
+              onFocus={onInputFocus}
+              maxLength={255}
+              showLimitReached
+              placeholder="Observações sobre a categoria..."
             />
           </View>
 
