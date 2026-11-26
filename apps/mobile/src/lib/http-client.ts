@@ -1,6 +1,12 @@
 import axios, { create, InternalAxiosRequestConfig, isAxiosError } from 'axios';
 
-import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './session';
+import {
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  saveTokens,
+  saveUserFullName,
+} from './session';
 
 const NETWORK_ERROR_MESSAGE =
   'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.';
@@ -180,14 +186,16 @@ httpClient.interceptors.response.use(
         const response = await axios.post<{
           accessToken: string;
           refreshToken: string;
+          user?: { fullName?: string };
         }>(
           `${process.env.EXPO_PUBLIC_BASE_URL}/auth/refresh`,
           { refreshToken: currentRefreshToken },
           { headers: { 'Content-Type': 'application/json' } },
         );
 
-        const { accessToken, refreshToken: newRefreshToken } = response.data;
+        const { accessToken, refreshToken: newRefreshToken, user } = response.data;
         await saveTokens(accessToken, newRefreshToken);
+        if (user?.fullName) await saveUserFullName(user.fullName);
         setAuthorizationHeader(accessToken);
 
         if (originalRequest.headers) {

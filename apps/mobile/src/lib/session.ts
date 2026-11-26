@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 const ACCESS_TOKEN_KEY = 'accessToken';
 const REFRESH_TOKEN_KEY = 'refreshToken';
+const USER_FULL_NAME_KEY = 'userFullName';
 const isWeb = Platform.OS === 'web';
 
 async function setItem(key: string, value: string): Promise<void> {
@@ -36,5 +37,17 @@ export function getRefreshToken(): Promise<string | null> {
 }
 
 export async function clearTokens(): Promise<void> {
-  await Promise.all([deleteItem(ACCESS_TOKEN_KEY), deleteItem(REFRESH_TOKEN_KEY)]);
+  await Promise.all([
+    deleteItem(ACCESS_TOKEN_KEY),
+    deleteItem(REFRESH_TOKEN_KEY),
+    deleteItem(USER_FULL_NAME_KEY),
+  ]);
+}
+
+export function saveUserFullName(fullName: string): Promise<void> {
+  return setItem(USER_FULL_NAME_KEY, fullName);
+}
+
+export function getUserFullName(): Promise<string | null> {
+  return getItem(USER_FULL_NAME_KEY);
 }
