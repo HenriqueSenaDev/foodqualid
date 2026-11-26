@@ -3,6 +3,7 @@ import { ProductGroup, Prisma } from '@prisma/client';
 import { TokenPayload } from '../../../../common/auth/jwt.service';
 import { PrismaService } from '../../../../common/database/prisma.service';
 import { ensureProductCompanyAccess } from '../../access';
+import { INVALID_UNIT_OF_MEASURE_MESSAGE, isProductUnitOfMeasure } from '../../units';
 import { UpdateProductDto } from './dto';
 
 export type UpdatedProduct = {
@@ -40,7 +41,12 @@ export class UpdateProductUseCase {
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.group !== undefined) data.group = dto.group;
     if (dto.unitOfMeasure !== undefined) {
-      data.unitOfMeasure = dto.unitOfMeasure.trim();
+      const unitOfMeasure = dto.unitOfMeasure.trim();
+      const keepsCurrentUnit = unitOfMeasure === current.unitOfMeasure;
+      if (!isProductUnitOfMeasure(unitOfMeasure) && !keepsCurrentUnit) {
+        throw new BadRequestException(INVALID_UNIT_OF_MEASURE_MESSAGE);
+      }
+      data.unitOfMeasure = unitOfMeasure;
     }
     if (dto.observations !== undefined) {
       data.observations = dto.observations?.trim() || null;

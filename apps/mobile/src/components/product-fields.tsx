@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, ButtonGroup } from '@/components/button';
-import { SelectField } from '@/components/select-field';
+import { DropdownField } from '@/components/dropdown-field';
 import { TextField } from '@/components/text-field';
+import { unitOfMeasureOptions } from '@/lib/product-units';
 import { ProductGroup, PRODUCT_GROUPS } from '@/lib/products';
 import { colors } from '@/constants/colors';
 
@@ -39,6 +40,7 @@ export function ProductFields({
 }: ProductFieldsProps) {
   const scrollRef = useRef<ScrollView>(null);
   const observationsFocused = useRef(false);
+  const [openDropdown, setOpenDropdown] = useState<'group' | 'unit' | null>(null);
 
   const scrollToObservations = useCallback(() => {
     if (!observationsFocused.current) return;
@@ -72,40 +74,43 @@ export function ProductFields({
           ) : null}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>INFORMAÇÕES DO PRODUTO</Text>
+            <Text style={styles.sectionTitle}>INFORMAÇÕES</Text>
             <TextField
-              label="Nome"
+              label="Nome do produto"
               required
               variant="light"
               value={name}
               onChangeText={onNameChange}
+              onFocus={() => setOpenDropdown(null)}
               maxLength={120}
               showLimitReached
-              placeholder="Ex: Arroz branco"
+              placeholder="Ex: Requeijão"
             />
 
-            <SelectField
-              label="Grupo"
+            <DropdownField
+              label="Grupo de armazenamento"
               required
               value={group}
               options={PRODUCT_GROUPS}
+              open={openDropdown === 'group'}
+              onOpenChange={(open) => setOpenDropdown(open ? 'group' : null)}
               onChange={(value) => onGroupChange(value as ProductGroup)}
-              placeholder="Selecione um grupo"
+              placeholder="Selecione o grupo de armazenamento"
             />
 
-            <TextField
+            <DropdownField
               label="Unidade de medida"
               required
-              variant="light"
-              value={unitOfMeasure}
-              onChangeText={onUnitOfMeasureChange}
-              maxLength={30}
-              showLimitReached
-              placeholder="Ex: kg, L ou unidade"
+              value={unitOfMeasure || null}
+              options={unitOfMeasureOptions(unitOfMeasure)}
+              open={openDropdown === 'unit'}
+              onOpenChange={(open) => setOpenDropdown(open ? 'unit' : null)}
+              onChange={onUnitOfMeasureChange}
+              placeholder="Selecione a unidade de medida"
             />
 
             <TextField
-              label="Observações (opcional)"
+              label="Observações"
               variant="light"
               value={observations}
               onChangeText={onObservationsChange}
@@ -114,9 +119,10 @@ export function ProductFields({
               multiline
               scrollEnabled={false}
               textAlignVertical="top"
-              placeholder="Observações sobre o produto..."
+              placeholder="Instruções/dicas de manuseio e armazenamento"
               style={styles.observationsInput}
               onFocus={() => {
+                setOpenDropdown(null);
                 observationsFocused.current = true;
                 scrollToObservations();
               }}
@@ -154,6 +160,7 @@ const styles = StyleSheet.create({
   },
   section: {
     marginBottom: 4,
+    zIndex: 1,
   },
   sectionTitle: {
     color: colors.brandDeep,

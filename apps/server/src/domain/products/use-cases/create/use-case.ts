@@ -30,7 +30,7 @@ export class CreateProductUseCase {
       data: {
         name: dto.name.trim(),
         group: dto.group,
-        unitOfMeasure: dto.unitOfMeasure.trim(),
+        unitOfMeasure: dto.unitOfMeasure,
         observations: dto.observations?.trim() || null,
         companyId,
       },

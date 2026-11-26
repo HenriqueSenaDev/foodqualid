@@ -3,6 +3,7 @@ import { ChecklistHeader } from '@/components/checklist-header';
 import { ProductFields } from '@/components/product-fields';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
+import { normalizeUnitOfMeasure } from '@/lib/product-units';
 import { listProducts, ProductGroup, updateProduct } from '@/lib/products';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -53,7 +54,7 @@ export default function EditProductScreen() {
         }
         setName(product.name);
         setGroup(product.group);
-        setUnitOfMeasure(product.unitOfMeasure);
+        setUnitOfMeasure(normalizeUnitOfMeasure(product.unitOfMeasure));
         setObservations(product.observations ?? '');
       })
       .catch((error: unknown) => {
@@ -75,11 +76,11 @@ export default function EditProductScreen() {
       return;
     }
     if (!group) {
-      setErrorMessage('Selecione o grupo do produto.');
+      setErrorMessage('Selecione o grupo de armazenamento.');
       return;
     }
     if (!trimmedUnit) {
-      setErrorMessage('Informe a unidade de medida.');
+      setErrorMessage('Selecione a unidade de medida.');
       return;
     }
 

@@ -18,6 +18,7 @@ import {
 
 import { AppHeader } from '@/components/app-header';
 import { Button, ButtonGroup } from '@/components/button';
+import { ChecklistSummary } from '@/components/checklist-summary';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { colors } from '@/constants/colors';
@@ -25,10 +26,12 @@ import {
   ChecklistAnswerType,
   ChecklistPhoto,
   ChecklistTemplate,
+  calculateConformity,
   createChecklist,
   getChecklistTemplate,
 } from '@/lib/checklists';
 import { ApiError } from '@/lib/http-client';
+import { getUserFullName } from '@/lib/session';
 
 type Answer = { type: ChecklistAnswerType; notes: string; photo?: ChecklistPhoto };
 
@@ -60,12 +63,23 @@ export default function NewChecklistScreen() {
   const [categoryIndex, setCategoryIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
+  const [inspectionAt, setInspectionAt] = useState<Date | null>(null);
+  const [responsibleName, setResponsibleName] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [focusedNotesId, setFocusedNotesId] = useState<string | null>(null);
 
   const [attempt, setAttempt] = useState(0);
   const scrollRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getUserFullName().then((fullName) => {
+      if (active) setResponsibleName(fullName);
+    });
+    return () => { active = false; };
+  }, []);
 
   const currentCompanyName =
     (state.status === 'ready' ? state.template.companyName : null) ??
@@ -74,7 +88,7 @@ export default function NewChecklistScreen() {
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [categoryIndex]);
+  }, [categoryIndex, showSummary]);
 
   useEffect(() => {
     if (!companyId) {
@@ -132,13 +146,17 @@ export default function NewChecklistScreen() {
       const subscription = BackHandler.addEventListener(
         'hardwareBackPress',
         () => {
+          if (showSummary) {
+            setShowSummary(false);
+            return true;
+          }
           goBackToList();
           return true;
         },
       );
 
       return () => subscription.remove();
-    }, [goBackToList]),
+    }, [goBackToList, showSummary]),
   );
 
   const selectType = (itemId: string, type: ChecklistAnswerType) => {
@@ -196,15 +214,8 @@ export default function NewChecklistScreen() {
     setAnswers((current) => ({ ...current, [itemId]: { ...current[itemId], notes } }));
   };
 
-  const handleAdvance = async () => {
-    if (!isLastCategory) {
-      setCategoryIndex((index) => index + 1);
-      return;
-    }
-
-    if (!companyId) {
-      return;
-    }
+  const handleSubmitChecklist = async () => {
+    if (!companyId) return;
 
     setSubmitting(true);
     setSubmitError(null);
@@ -237,6 +248,16 @@ export default function NewChecklistScreen() {
     }
   };
 
+  const handleAdvance = () => {
+    if (!isLastCategory) {
+      setCategoryIndex((index) => index + 1);
+      return;
+    }
+    setSubmitError(null);
+    setInspectionAt(new Date());
+    setShowSummary(true);
+  };
+
   const handleCancelOrPrevious = () => {
     if (categoryIndex > 0) {
       setCategoryIndex((index) => index - 1);
@@ -245,6 +266,12 @@ export default function NewChecklistScreen() {
 
     goBackToList();
   };
+
+  const summaryAnswerTypes = Object.values(answers).map((answer) => answer.type);
+  const compliantCount = summaryAnswerTypes.filter((type) => type === 'COMPLIANT').length;
+  const nonCompliantCount = summaryAnswerTypes.filter((type) => type === 'NON_COMPLIANT').length;
+  const notApplicableCount = summaryAnswerTypes.filter((type) => type === 'NOT_APPLICABLE').length;
+  const conformity = calculateConformity(summaryAnswerTypes);
 
   const renderBody = () => {
     if (state.status === 'loading') {
@@ -277,6 +304,23 @@ export default function NewChecklistScreen() {
           </Text>
           <Button label="Voltar" variant="outline-dark" onPress={goBackToList} />
         </View>
+      );
+    }
+
+    if (showSummary) {
+      return (
+        <ChecklistSummary
+          inspectionAt={inspectionAt}
+          responsibleName={responsibleName}
+          compliantCount={compliantCount}
+          nonCompliantCount={nonCompliantCount}
+          notApplicableCount={notApplicableCount}
+          conformity={conformity}
+          submitError={submitError}
+          submitting={submitting}
+          onBack={() => setShowSummary(false)}
+          onSave={() => void handleSubmitChecklist()}
+        />
       );
     }
 
@@ -428,7 +472,7 @@ export default function NewChecklistScreen() {
       <AppHeader />
       <SecondaryHeader
         companyName={currentCompanyName}
-        title="Nova Checklist"
+        title={showSummary ? 'Checklist operacional' : 'Nova Checklist'}
         onBack={goBackToList}
       />
       {renderBody()}
