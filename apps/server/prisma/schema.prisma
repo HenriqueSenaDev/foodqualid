@@ -47,6 +47,7 @@ model User {
 
   stockPortionsCreated StockPortion[] @relation("StockPortionCreatedBy")
   stockLotExitsCreated StockLotExit[] @relation("StockLotExitCreatedBy")
+  stockPortionsExited  StockPortion[] @relation("StockPortionExitedBy")
 
   @@index([companyId])
   @@map("users")
@@ -258,6 +259,7 @@ model StockLot {
 
 enum StockPortionStatus {
   AVAILABLE
+  CONSUMED
 
   @@map("stock_portion_status")
 }
@@ -277,6 +279,9 @@ model StockPortion {
   portionedAt       DateTime           @default(now()) @map("portioned_at")
   createdById       String             @map("created_by_id") @db.Uuid
   createdBy         User               @relation("StockPortionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  exitedAt          DateTime?          @map("exited_at")
+  exitedById        String?            @map("exited_by_id") @db.Uuid
+  exitedBy          User?              @relation("StockPortionExitedBy", fields: [exitedById], references: [id], onDelete: Restrict)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
