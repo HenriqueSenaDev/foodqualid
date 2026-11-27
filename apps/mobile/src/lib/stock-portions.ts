@@ -1,7 +1,7 @@
 import { httpClient, toApiError } from './http-client';
 import type { StockLotProduct } from './stock-lots';
 
-export type StockPortionStatus = 'AVAILABLE';
+export type StockPortionStatus = 'AVAILABLE' | 'CONSUMED';
 
 export type StockPortion = {
   id: string;
@@ -17,6 +17,8 @@ export type StockPortion = {
   status: StockPortionStatus;
   portionedAt: string;
   createdById: string;
+  exitedAt: string | null;
+  exitedById: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -47,5 +49,19 @@ export async function createStockPortion(
     return response.data;
   } catch (error) {
     throw toApiError(error, 'Não foi possível porcionar o lote.');
+  }
+}
+
+export async function exitStockPortion(
+  companyId: string,
+  portionId: string,
+): Promise<StockPortion> {
+  try {
+    const response = await httpClient.post<StockPortion>(
+      `/companies/${companyId}/stock/portions/${portionId}/exit`,
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível registrar a saída da porção.');
   }
 }
