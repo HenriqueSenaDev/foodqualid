@@ -14,10 +14,33 @@ export function validatePortionQuantity(
   value: string,
   availableQuantity: number,
 ): string | undefined {
+  return validateStockQuantity(
+    value,
+    availableQuantity,
+    'Informe a quantidade a porcionar.',
+  );
+}
+
+export function validateLotExitQuantity(
+  value: string,
+  availableQuantity: number,
+): string | undefined {
+  return validateStockQuantity(
+    value,
+    availableQuantity,
+    'Informe a quantidade de saída.',
+  );
+}
+
+export function validateStockQuantity(
+  value: string,
+  availableQuantity: number,
+  emptyMessage: string,
+): string | undefined {
   const normalized = value.trim().replace(',', '.');
 
   if (!normalized) {
-    return 'Informe a quantidade a porcionar.';
+    return emptyMessage;
   }
 
   if (!QUANTITY_PATTERN.test(normalized)) {
