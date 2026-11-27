@@ -13,6 +13,14 @@ import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
 import { UnderConstruction } from '@/components/under-construction';
 import { colors } from '@/constants/colors';
+import { CONSULTANT_SUCCESS_MESSAGES } from '@/constants/success-messages';
+import { useRouteToast } from '@/lib/use-route-toast';
+
+const TOAST_MESSAGES = {
+  checklistUpdated: CONSULTANT_SUCCESS_MESSAGES.checklistUpdated,
+  checklistCreated: 'Checklist registrado com sucesso',
+  created: 'Categoria cadastrada com sucesso',
+} as const;
 
 export default function ChecklistCategoriesScreen() {
   const router = useRouter();
@@ -23,29 +31,21 @@ export default function ChecklistCategoriesScreen() {
     address: addressParam,
     companyAddress: companyAddressParam,
     role,
-    created,
-    checklistCreated,
   } = useLocalSearchParams<{
     id: string;
     companyName?: string;
     address?: string;
     companyAddress?: string;
     role?: string;
-    created?: string;
-    checklistCreated?: string;
   }>();
 
   const [loadedCompanyName, setLoadedCompanyName] = useState<string | undefined>();
-  const [dismissedToast, setDismissedToast] = useState<string | null>(null);
+  const toast = useRouteToast(TOAST_MESSAGES);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const historyRef = useRef<ChecklistSectionHandle>(null);
   const categoriesRef = useRef<ChecklistSectionHandle>(null);
   const currentCompanyName = loadedCompanyName || companyNameParam || undefined;
   const isEmployee = role === 'EMPLOYEE';
-  const toastKey = checklistCreated ?? created;
-  const toastMessage = checklistCreated
-    ? 'Checklist registrado com sucesso'
-    : 'Categoria cadastrada com sucesso';
 
   const handleBack = useCallback(() => {
     router.replace(isEmployee
@@ -104,9 +104,9 @@ export default function ChecklistCategoriesScreen() {
         />
       ) : null}
       <Toast
-        message={toastMessage}
-        visible={Boolean(toastKey) && toastKey !== dismissedToast}
-        onDismiss={() => setDismissedToast(toastKey ?? null)}
+        message={toast.message}
+        visible={toast.visible}
+        onDismiss={toast.dismiss}
         aboveBottomNavigation
       />
     </View>

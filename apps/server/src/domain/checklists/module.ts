@@ -8,6 +8,8 @@ import { GetChecklistController } from './use-cases/detail/controller';
 import { GetChecklistUseCase } from './use-cases/detail/use-case';
 import { GetChecklistTemplateController } from './use-cases/template/controller';
 import { GetChecklistTemplateUseCase } from './use-cases/template/use-case';
+import { UpdateChecklistController } from './use-cases/update/controller';
+import { UpdateChecklistUseCase } from './use-cases/update/use-case';
 
 @Module({
   imports: [AuthModule],
@@ -16,12 +18,14 @@ import { GetChecklistTemplateUseCase } from './use-cases/template/use-case';
     ListChecklistsController,
     GetChecklistTemplateController,
     GetChecklistController,
+    UpdateChecklistController,
   ],
   providers: [
     CreateChecklistUseCase,
     ListChecklistsUseCase,
     GetChecklistUseCase,
     GetChecklistTemplateUseCase,
+    UpdateChecklistUseCase,
   ],
 })
 export class ChecklistsModule {}
