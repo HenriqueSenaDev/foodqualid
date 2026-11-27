@@ -71,6 +71,11 @@ export function formatStockQuantity(quantity: number, unit: string): string {
   return `${quantity.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${unit}`;
 }
 
+export function formatValidityDays(days: number | null): string {
+  if (days === null) return 'Não informada';
+  return `${days} ${days === 1 ? 'dia' : 'dias'}`;
+}
+
 export function formatDateOnlyShort(dateOnly: string): string {
   const [year, month, day] = dateOnly.split('-');
   return `${day}/${month}/${year.slice(-2)}`;
