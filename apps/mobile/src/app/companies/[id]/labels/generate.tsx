@@ -44,17 +44,22 @@ import {
 type LabelState =
   | { status: 'loading' }
   | { status: 'unavailable'; message: string }
+  | { status: 'error'; message: string }
   | { status: 'ready'; label: StockLabel };
 
-function toUnavailableState(error: unknown): LabelState {
+function toLoadErrorState(error: unknown): LabelState {
+  if (error instanceof ApiError && error.status === 404) {
+    return {
+      status: 'unavailable',
+      message: 'Esta operação não está mais disponível para gerar etiqueta.',
+    };
+  }
   return {
-    status: 'unavailable',
+    status: 'error',
     message:
-      error instanceof ApiError && error.status === 404
-        ? 'Esta operação não está mais disponível para gerar etiqueta.'
-        : error instanceof ApiError
-          ? error.message
-          : 'Não foi possível carregar a etiqueta.',
+      error instanceof ApiError
+        ? error.message
+        : 'Não foi possível carregar a etiqueta.',
   };
 }
 
@@ -118,15 +123,19 @@ export default function GenerateLabelsScreen() {
     }, [goBack]),
   );
 
-  useEffect(() => {
+  const loadLabel = useCallback(() => {
     if (!companyId || !operation || !operationId) return;
     getStockLabel(companyId, operation, operationId)
       .then((label) => {
         setLabelState({ status: 'ready', label });
         if (label.copies) setCopies(label.copies);
       })
-      .catch((error) => setLabelState(toUnavailableState(error)));
+      .catch((error) => setLabelState(toLoadErrorState(error)));
   }, [companyId, operation, operationId]);
+
+  useEffect(() => {
+    loadLabel();
+  }, [loadLabel]);
 
   const label = labelState.status === 'ready' ? labelState.label : null;
   const content = useMemo(
@@ -172,7 +181,7 @@ export default function GenerateLabelsScreen() {
             setLabelState({ status: 'ready', label: current });
             if (current.copies) setCopies(current.copies);
           })
-          .catch((reloadError) => setLabelState(toUnavailableState(reloadError)));
+          .catch((reloadError) => setLabelState(toLoadErrorState(reloadError)));
         return;
       }
       setErrorMessage(
@@ -236,6 +245,28 @@ export default function GenerateLabelsScreen() {
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.brandDeep} />
           <Text style={styles.mutedText}>Carregando etiqueta...</Text>
+        </View>
+      ) : labelState.status === 'error' ? (
+        <View style={styles.centered}>
+          <MaterialCommunityIcons
+            name="alert-circle-outline"
+            size={48}
+            color={colors.danger}
+          />
+          <Text style={styles.mutedText}>{labelState.message}</Text>
+          <Button
+            label="Tentar novamente"
+            variant="outline-dark"
+            onPress={() => {
+              setLabelState({ status: 'loading' });
+              loadLabel();
+            }}
+          />
+          <Button
+            label="Voltar ao estoque"
+            variant="outline-dark"
+            onPress={goBack}
+          />
         </View>
       ) : labelState.status === 'unavailable' ? (
         <View style={styles.centered}>
