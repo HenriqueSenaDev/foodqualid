@@ -28,6 +28,7 @@ import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
 import { getProductGroupLabel, listProducts, Product, ProductGroup, PRODUCT_GROUPS } from '@/lib/products';
 import { todayInSaoPaulo } from '@/lib/training-form';
+import { StockLotExit } from '@/lib/stock-lot-exits';
 import { listStockLots, StockLot } from '@/lib/stock-lots';
 import { describeExpiration, ExpirationTone, formatStockQuantity, formatTimestampShort } from '@/lib/stock-portion-form';
 import { listStockPortions, StockPortion } from '@/lib/stock-portions';
@@ -166,11 +167,20 @@ export default function StockScreen() {
       ? state.lots.find((lot) => lot.id === exitLotId) ?? null
       : null;
 
-  const handleLotExited = useCallback(() => {
+  const handleLotExited = useCallback((exit: StockLotExit) => {
     setExitLotId(null);
-    router.setParams({ lotExited: Date.now().toString() });
     void reloadStock();
-  }, [reloadStock, router]);
+    router.push({
+      pathname: `/companies/${companyId}/labels/generate` as any,
+      params: {
+        ...(companyName ? { companyName } : {}),
+        ...(isEmployee ? { role: 'EMPLOYEE' } : {}),
+        operation: 'lot-exit',
+        operationId: exit.id,
+        returnToast: 'lotExited',
+      },
+    } as any);
+  }, [companyId, companyName, isEmployee, reloadStock, router]);
 
   const handlePortionExited = useCallback(() => {
     setPortionToExit(null);

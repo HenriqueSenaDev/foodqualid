@@ -19,6 +19,7 @@ import { StockLotExitModal } from '@/components/stock-lot-exit-modal';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
 import { getProductGroupLabel } from '@/lib/products';
+import { StockLotExit } from '@/lib/stock-lot-exits';
 import { getStockLot, StockLot } from '@/lib/stock-lots';
 import {
   formatDateOnlyShort,
@@ -99,13 +100,21 @@ export default function StockLotDetailsScreen() {
     }, [companyId, lotId, loadLot, goBack]),
   );
 
-  const handleExited = useCallback(() => {
-    setIsExiting(false);
-    router.dismissTo({
-      pathname: `/companies/${companyId}/stock` as any,
-      params: { ...stockParams, lotExited: Date.now().toString() },
-    } as any);
-  }, [companyId, router, stockParams]);
+  const handleExited = useCallback(
+    (exit: StockLotExit) => {
+      setIsExiting(false);
+      router.replace({
+        pathname: `/companies/${companyId}/labels/generate` as any,
+        params: {
+          ...stockParams,
+          operation: 'lot-exit',
+          operationId: exit.id,
+          returnToast: 'lotExited',
+        },
+      } as any);
+    },
+    [companyId, router, stockParams],
+  );
 
   const lot = lotState.status === 'ready' ? lotState.lot : null;
   const unit = lot?.product.unitOfMeasure ?? '';
