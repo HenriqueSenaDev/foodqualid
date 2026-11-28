@@ -1,20 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { MonthlyReportStatus } from '@prisma/client';
+import { Injectable } from '@nestjs/common';
+import { TokenPayload } from '../../../../common/auth/jwt.service';
 import { PrismaService } from '../../../../common/database/prisma.service';
 import { StorageService } from '../../../../shared/storage/storage.service';
+import { requireMonthlyReportReadAccess } from '../../access';
+import {
+  MONTHLY_REPORT_SELECT,
+  MonthlyReportView,
+  presentMonthlyReport,
+} from '../../presenter';
 
-export interface MonthlyReportListItem {
-  id: string;
-  name: string;
-  status: MonthlyReportStatus;
-  createdAt: Date;
-  file: {
-    id: string;
-    size: number;
-    mimetype: string;
-    downloadUrl: string;
-  };
-}
+export type MonthlyReportListItem = MonthlyReportView;
 
 export interface ListMonthlyReportsResponse {
   companyName: string;
@@ -30,63 +25,30 @@ export class ListMonthlyReportsUseCase {
 
   async execute(
     companyId: string,
-    consultantId: string,
+    actor: TokenPayload,
   ): Promise<ListMonthlyReportsResponse> {
-    const company = await this.prisma.company.findFirst({
-      where: {
-        id: companyId,
-        consultantId,
-        deletedAt: null,
-      },
-    });
-
-    if (!company) {
-      throw new NotFoundException('Empresa não encontrada');
-    }
+    const company = await requireMonthlyReportReadAccess(
+      this.prisma,
+      companyId,
+      actor,
+    );
 
     const reports = await this.prisma.monthlyReport.findMany({
       where: {
-        companyId,
+        companyId: company.id,
         deletedAt: null,
       },
-      include: {
-        storageFile: true,
-      },
+      select: MONTHLY_REPORT_SELECT,
       orderBy: {
         createdAt: 'desc',
       },
     });
 
-    const formattedReports = await Promise.all(
-      reports.map(async (report) => {
-        let downloadUrl = '';
-        try {
-          const result = await this.storage.generatePresignedDownloadUrl({
-            key: report.storageFile.externalId,
-          });
-          downloadUrl = result.downloadUrl;
-        } catch {
-          downloadUrl = '';
-        }
-
-        return {
-          id: report.id,
-          name: report.name,
-          status: report.status,
-          createdAt: report.createdAt,
-          file: {
-            id: report.storageFile.id,
-            size: report.storageFile.size,
-            mimetype: report.storageFile.mimetype,
-            downloadUrl,
-          },
-        };
-      }),
-    );
-
     return {
       companyName: company.name,
-      reports: formattedReports,
+      reports: await Promise.all(
+        reports.map((report) => presentMonthlyReport(this.storage, report)),
+      ),
     };
   }
 }

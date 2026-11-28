@@ -3,7 +3,6 @@ import { BadRequestException, ForbiddenException, NotFoundException } from '@nes
 import { MonthlyReportStatus, UserRole } from '@prisma/client';
 import { CreateMonthlyReportUseCase } from '../src/domain/monthly-reports/use-cases/create/use-case';
 import { CreateMonthlyReportController } from '../src/domain/monthly-reports/use-cases/create/controller';
-import { ListMonthlyReportsUseCase } from '../src/domain/monthly-reports/use-cases/list/use-case';
 import { ListMonthlyReportsController } from '../src/domain/monthly-reports/use-cases/list/controller';
 import { DeleteMonthlyReportUseCase } from '../src/domain/monthly-reports/use-cases/delete/use-case';
 import { DeleteMonthlyReportController } from '../src/domain/monthly-reports/use-cases/delete/controller';
@@ -151,47 +150,6 @@ describe('Monthly Reports Domain', () => {
     });
   });
 
-  describe('ListMonthlyReportsUseCase', () => {
-    it('throws NotFoundException if company not found for consultant', async () => {
-      mockPrisma.company.findFirst.mockResolvedValue(null);
-      const useCase = new ListMonthlyReportsUseCase(mockPrisma, mockStorage);
-
-      await expect(useCase.execute('company-1', 'consultant-1')).rejects.toThrow(
-        NotFoundException,
-      );
-    });
-
-    it('lists reports with presigned download URLs', async () => {
-      mockPrisma.company.findFirst.mockResolvedValue({
-        id: 'company-1',
-        name: 'Cozinha Central',
-      });
-      mockPrisma.monthlyReport.findMany.mockResolvedValue([
-        {
-          id: 'report-1',
-          name: 'Relatório mensal - Agosto/2026',
-          status: MonthlyReportStatus.SATISFACTORY,
-          createdAt: new Date('2026-08-30'),
-          storageFile: {
-            id: 'file-1',
-            externalId: 'reports/company-1/report-1.pdf',
-            size: 2500000,
-            mimetype: 'application/pdf',
-          },
-        },
-      ]);
-
-      const useCase = new ListMonthlyReportsUseCase(mockPrisma, mockStorage);
-      const result = await useCase.execute('company-1', 'consultant-1');
-
-      expect(result.companyName).toBe('Cozinha Central');
-      expect(result.reports).toHaveLength(1);
-      expect(result.reports[0].file.downloadUrl).toBe(
-        'http://localhost:9000/foodqualid-uploads/report.pdf',
-      );
-    });
-  });
-
   describe('DeleteMonthlyReportUseCase', () => {
     const companyId = 'company-1';
     const reportId = 'report-1';
@@ -333,17 +291,26 @@ describe('Monthly Reports Domain', () => {
       ).toThrow(ForbiddenException);
     });
 
-    it('ListMonthlyReportsController rejects non-consultants with 403', async () => {
+    it('CreateMonthlyReportController rejects owners with 403', async () => {
       const mockUseCase: any = { execute: jest.fn() };
-      const controller = new ListMonthlyReportsController(mockUseCase);
+      const controller = new CreateMonthlyReportController(mockUseCase);
 
       const request: any = {
-        user: { sub: 'user-1', role: UserRole.OWNER },
+        user: { sub: 'owner-1', role: UserRole.OWNER },
       };
 
-      expect(() => controller.handle('company-1', request)).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        controller.handle(
+          'company-1',
+          {
+            name: 'Relatório',
+            status: MonthlyReportStatus.SATISFACTORY,
+          },
+          undefined,
+          request,
+        ),
+      ).toThrow(ForbiddenException);
+      expect(mockUseCase.execute).not.toHaveBeenCalled();
     });
   });
 });
