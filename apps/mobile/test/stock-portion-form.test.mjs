@@ -6,6 +6,7 @@ import {
   formatDateOnlyShort,
   formatStockQuantity,
   formatTimestampShort,
+  formatValidityDays,
   parsePortionQuantity,
   remainingAfterPortion,
   validateLotExitQuantity,
@@ -65,6 +66,12 @@ describe('apresentação do estoque', () => {
   it('formata datas no padrão curto das telas', () => {
     assert.equal(formatDateOnlyShort('2026-11-03'), '03/11/26');
     assert.equal(formatTimestampShort('2026-11-07T02:30:00.000Z'), '06/11/26');
+  });
+
+  it('formata a validade em dias e indica quando não foi informada', () => {
+    assert.equal(formatValidityDays(90), '90 dias');
+    assert.equal(formatValidityDays(1), '1 dia');
+    assert.equal(formatValidityDays(null), 'Não informada');
   });
 
   it('formata quantidade com a unidade do produto', () => {

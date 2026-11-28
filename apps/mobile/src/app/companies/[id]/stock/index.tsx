@@ -300,15 +300,32 @@ export default function StockScreen() {
     </View>
   );
 
+  const stockParams = { ...(companyName ? { companyName } : {}), ...(isEmployee ? { role: 'EMPLOYEE' } : {}) };
+
+  const renderExpiration = (expirationDate: string) => {
+    const expiration = describeExpiration(expirationDate, todayInSaoPaulo());
+    const color = EXPIRATION_COLORS[expiration.tone];
+    return (
+      <View style={styles.expirationLink}>
+        <Text style={[styles.expiration, { color }]}>{expiration.label}</Text>
+        <MaterialCommunityIcons name="chevron-right" size={16} color={color} />
+      </View>
+    );
+  };
+
   const renderLot = (lot: StockLot) => {
-    const expiration = describeExpiration(lot.originalExpirationDate, todayInSaoPaulo());
     const entryDate = new Date(lot.enteredAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
     return (
-      <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Ver detalhes do lote de ${lot.product.name}`}
+        onPress={() => router.push({ pathname: `/companies/${companyId}/stock/lots/${lot.id}` as any, params: stockParams } as any)}
+        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      >
         <View style={styles.cardContent}>
           <View style={styles.lotHeader}>
             <Text style={[styles.cardName, styles.lotName]}>{lot.product.name}</Text>
-            <Text style={[styles.expiration, { color: EXPIRATION_COLORS[expiration.tone] }]}>{expiration.label}</Text>
+            {renderExpiration(lot.originalExpirationDate)}
           </View>
           <Text style={styles.cardSubtitle}>{getProductGroupLabel(lot.product.group)} · {formatQuantity(lot.availableQuantity)} {lot.product.unitOfMeasure}</Text>
           <Text style={[styles.cardMeta, styles.lotEntry]}>Entrada: {entryDate}</Text>
@@ -320,7 +337,7 @@ export default function StockScreen() {
                 icon={<MaterialCommunityIcons name="chart-pie" size={15} color={colors.brandDeep} />}
                 onPress={() => router.push({
                   pathname: `/companies/${companyId}/stock/lots/${lot.id}/portion` as any,
-                  params: { ...(companyName ? { companyName } : {}), ...(isEmployee ? { role: 'EMPLOYEE' } : {}) },
+                  params: stockParams,
                 } as any)}
               />
               <Button
@@ -332,18 +349,22 @@ export default function StockScreen() {
             </View>
           ) : null}
         </View>
-      </View>
+      </Pressable>
     );
   };
 
   const renderPortion = (portion: StockPortion) => {
-    const expiration = describeExpiration(portion.lot.originalExpirationDate, todayInSaoPaulo());
     return (
-      <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Ver detalhes da porção de ${portion.product.name}`}
+        onPress={() => router.push({ pathname: `/companies/${companyId}/stock/portions/${portion.id}` as any, params: stockParams } as any)}
+        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      >
         <View style={styles.cardContent}>
           <View style={styles.lotHeader}>
             <Text style={[styles.cardName, styles.lotName]}>{portion.product.name} · {formatStockQuantity(portion.availableQuantity, portion.product.unitOfMeasure)}</Text>
-            <Text style={[styles.expiration, { color: EXPIRATION_COLORS[expiration.tone] }]}>{expiration.label}</Text>
+            {renderExpiration(portion.lot.originalExpirationDate)}
           </View>
           <View style={styles.portionDates}>
             <Text style={styles.cardMeta}>Origem: lote de {formatTimestampShort(portion.lot.enteredAt)}</Text>
@@ -359,7 +380,7 @@ export default function StockScreen() {
             />
           </View>
         </View>
-      </View>
+      </Pressable>
     );
   };
 
@@ -593,6 +614,7 @@ const styles = StyleSheet.create({
   lotActionSlot: { flex: 1 },
   portionsTitle: { marginTop: 26 },
   expiration: { fontSize: 13, fontWeight: '500', textAlign: 'right', flexShrink: 1 },
+  expirationLink: { alignItems: 'center', flexDirection: 'row', flexShrink: 1 },
   actions: { flexDirection: 'row', gap: 14, marginLeft: 12, alignItems: 'center' },
   actionButton: { borderRadius: 20, padding: 4 },
   pressed: { opacity: 0.55 },

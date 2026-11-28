@@ -65,3 +65,17 @@ export async function exitStockPortion(
     throw toApiError(error, 'Não foi possível registrar a saída da porção.');
   }
 }
+
+export async function getStockPortion(
+  companyId: string,
+  portionId: string,
+): Promise<StockPortion> {
+  try {
+    const response = await httpClient.get<StockPortion>(
+      `/companies/${companyId}/stock/portions/${portionId}`,
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível carregar a porção.');
+  }
+}
