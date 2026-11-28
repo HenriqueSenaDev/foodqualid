@@ -30,17 +30,20 @@ import {
 type LotState =
   | { status: 'loading' }
   | { status: 'unavailable'; message: string }
+  | { status: 'error'; message: string }
   | { status: 'ready'; lot: StockLot };
 
-function toUnavailableState(error: unknown): LotState {
+function toLoadErrorState(error: unknown): LotState {
+  if (error instanceof ApiError && error.status === 404) {
+    return {
+      status: 'unavailable',
+      message: 'Este lote não está mais disponível no estoque.',
+    };
+  }
   return {
-    status: 'unavailable',
+    status: 'error',
     message:
-      error instanceof ApiError && error.status === 404
-        ? 'Este lote não está mais disponível no estoque.'
-        : error instanceof ApiError
-          ? error.message
-          : 'Não foi possível carregar o lote.',
+      error instanceof ApiError ? error.message : 'Não foi possível carregar o lote.',
   };
 }
 
@@ -81,7 +84,7 @@ export default function StockLotDetailsScreen() {
     () =>
       getStockLot(companyId, lotId)
         .then((lot) => setLotState({ status: 'ready', lot }))
-        .catch((error) => setLotState(toUnavailableState(error))),
+        .catch((error) => setLotState(toLoadErrorState(error))),
     [companyId, lotId],
   );
 
@@ -146,6 +149,28 @@ export default function StockLotDetailsScreen() {
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.brandDeep} />
           <Text style={styles.mutedText}>Carregando lote...</Text>
+        </View>
+      ) : lotState.status === 'error' ? (
+        <View style={styles.centered}>
+          <MaterialCommunityIcons
+            name="alert-circle-outline"
+            size={48}
+            color={colors.danger}
+          />
+          <Text style={styles.mutedText}>{lotState.message}</Text>
+          <Button
+            label="Tentar novamente"
+            variant="outline-dark"
+            onPress={() => {
+              setLotState({ status: 'loading' });
+              void loadLot();
+            }}
+          />
+          <Button
+            label="Voltar ao estoque"
+            variant="outline-dark"
+            onPress={goBack}
+          />
         </View>
       ) : lotState.status === 'unavailable' ? (
         <View style={styles.centered}>

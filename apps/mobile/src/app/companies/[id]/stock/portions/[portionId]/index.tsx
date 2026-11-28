@@ -27,17 +27,20 @@ import { getStockPortion, StockPortion } from '@/lib/stock-portions';
 type PortionState =
   | { status: 'loading' }
   | { status: 'unavailable'; message: string }
+  | { status: 'error'; message: string }
   | { status: 'ready'; portion: StockPortion };
 
-function toUnavailableState(error: unknown): PortionState {
+function toLoadErrorState(error: unknown): PortionState {
+  if (error instanceof ApiError && error.status === 404) {
+    return {
+      status: 'unavailable',
+      message: 'Esta porção não está mais disponível no estoque.',
+    };
+  }
   return {
-    status: 'unavailable',
+    status: 'error',
     message:
-      error instanceof ApiError && error.status === 404
-        ? 'Esta porção não está mais disponível no estoque.'
-        : error instanceof ApiError
-          ? error.message
-          : 'Não foi possível carregar a porção.',
+      error instanceof ApiError ? error.message : 'Não foi possível carregar a porção.',
   };
 }
 
@@ -81,7 +84,7 @@ export default function StockPortionDetailsScreen() {
     () =>
       getStockPortion(companyId, portionId)
         .then((portion) => setPortionState({ status: 'ready', portion }))
-        .catch((error) => setPortionState(toUnavailableState(error))),
+        .catch((error) => setPortionState(toLoadErrorState(error))),
     [companyId, portionId],
   );
 
@@ -148,6 +151,28 @@ export default function StockPortionDetailsScreen() {
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.brandDeep} />
           <Text style={styles.mutedText}>Carregando porção...</Text>
+        </View>
+      ) : portionState.status === 'error' ? (
+        <View style={styles.centered}>
+          <MaterialCommunityIcons
+            name="alert-circle-outline"
+            size={48}
+            color={colors.danger}
+          />
+          <Text style={styles.mutedText}>{portionState.message}</Text>
+          <Button
+            label="Tentar novamente"
+            variant="outline-dark"
+            onPress={() => {
+              setPortionState({ status: 'loading' });
+              void loadPortion();
+            }}
+          />
+          <Button
+            label="Voltar ao estoque"
+            variant="outline-dark"
+            onPress={goBack}
+          />
         </View>
       ) : portionState.status === 'unavailable' ? (
         <View style={styles.centered}>
