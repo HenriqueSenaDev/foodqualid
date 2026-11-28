@@ -39,7 +39,21 @@ import {
 type LabelState =
   | { status: 'loading' }
   | { status: 'unavailable'; message: string }
+  | { status: 'error'; message: string }
   | { status: 'ready'; label: StockLabel };
+
+function toLoadErrorState(error: unknown): LabelState {
+  if (error instanceof ApiError && error.status === 404) {
+    return { status: 'unavailable', message: 'Esta etiqueta não foi encontrada.' };
+  }
+  return {
+    status: 'error',
+    message:
+      error instanceof ApiError
+        ? error.message
+        : 'Não foi possível carregar a etiqueta.',
+  };
+}
 
 export default function StockLabelDetailsScreen() {
   const router = useRouter();
@@ -83,22 +97,16 @@ export default function StockLabelDetailsScreen() {
     }, [goBack]),
   );
 
-  useEffect(() => {
+  const loadLabel = useCallback(() => {
     if (!companyId || !labelId) return;
     getStockLabelById(companyId, labelId)
       .then((label) => setLabelState({ status: 'ready', label }))
-      .catch((error) =>
-        setLabelState({
-          status: 'unavailable',
-          message:
-            error instanceof ApiError && error.status === 404
-              ? 'Esta etiqueta não foi encontrada.'
-              : error instanceof ApiError
-                ? error.message
-                : 'Não foi possível carregar a etiqueta.',
-        }),
-      );
+      .catch((error) => setLabelState(toLoadErrorState(error)));
   }, [companyId, labelId]);
+
+  useEffect(() => {
+    loadLabel();
+  }, [loadLabel]);
 
   const label = labelState.status === 'ready' ? labelState.label : null;
   const content = useMemo(
@@ -141,6 +149,24 @@ export default function StockLabelDetailsScreen() {
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.brandDeep} />
           <Text style={styles.mutedText}>Carregando etiqueta...</Text>
+        </View>
+      ) : labelState.status === 'error' ? (
+        <View style={styles.centered}>
+          <MaterialCommunityIcons
+            name="alert-circle-outline"
+            size={48}
+            color={colors.danger}
+          />
+          <Text style={styles.mutedText}>{labelState.message}</Text>
+          <Button
+            label="Tentar novamente"
+            variant="outline-dark"
+            onPress={() => {
+              setLabelState({ status: 'loading' });
+              loadLabel();
+            }}
+          />
+          <Button label="Voltar" variant="outline-dark" onPress={goBack} />
         </View>
       ) : labelState.status === 'unavailable' ? (
         <View style={styles.centered}>
