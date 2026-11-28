@@ -34,9 +34,9 @@ export function getMonthlyReportScreenMode(
     role: 'CONSULTANT',
     isReadOnly: false,
     canCreate: true,
-    // Edição e exclusão ainda não existem no fluxo de relatórios.
+    // Edição ainda não existe no fluxo de relatórios; só a Consultora exclui.
     canEdit: false,
-    canDelete: false,
+    canDelete: true,
     emptyMessage: 'Nenhum relatório enviado.',
   };
 }

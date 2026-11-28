@@ -57,3 +57,17 @@ export async function createStockLot(
     throw toApiError(error, 'Não foi possível registrar a entrada do lote.');
   }
 }
+
+export async function getStockLot(
+  companyId: string,
+  lotId: string,
+): Promise<StockLot> {
+  try {
+    const response = await httpClient.get<StockLot>(
+      `/companies/${companyId}/stock/lots/${lotId}`,
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível carregar o lote.');
+  }
+}

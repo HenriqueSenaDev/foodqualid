@@ -19,11 +19,11 @@ export type ProductPayload = {
 
 export const PRODUCT_GROUPS: { value: ProductGroup; label: string }[] = [
   { value: 'MEAT', label: 'Carnes' },
-  { value: 'FISH', label: 'Pescados' },
-  { value: 'PASTA', label: 'Massas' },
-  { value: 'DAIRY', label: 'Laticínios' },
-  { value: 'PRODUCE', label: 'Hortifruti' },
-  { value: 'IN_USE', label: 'Em uso' },
+  { value: 'FISH', label: 'Peixes' },
+  { value: 'PASTA', label: 'Massas/Prontos' },
+  { value: 'DAIRY', label: 'Laticínios/Frios' },
+  { value: 'PRODUCE', label: 'Hortaliças/Legumes/Frutas' },
+  { value: 'IN_USE', label: 'Produtos em uso' },
 ];
 
 export function getProductGroupLabel(group: ProductGroup): string {

@@ -1,5 +1,6 @@
-import { IsEnum, IsOptional, IsString, Length } from 'class-validator';
+import { IsEnum, IsIn, IsOptional, IsString, Length } from 'class-validator';
 import { ProductGroup } from '@prisma/client';
+import { INVALID_UNIT_OF_MEASURE_MESSAGE, PRODUCT_UNITS_OF_MEASURE } from '../../units';
 
 export class CreateProductDto {
   @IsString()
@@ -9,8 +10,7 @@ export class CreateProductDto {
   @IsEnum(ProductGroup)
   group!: ProductGroup;
 
-  @IsString()
-  @Length(1, 30)
+  @IsIn(PRODUCT_UNITS_OF_MEASURE, { message: INVALID_UNIT_OF_MEASURE_MESSAGE })
   unitOfMeasure!: string;
 
   @IsOptional()

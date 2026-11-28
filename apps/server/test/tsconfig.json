@@ -3,9 +3,8 @@
   "compilerOptions": {
     "rootDir": "..",
     "noEmit": true,
-    "strict": false,
-    "types": ["jest", "node", "multer"]
+    "types": ["node", "multer", "jest"]
   },
-  "include": ["./**/*.ts", "../src/**/*.ts"],
+  "include": ["**/*.ts"],
   "exclude": []
 }

@@ -45,6 +45,12 @@ model User {
   trainings          TrainingParticipant[]
   stockLotsCreated   StockLot[]            @relation("StockLotCreatedBy")
 
+  stockPortionsCreated   StockPortion[] @relation("StockPortionCreatedBy")
+  stockLotExitsCreated   StockLotExit[] @relation("StockLotExitCreatedBy")
+  stockPortionsExited    StockPortion[] @relation("StockPortionExitedBy")
+  stockLabelsCreated     StockLabel[]   @relation("StockLabelCreatedBy")
+  stockLabelsResponsible StockLabel[]   @relation("StockLabelResponsible")
+
   @@index([companyId])
   @@map("users")
 }
@@ -78,6 +84,9 @@ model Company {
   products            Product[]
   trainings           Training[]
   stockLots           StockLot[]
+  stockPortions       StockPortion[]
+  stockLotExits       StockLotExit[]
+  stockLabels         StockLabel[]
 
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
@@ -216,6 +225,12 @@ model Product {
 
   stockLots StockLot[]
 
+  stockPortions StockPortion[]
+
+  stockLotExits StockLotExit[]
+
+  stockLabels StockLabel[]
+
   @@map("products")
 }
 
@@ -235,6 +250,10 @@ model StockLot {
   createdById                 String   @map("created_by_id") @db.Uuid
   createdBy                   User     @relation("StockLotCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
+  portions StockPortion[]
+  exits    StockLotExit[]
+  labels   StockLabel[]
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -242,6 +261,107 @@ model StockLot {
   @@index([companyId, originalExpirationDate])
   @@index([productId])
   @@map("stock_lots")
+}
+
+enum StockPortionStatus {
+  AVAILABLE
+  CONSUMED
+
+  @@map("stock_portion_status")
+}
+
+model StockPortion {
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  lotId     String   @map("lot_id") @db.Uuid
+  lot       StockLot @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  originalQuantity  Decimal            @map("original_quantity") @db.Decimal(12, 2)
+  availableQuantity Decimal            @map("available_quantity") @db.Decimal(12, 2)
+  status            StockPortionStatus @default(AVAILABLE)
+  portionedAt       DateTime           @default(now()) @map("portioned_at")
+  createdById       String             @map("created_by_id") @db.Uuid
+  createdBy         User               @relation("StockPortionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  exitedAt          DateTime?          @map("exited_at")
+  exitedById        String?            @map("exited_by_id") @db.Uuid
+  exitedBy          User?              @relation("StockPortionExitedBy", fields: [exitedById], references: [id], onDelete: Restrict)
+  label             StockLabel?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([companyId, status])
+  @@index([lotId])
+  @@index([productId])
+  @@map("stock_portions")
+}
+
+model StockLotExit {
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  lotId     String   @map("lot_id") @db.Uuid
+  lot       StockLot @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  quantity          Decimal     @db.Decimal(12, 2)
+  remainingQuantity Decimal     @map("remaining_quantity") @db.Decimal(12, 2)
+  exitedAt          DateTime    @default(now()) @map("exited_at")
+  createdById       String      @map("created_by_id") @db.Uuid
+  createdBy         User        @relation("StockLotExitCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  label             StockLabel?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([companyId, exitedAt])
+  @@index([lotId])
+  @@index([productId])
+  @@map("stock_lot_exits")
+}
+
+enum StockLabelSource {
+  PORTIONING
+  OPENING
+
+  @@map("stock_label_source")
+}
+
+model StockLabel {
+  id        String           @id @default(uuid()) @db.Uuid
+  companyId String           @map("company_id") @db.Uuid
+  company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  source    StockLabelSource
+  portionId String?          @unique @map("portion_id") @db.Uuid
+  portion   StockPortion?    @relation(fields: [portionId], references: [id], onDelete: Restrict)
+  lotExitId String?          @unique @map("lot_exit_id") @db.Uuid
+  lotExit   StockLotExit?    @relation(fields: [lotExitId], references: [id], onDelete: Restrict)
+  lotId     String           @map("lot_id") @db.Uuid
+  lot       StockLot         @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  productId String           @map("product_id") @db.Uuid
+  product   Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  quantity               Decimal   @db.Decimal(12, 2)
+  operationAt            DateTime  @map("operation_at")
+  originalExpirationDate DateTime  @map("original_expiration_date") @db.Date
+  validityDays           Int?      @map("validity_days")
+  newExpirationDate      DateTime? @map("new_expiration_date") @db.Date
+  openingValidityDays    Int?      @map("opening_validity_days")
+  copies                 Int
+  responsibleId          String    @map("responsible_id") @db.Uuid
+  responsible            User      @relation("StockLabelResponsible", fields: [responsibleId], references: [id], onDelete: Restrict)
+  createdById            String    @map("created_by_id") @db.Uuid
+  createdBy              User      @relation("StockLabelCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([companyId, createdAt])
+  @@index([lotId])
+  @@index([productId])
+  @@map("stock_labels")
 }
 
 enum TrainingStatus {

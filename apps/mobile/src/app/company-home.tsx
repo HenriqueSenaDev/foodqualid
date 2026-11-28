@@ -8,8 +8,15 @@ import { ArchiveCompanyModal } from '@/components/archive-company-modal';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { CompanyHeader } from '@/components/company-header';
 import { EditCompanyModal } from '@/components/edit-company-modal';
+import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
+import { CONSULTANT_SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { CompanyListItem, listCompanies } from '@/lib/companies';
+import { useRouteToast } from '@/lib/use-route-toast';
+
+const TOAST_MESSAGES = {
+  updated: CONSULTANT_SUCCESS_MESSAGES.companyUpdated,
+};
 
 type CompanyHomeParams = {
   id: string;
@@ -28,6 +35,8 @@ export default function CompanyHomeScreen() {
     address?: string | null;
   } | null>(null);
   const [fetchedAddress, setFetchedAddress] = useState<string | null>(null);
+  const toast = useRouteToast(TOAST_MESSAGES);
+  const showToast = toast.show;
 
   useFocusEffect(
     useCallback(() => {
@@ -68,7 +77,10 @@ export default function CompanyHomeScreen() {
 
   const handleArchived = useCallback(() => {
     setArchiveVisible(false);
-    router.replace('/consultant-home');
+    router.replace({
+      pathname: '/consultant-home',
+      params: { archived: Date.now().toString() },
+    });
   }, [router]);
 
   const handleSaved = useCallback(
@@ -77,8 +89,9 @@ export default function CompanyHomeScreen() {
       setFetchedAddress(updated.address || null);
       setEditVisible(false);
       router.setParams({ name: updated.name, address: updated.address ?? '' });
+      showToast('updated');
     },
-    [router],
+    [router, showToast],
   );
 
   return (
@@ -114,6 +127,13 @@ export default function CompanyHomeScreen() {
         companyId={id}
         onCancel={() => setArchiveVisible(false)}
         onArchived={handleArchived}
+      />
+
+      <Toast
+        message={toast.message}
+        visible={toast.visible}
+        onDismiss={toast.dismiss}
+        aboveBottomNavigation
       />
     </View>
   );

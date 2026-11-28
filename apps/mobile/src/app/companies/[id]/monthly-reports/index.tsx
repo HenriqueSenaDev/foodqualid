@@ -19,9 +19,11 @@ import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { OwnerBottomNav } from '@/components/owner-bottom-nav';
+import { DeleteMonthlyReportModal } from '@/components/delete-monthly-report-modal';
 import { SecondaryHeader } from '@/components/secondary-header';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
+import { CONSULTANT_SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { ApiError } from '@/lib/http-client';
 import {
   describeReportFile,
@@ -134,6 +136,9 @@ export default function MonthlyReportsScreen() {
 
   const [state, setState] = useState<ScreenState>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [reportToDelete, setReportToDelete] = useState<MonthlyReportListItem | null>(
+    null,
+  );
 
   const fetchReports = useCallback(async () => {
     if (!companyId) return;
@@ -195,6 +200,24 @@ export default function MonthlyReportsScreen() {
     }
     router.dismissTo('/consultant-home');
   }, [router, isOwner, companyId, companyNameParam]);
+
+  // Chamado só depois que a API confirmou a exclusão.
+  const handleReportDeleted = useCallback(
+    (reportId: string) => {
+      setReportToDelete(null);
+      setState((prevState) =>
+        prevState.status === 'success'
+          ? {
+              ...prevState,
+              reports: prevState.reports.filter((report) => report.id !== reportId),
+            }
+          : prevState,
+      );
+      showFeedback(CONSULTANT_SUCCESS_MESSAGES.monthlyReportDeleted, 'success');
+      void fetchReports();
+    },
+    [fetchReports, showFeedback],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -320,6 +343,24 @@ export default function MonthlyReportsScreen() {
                 />
               </View>
             )}
+            {mode.canDelete ? (
+              <Pressable
+                onPress={() => setReportToDelete(item)}
+                hitSlop={10}
+                style={({ pressed }) => [
+                  styles.actionButton,
+                  pressed && styles.actionButtonPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`Excluir relatório ${item.name}`}
+              >
+                <MaterialCommunityIcons
+                  name="trash-can-outline"
+                  size={20}
+                  color={colors.danger}
+                />
+              </Pressable>
+            ) : null}
           </View>
         </View>
       </View>
@@ -426,6 +467,15 @@ export default function MonthlyReportsScreen() {
             activeTab="reports"
           />
         )
+      ) : null}
+
+      {companyId && mode.canDelete ? (
+        <DeleteMonthlyReportModal
+          companyId={companyId}
+          report={reportToDelete}
+          onCancel={() => setReportToDelete(null)}
+          onDeleted={handleReportDeleted}
+        />
       ) : null}
     </View>
   );

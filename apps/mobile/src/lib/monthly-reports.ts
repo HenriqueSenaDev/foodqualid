@@ -105,3 +105,14 @@ export async function createMonthlyReport(
     throw toApiError(error, 'Não foi possível enviar o relatório.');
   }
 }
+
+export async function deleteMonthlyReport(
+  companyId: string,
+  reportId: string,
+): Promise<void> {
+  try {
+    await httpClient.delete(`/companies/${companyId}/monthly-reports/${reportId}`);
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível excluir o relatório. Tente novamente.');
+  }
+}

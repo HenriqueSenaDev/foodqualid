@@ -3,6 +3,9 @@ import { BadRequestException, ForbiddenException, NotFoundException } from '@nes
 import { MonthlyReportStatus, UserRole } from '@prisma/client';
 import { CreateMonthlyReportUseCase } from '../src/domain/monthly-reports/use-cases/create/use-case';
 import { CreateMonthlyReportController } from '../src/domain/monthly-reports/use-cases/create/controller';
+import { ListMonthlyReportsController } from '../src/domain/monthly-reports/use-cases/list/controller';
+import { DeleteMonthlyReportUseCase } from '../src/domain/monthly-reports/use-cases/delete/use-case';
+import { DeleteMonthlyReportController } from '../src/domain/monthly-reports/use-cases/delete/controller';
 
 describe('Monthly Reports Domain', () => {
   let mockPrisma: any;
@@ -15,9 +18,13 @@ describe('Monthly Reports Domain', () => {
       },
       storageFile: {
         create: jest.fn(),
+        updateMany: jest.fn(),
       },
       monthlyReport: {
         create: jest.fn(),
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        updateMany: jest.fn(),
       },
       $transaction: jest.fn(async (cb: any) => cb(mockPrisma)),
     };
@@ -143,7 +150,126 @@ describe('Monthly Reports Domain', () => {
     });
   });
 
+  describe('DeleteMonthlyReportUseCase', () => {
+    const companyId = 'company-1';
+    const reportId = 'report-1';
+    const consultantId = 'consultant-1';
+
+    beforeEach(() => {
+      mockPrisma.company.findFirst.mockResolvedValue({ id: companyId });
+      mockPrisma.monthlyReport.findFirst.mockResolvedValue({
+        id: reportId,
+        storageFileId: 'file-1',
+      });
+      mockPrisma.monthlyReport.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.storageFile.updateMany.mockResolvedValue({ count: 1 });
+    });
+
+    it('responde 404 quando a empresa não pertence à consultora', async () => {
+      mockPrisma.company.findFirst.mockResolvedValue(null);
+      const useCase = new DeleteMonthlyReportUseCase(mockPrisma);
+
+      await expect(
+        useCase.execute(companyId, reportId, 'outra-consultora'),
+      ).rejects.toThrow('Empresa não encontrada');
+
+      expect(mockPrisma.company.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: companyId, consultantId: 'outra-consultora', deletedAt: null },
+        }),
+      );
+      expect(mockPrisma.monthlyReport.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('responde 404 quando o relatório não é da empresa ou já foi excluído', async () => {
+      mockPrisma.monthlyReport.findFirst.mockResolvedValue(null);
+      const useCase = new DeleteMonthlyReportUseCase(mockPrisma);
+
+      await expect(useCase.execute(companyId, reportId, consultantId)).rejects.toThrow(
+        'Relatório não encontrado',
+      );
+
+      expect(mockPrisma.monthlyReport.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: reportId, companyId, deletedAt: null },
+        }),
+      );
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('exclui logicamente o relatório e o arquivo na mesma transação', async () => {
+      const useCase = new DeleteMonthlyReportUseCase(mockPrisma);
+
+      await expect(
+        useCase.execute(companyId, reportId, consultantId),
+      ).resolves.toBeUndefined();
+
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.monthlyReport.updateMany).toHaveBeenCalledWith({
+        where: { id: reportId, companyId, deletedAt: null },
+        data: { deletedAt: expect.any(Date) },
+      });
+      expect(mockPrisma.storageFile.updateMany).toHaveBeenCalledWith({
+        where: { id: 'file-1', deletedAt: null },
+        data: { deletedAt: expect.any(Date) },
+      });
+
+      const reportDeletedAt =
+        mockPrisma.monthlyReport.updateMany.mock.calls[0][0].data.deletedAt;
+      const fileDeletedAt =
+        mockPrisma.storageFile.updateMany.mock.calls[0][0].data.deletedAt;
+      expect(fileDeletedAt).toBe(reportDeletedAt);
+    });
+
+    it('não remove o arquivo se outra requisição já excluiu o relatório', async () => {
+      mockPrisma.monthlyReport.updateMany.mockResolvedValue({ count: 0 });
+      const useCase = new DeleteMonthlyReportUseCase(mockPrisma);
+
+      await expect(useCase.execute(companyId, reportId, consultantId)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockPrisma.storageFile.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('propaga a falha ao marcar o arquivo para a transação ser desfeita', async () => {
+      mockPrisma.storageFile.updateMany.mockRejectedValue(new Error('db down'));
+      const useCase = new DeleteMonthlyReportUseCase(mockPrisma);
+
+      await expect(useCase.execute(companyId, reportId, consultantId)).rejects.toThrow(
+        'db down',
+      );
+    });
+  });
+
   describe('Controllers role security', () => {
+    it('DeleteMonthlyReportController rejects non-consultants with 403', () => {
+      const mockUseCase: any = { execute: jest.fn() };
+      const controller = new DeleteMonthlyReportController(mockUseCase);
+
+      for (const role of [UserRole.OWNER, UserRole.EMPLOYEE]) {
+        const request: any = { user: { sub: 'user-1', role } };
+        expect(() => controller.handle('company-1', 'report-1', request)).toThrow(
+          ForbiddenException,
+        );
+      }
+      expect(mockUseCase.execute).not.toHaveBeenCalled();
+    });
+
+    it('DeleteMonthlyReportController passes the consultant id to the use case', async () => {
+      const mockUseCase: any = { execute: jest.fn().mockResolvedValue(undefined) };
+      const controller = new DeleteMonthlyReportController(mockUseCase);
+      const request: any = { user: { sub: 'consultant-1', role: UserRole.CONSULTANT } };
+
+      await controller.handle('company-1', 'report-1', request);
+
+      expect(mockUseCase.execute).toHaveBeenCalledWith(
+        'company-1',
+        'report-1',
+        'consultant-1',
+      );
+    });
+
     it('CreateMonthlyReportController rejects non-consultants with 403', async () => {
       const mockUseCase: any = { execute: jest.fn() };
       const controller = new CreateMonthlyReportController(mockUseCase);

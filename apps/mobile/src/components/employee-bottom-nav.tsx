@@ -57,7 +57,10 @@ export function EmployeeBottomNav({ activeTab = 'home', companyId, companyName, 
       return;
     }
 
-    if (!companyId) return;
+    if (!companyId) {
+      if (tab === 'trainings') router.replace('/employee-trainings' as never);
+      return;
+    }
 
     const params = {
       role: 'EMPLOYEE',
@@ -67,7 +70,7 @@ export function EmployeeBottomNav({ activeTab = 'home', companyId, companyName, 
       tab === 'stock'
         ? `/companies/${companyId}/stock`
         : tab === 'labels'
-          ? `/companies/${companyId}/checklist-categories`
+          ? `/companies/${companyId}/labels`
           : `/companies/${companyId}/trainings`;
 
     router.replace({ pathname: pathname as any, params } as any);

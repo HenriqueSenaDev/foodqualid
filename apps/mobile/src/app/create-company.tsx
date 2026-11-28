@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
@@ -31,6 +31,8 @@ export default function CreateCompanyScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Evita dois cadastros (e dois toasts) num toque duplo antes do botão travar.
+  const isSubmittingRef = useRef(false);
 
   const { control, handleSubmit, reset, setError, formState } = useForm<
     CompanyFormInput,
@@ -52,11 +54,12 @@ export default function CreateCompanyScreen() {
 
   const goToHome = useCallback(() => router.replace('/consultant-home'), [router]);
 
-  const onSubmit = handleSubmit(async (values) => {
+  const submitCompany = async (values: CompanyFormValues) => {
     setSubmitError(null);
 
     try {
       const company = await createCompany(values);
+      // Só navega após a API confirmar; o id identifica esta operação no toast.
       router.replace({
         pathname: '/consultant-home',
         params: { created: company.id },
@@ -80,7 +83,16 @@ export default function CreateCompanyScreen() {
 
       setSubmitError(apiError.messages.join('\n'));
     }
-  });
+  };
+
+  const onSubmit = () => {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+
+    void handleSubmit(submitCompany)().finally(() => {
+      isSubmittingRef.current = false;
+    });
+  };
 
   return (
     <KeyboardAvoidingView

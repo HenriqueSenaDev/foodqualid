@@ -3,11 +3,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../../common/database/prisma.service';
 import { StorageService } from '../../../../shared/storage/storage.service';
 import { CreateChecklistDto } from './dto';
-import { matchesImageSignature, photoExtension } from './photo';
+import { assertValidChecklistPhotos, checklistPhotoKey } from './photo';
 
 export interface CreateChecklistResponse {
   id: string;
@@ -60,7 +59,7 @@ export class CreateChecklistUseCase {
       );
     }
 
-    this.validatePhotos(dto, photos);
+    assertValidChecklistPhotos(dto.answers, photos);
 
     const uploadedKeys: string[] = [];
 
@@ -68,7 +67,7 @@ export class CreateChecklistUseCase {
       const keysByPhotoIndex = new Map<number, string>();
 
       for (const [index, photo] of photos.entries()) {
-        const key = `checklists/${companyId}/${randomUUID()}.${photoExtension(photo.mimetype)}`;
+        const key = checklistPhotoKey(companyId, photo.mimetype);
         await this.storage.uploadFile({
           key,
           body: photo.buffer,
@@ -116,35 +115,6 @@ export class CreateChecklistUseCase {
         uploadedKeys.map((key) => this.storage.deleteFile(key)),
       );
       throw error;
-    }
-  }
-
-  private validatePhotos(
-    dto: CreateChecklistDto,
-    photos: Express.Multer.File[],
-  ): void {
-    const referenced = dto.answers
-      .map((answer) => answer.photoIndex)
-      .filter((index): index is number => index !== undefined);
-
-    const hasInvalidIndex = referenced.some((index) => index >= photos.length);
-    const hasSharedPhoto = new Set(referenced).size !== referenced.length;
-    const hasUnusedPhoto = referenced.length !== photos.length;
-
-    if (hasInvalidIndex || hasSharedPhoto || hasUnusedPhoto) {
-      throw new BadRequestException('Foto sem item correspondente');
-    }
-
-    const hasInvalidPhoto = photos.some(
-      (photo) =>
-        !photoExtension(photo.mimetype) ||
-        !matchesImageSignature(photo.buffer, photo.mimetype),
-    );
-
-    if (hasInvalidPhoto) {
-      throw new BadRequestException(
-        'A foto deve ser uma imagem JPEG, PNG ou WebP',
-      );
     }
   }
 }

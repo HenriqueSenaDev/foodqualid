@@ -39,22 +39,21 @@ describe('relatórios mensais — ações visíveis por perfil', () => {
     assert.equal(mode.emptyMessage, 'Nenhum relatório disponível.');
   });
 
-  it('Consultora mantém o botão de novo relatório', () => {
+  it('Consultora mantém o botão de novo relatório e a exclusão', () => {
     for (const role of ['CONSULTANT', undefined]) {
       const mode = getMonthlyReportScreenMode(role);
 
       assert.equal(mode.role, 'CONSULTANT');
       assert.equal(mode.isReadOnly, false);
       assert.equal(mode.canCreate, true);
+      assert.equal(mode.canDelete, true);
       assert.equal(mode.emptyMessage, 'Nenhum relatório enviado.');
     }
   });
 
-  it('nenhum perfil recebe ações de edição ou exclusão', () => {
+  it('nenhum perfil recebe a ação de edição', () => {
     for (const role of ['OWNER', 'CONSULTANT']) {
-      const mode = getMonthlyReportScreenMode(role);
-      assert.equal(mode.canEdit, false);
-      assert.equal(mode.canDelete, false);
+      assert.equal(getMonthlyReportScreenMode(role).canEdit, false);
     }
   });
 });
