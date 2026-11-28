@@ -170,11 +170,20 @@ export default function PortionStockLotScreen() {
     if (!companyId || !lot) return;
     setIsSubmitting(true);
     try {
-      await createStockPortion(companyId, lot.id, parsedQuantity);
+      const portion = await createStockPortion(
+        companyId,
+        lot.id,
+        parsedQuantity,
+      );
       setIsConfirming(false);
-      router.dismissTo({
-        pathname: `/companies/${companyId}/stock` as any,
-        params: { ...stockParams, portionCreated: Date.now().toString() },
+      router.replace({
+        pathname: `/companies/${companyId}/labels/generate` as any,
+        params: {
+          ...stockParams,
+          operation: 'portion',
+          operationId: portion.id,
+          returnToast: 'portionCreated',
+        },
       } as any);
     } catch (error) {
       setIsConfirming(false);
