@@ -23,7 +23,13 @@ const itemA = '5f0f3b1e-0000-4000-8000-0000000000a1';
 const itemB = '5f0f3b1e-0000-4000-8000-0000000000b2';
 const inspectionAt = new Date('2026-10-14T14:30:00.000Z');
 
-type StoredAnswer = { id: string; itemId: string; storageFileId: string | null };
+type StoredAnswer = {
+  id: string;
+  itemId: string;
+  type: ChecklistAnswerType;
+  notes: string | null;
+  storageFileId: string | null;
+};
 
 function setup(
   options: {
@@ -60,8 +66,20 @@ function setup(
           : {
               id: checklistId,
               answers: [
-                { id: 'answer-a', itemId: itemA, storageFileId: 'old-file' },
-                { id: 'answer-b', itemId: itemB, storageFileId: null },
+                {
+                  id: 'answer-a',
+                  itemId: itemA,
+                  type: ChecklistAnswerType.NON_COMPLIANT,
+                  notes: 'Bancada suja',
+                  storageFileId: 'old-file',
+                },
+                {
+                  id: 'answer-b',
+                  itemId: itemB,
+                  type: ChecklistAnswerType.NON_COMPLIANT,
+                  notes: null,
+                  storageFileId: null,
+                },
               ],
             },
       ),
@@ -248,6 +266,64 @@ describe('editar checklist preenchido', () => {
     ).rejects.toThrow('falha no banco');
 
     expect(storage.deleteFile).toHaveBeenCalledWith(storage.uploadFile.mock.calls[0][0].key);
+  });
+
+  it('ao deixar de ser não conforme, limpa a observação e desvincula a foto salvas', async () => {
+    const { tx, useCase } = setup();
+
+    await useCase.execute(companyId, checklistId, consultantId, {
+      answers: [change(itemA, { type: ChecklistAnswerType.COMPLIANT })],
+    });
+
+    expect(tx.checklistCategoryItemAnswer.update).toHaveBeenCalledWith({
+      where: { id: 'answer-a' },
+      data: {
+        type: 'COMPLIANT',
+        notes: null,
+        storageFile: { disconnect: true },
+      },
+      select: { id: true },
+    });
+    expect(tx.storageFile.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['old-file'] }, deletedAt: null },
+      data: { deletedAt: expect.any(Date) },
+    });
+  });
+
+  it('rejeita observação ou foto em resposta que não é não conforme', async () => {
+    const { storage, tx, useCase } = setup();
+
+    await expect(
+      useCase.execute(companyId, checklistId, consultantId, {
+        answers: [
+          change(itemA, {
+            type: ChecklistAnswerType.NOT_APPLICABLE,
+            notes: 'Não se aplica hoje',
+          }),
+        ],
+      }),
+    ).rejects.toThrow(
+      new BadRequestException(
+        'Observação e foto são permitidas apenas para respostas não conformes',
+      ),
+    );
+
+    await expect(
+      useCase.execute(
+        companyId,
+        checklistId,
+        consultantId,
+        {
+          answers: [
+            change(itemA, { type: ChecklistAnswerType.COMPLIANT, photoIndex: 0 }),
+          ],
+        },
+        [photo()],
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(storage.uploadFile).not.toHaveBeenCalled();
+    expect(tx.checklistCategoryItemAnswer.update).not.toHaveBeenCalled();
   });
 
   it('rejeita foto inválida antes de enviar ao storage', async () => {

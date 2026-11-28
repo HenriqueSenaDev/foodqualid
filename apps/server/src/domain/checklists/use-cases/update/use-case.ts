@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ChecklistAnswerType, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../common/database/prisma.service';
 import { StorageService } from '../../../../shared/storage/storage.service';
 import {
@@ -75,7 +75,15 @@ export class UpdateChecklistUseCase {
       where: { id: checklistId, companyId },
       select: {
         id: true,
-        answers: { select: { id: true, itemId: true, storageFileId: true } },
+        answers: {
+          select: {
+            id: true,
+            itemId: true,
+            type: true,
+            notes: true,
+            storageFileId: true,
+          },
+        },
       },
     });
 
@@ -108,6 +116,19 @@ export class UpdateChecklistUseCase {
     ) {
       throw new BadRequestException(
         'Envie uma nova foto ou remova a atual, não as duas ações',
+      );
+    }
+
+    if (
+      dto.answers.some(
+        (answer) =>
+          (answer.type ?? answersByItem.get(answer.itemId)!.type) !==
+            ChecklistAnswerType.NON_COMPLIANT &&
+          (answer.photoIndex !== undefined || Boolean(answer.notes?.trim())),
+      )
+    ) {
+      throw new BadRequestException(
+        'Observação e foto são permitidas apenas para respostas não conformes',
       );
     }
 
@@ -157,6 +178,17 @@ export class UpdateChecklistUseCase {
             };
           } else if (change.removePhoto && current.storageFileId) {
             data.storageFile = { disconnect: true };
+          }
+
+          if (
+            (change.type ?? current.type) !== ChecklistAnswerType.NON_COMPLIANT
+          ) {
+            if (current.notes !== null) {
+              data.notes = null;
+            }
+            if (current.storageFileId) {
+              data.storageFile = { disconnect: true };
+            }
           }
 
           if (data.storageFile && current.storageFileId) {
