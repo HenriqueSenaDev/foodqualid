@@ -35,7 +35,7 @@ export default function OwnerTrainingsScreen() {
     <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
-      <SecondaryHeader title="Treinamentos da minha empresa" onBack={handleBack} />
+      <SecondaryHeader title="Treinamentos da minha empresa" onBack={handleBack} showBackButton={false} />
       <View style={styles.centered}>
         <Text style={styles.emptyText}>Nenhuma empresa selecionada.</Text>
         <Button label="Voltar ao início" variant="outline-dark" onPress={handleBack} />

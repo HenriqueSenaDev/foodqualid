@@ -401,6 +401,7 @@ export default function MonthlyReportsScreen() {
         companyName={currentCompanyName}
         title="Relatórios"
         onBack={handleBack}
+        showBackButton={false}
       />
 
       {banner ? (

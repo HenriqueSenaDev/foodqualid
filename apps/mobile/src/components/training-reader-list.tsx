@@ -168,7 +168,7 @@ export function TrainingReaderList({
     <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
-      <SecondaryHeader companyName={currentCompanyName} title="Treinamentos" onBack={handleBack} />
+      <SecondaryHeader companyName={currentCompanyName} title="Treinamentos" onBack={handleBack} showBackButton={false} />
 
       {state.status === 'loading' ? (
         <View style={styles.centered}>

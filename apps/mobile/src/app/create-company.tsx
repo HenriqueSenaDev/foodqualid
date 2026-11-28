@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -6,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -109,7 +111,19 @@ export default function CreateCompanyScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>Cadastrar empresa</Text>
+        <View style={styles.titleRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
+            disabled={isSubmitting}
+            hitSlop={12}
+            onPress={goToHome}
+            style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}
+          >
+            <MaterialCommunityIcons name="arrow-left" size={24} color={colors.white} />
+          </Pressable>
+          <Text style={styles.title}>Cadastrar empresa</Text>
+        </View>
         <Text style={styles.subtitle}>
           Insira as informações da empresa e ao cadastrar um convite será enviado ao gestor.
         </Text>
@@ -232,6 +246,21 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: 20,
+  },
+  titleRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  backButton: {
+    alignItems: 'center',
+    borderRadius: 20,
+    justifyContent: 'center',
+    marginLeft: -6,
+    padding: 6,
+  },
+  backPressed: {
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
   },
   title: {
     color: colors.white,

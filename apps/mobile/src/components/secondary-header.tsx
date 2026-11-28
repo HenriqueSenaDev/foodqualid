@@ -19,13 +19,29 @@ export function SecondaryHeader({
   companyName,
   title,
   subtitle,
+  onBack,
+  showBackButton,
   actions,
   onEdit,
   onArchive,
 }: SecondaryHeaderProps) {
+  const canGoBack = Boolean(onBack) && showBackButton !== false;
+
   return (
     <View style={styles.container}>
       <View style={styles.contentRow}>
+        {canGoBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
+            hitSlop={12}
+            onPress={onBack}
+            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          >
+            <MaterialCommunityIcons name="arrow-left" size={24} color={colors.brandDeep} />
+          </Pressable>
+        ) : null}
+
         <View style={styles.titleContainer}>
           {companyName ? (
             <Text style={styles.companyName}>
@@ -94,6 +110,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 12,
+  },
+  backButton: {
+    alignItems: 'center',
+    borderRadius: 20,
+    justifyContent: 'center',
+    marginLeft: -6,
+    padding: 6,
   },
   actionButton: {
     alignItems: 'center',

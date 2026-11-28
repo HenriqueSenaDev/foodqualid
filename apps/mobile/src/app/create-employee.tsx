@@ -79,6 +79,20 @@ export default function CreateEmployeeScreen() {
     }
   }
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace({
+      pathname: '/employees',
+      params: {
+        ...(companyId ? { companyId } : {}),
+        ...(companyName ? { companyName } : {}),
+      },
+    });
+  };
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -89,7 +103,7 @@ export default function CreateEmployeeScreen() {
       <SecondaryHeader
         companyName={companyName}
         title="Cadastrar funcionário"
-        onBack={() => router.back()}
+        onBack={handleBack}
       />
       <ScrollView
         contentContainerStyle={[
@@ -123,7 +137,7 @@ export default function CreateEmployeeScreen() {
           <Button
             label="Cancelar"
             variant="outline"
-            onPress={() => router.back()}
+            onPress={handleBack}
             disabled={isSubmitting}
           />
           <Button

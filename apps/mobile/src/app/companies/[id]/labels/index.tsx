@@ -278,6 +278,7 @@ export default function LabelsScreen() {
         companyName={companyName}
         title="Etiquetas"
         onBack={handleBack}
+        showBackButton={false}
       />
       {state.status === 'loading' ? (
         <View style={styles.centered}>
