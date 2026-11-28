@@ -481,6 +481,7 @@ export default function StockScreen() {
         companyName={companyName}
         title="Estoque"
         onBack={handleBack}
+        showBackButton={false}
       />
 
       {state.status === 'loading' ? (

@@ -127,6 +127,7 @@ export default function EmployeesScreen() {
         companyName={currentCompanyName}
         title="Funcionários"
         onBack={handleBack}
+        showBackButton={false}
       />
       <View style={styles.heading}>
         <Text style={styles.title}>LISTA DE FUNCIONÁRIOS</Text>

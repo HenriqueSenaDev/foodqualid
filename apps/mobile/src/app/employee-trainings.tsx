@@ -42,7 +42,7 @@ export default function EmployeeTrainingsScreen() {
     <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
-      <SecondaryHeader title="Meus Treinamentos" onBack={handleBack} />
+      <SecondaryHeader title="Meus Treinamentos" onBack={handleBack} showBackButton={false} />
       <View style={styles.centered}>
         <Text style={styles.emptyText}>Nenhuma empresa vinculada ao seu usuário no momento.</Text>
         <Button label="Voltar ao início" variant="outline-dark" onPress={handleBack} />

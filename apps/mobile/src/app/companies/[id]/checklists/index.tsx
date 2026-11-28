@@ -68,7 +68,7 @@ export default function OwnerChecklistsScreen() {
     <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
-      <ChecklistHeader companyName={currentCompanyName} title="Checklists" onBack={goHome} />
+      <ChecklistHeader companyName={currentCompanyName} title="Checklists" onBack={goHome} showBackButton={false} />
       <View style={styles.sectionHeading}>
         <Text style={styles.sectionTitle}>HISTÓRICO DE CHECKLISTS</Text>
       </View>

@@ -75,7 +75,7 @@ export default function ChecklistCategoriesScreen() {
       <View style={styles.screen}>
         <StatusBar style="light" />
         <AppHeader />
-        <SecondaryHeader companyName={companyNameParam} title="Checklists" onBack={handleBack} />
+        <SecondaryHeader companyName={companyNameParam} title="Checklists" onBack={handleBack} showBackButton={false} />
         <View style={styles.underConstruction}><UnderConstruction /></View>
         <EmployeeBottomNav activeTab="labels" companyId={companyId} companyName={companyNameParam} />
       </View>
@@ -86,7 +86,7 @@ export default function ChecklistCategoriesScreen() {
     <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
-      <SecondaryHeader companyName={currentCompanyName} title="Checklists" onBack={handleBack} />
+      <SecondaryHeader companyName={currentCompanyName} title="Checklists" onBack={handleBack} showBackButton={false} />
       <ScrollView
         contentContainerStyle={[styles.listContent, { paddingBottom: Math.max(16, insets.bottom + 8) }]}
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} tintColor={colors.brandDeep} colors={[colors.brandDeep]} />}
