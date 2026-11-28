@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  appendUniqueItems,
   buildLabelDocumentHtml,
   buildLabelFileName,
   clampLabelCopies,
@@ -73,5 +74,16 @@ describe('PDF das etiquetas', () => {
     const html = buildLabelDocumentHtml({ ...content, productName: '<b>Queijo & cia</b>' }, 1);
     assert.match(html, /&lt;b&gt;Queijo &amp; cia&lt;\/b&gt;/);
     assert.doesNotMatch(html, /<b>Queijo/);
+  });
+});
+
+describe('páginas das listas de etiquetas', () => {
+  it('junta a próxima página sem repetir itens que já estão na lista', () => {
+    const current = [{ id: 'a' }, { id: 'b' }];
+    const next = [{ id: 'b' }, { id: 'c' }];
+    assert.deepEqual(
+      appendUniqueItems(current, next, (item) => item.id),
+      [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    );
   });
 });

@@ -369,7 +369,7 @@ export default function StockScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Ver detalhes da porção de ${portion.product.name}`}
         onPress={() => router.push({ pathname: `/companies/${companyId}/stock/portions/${portion.id}` as any, params: stockParams } as any)}
-        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.card, !portion.labelId && styles.pendingLabelCard, pressed && styles.pressed]}
       >
         <View style={styles.cardContent}>
           <View style={styles.lotHeader}>
@@ -381,7 +381,23 @@ export default function StockScreen() {
             <Text style={styles.cardMeta}>Porcionado em {formatTimestampShort(portion.portionedAt)}</Text>
           </View>
           <View style={styles.lotActions}>
-            <View style={styles.lotActionSlot} />
+            {portion.labelId ? (
+              <Button
+                label="Ver etiqueta"
+                variant="outline-dark"
+                style={styles.lotAction}
+                icon={<MaterialCommunityIcons name="tag-outline" size={15} color={colors.brandDeep} />}
+                onPress={() => router.push({ pathname: `/companies/${companyId}/labels/${portion.labelId}` as any, params: stockParams } as any)}
+              />
+            ) : (
+              <Button
+                label="Gerar etiqueta"
+                variant="dark"
+                style={styles.lotAction}
+                icon={<MaterialCommunityIcons name="tag-outline" size={15} color={colors.white} />}
+                onPress={() => router.push({ pathname: `/companies/${companyId}/labels/generate` as any, params: { ...stockParams, operation: 'portion', operationId: portion.id } } as any)}
+              />
+            )}
             <Button
               label="Saída"
               style={[styles.lotAction, styles.exitAction]}
@@ -621,7 +637,7 @@ const styles = StyleSheet.create({
   portionAction: { backgroundColor: colors.answerNotApplicable },
   exitAction: { backgroundColor: colors.danger },
   portionDates: { gap: 4, marginTop: 4 },
-  lotActionSlot: { flex: 1 },
+  pendingLabelCard: { borderLeftColor: colors.answerNotApplicable, borderLeftWidth: 4 },
   portionsTitle: { marginTop: 26 },
   expiration: { fontSize: 13, fontWeight: '500', textAlign: 'right', flexShrink: 1 },
   expirationLink: { alignItems: 'center', flexDirection: 'row', flexShrink: 1 },

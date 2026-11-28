@@ -204,8 +204,63 @@ export default function StockPortionDetailsScreen() {
               </View>
             ))}
           </View>
+          {portion && !portion.labelId ? (
+            <View style={styles.notice}>
+              <MaterialCommunityIcons
+                name="alert-outline"
+                size={18}
+                color={colors.brandDeep}
+              />
+              <Text style={styles.noticeText}>
+                Esta porção ainda não tem etiqueta.
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.actions}>
-            <View style={styles.action} />
+            {portion?.labelId ? (
+              <Button
+                label="Ver etiqueta"
+                variant="outline-dark"
+                style={styles.action}
+                icon={
+                  <MaterialCommunityIcons
+                    name="tag-outline"
+                    size={16}
+                    color={colors.brandDeep}
+                  />
+                }
+                onPress={() =>
+                  router.push({
+                    pathname: `/companies/${companyId}/labels/${portion.labelId}` as any,
+                    params: stockParams,
+                  } as any)
+                }
+              />
+            ) : (
+              <Button
+                label="Gerar etiqueta"
+                variant="dark"
+                style={styles.action}
+                icon={
+                  <MaterialCommunityIcons
+                    name="tag-outline"
+                    size={16}
+                    color={colors.white}
+                  />
+                }
+                onPress={() =>
+                  router.push({
+                    pathname: `/companies/${companyId}/labels/generate` as any,
+                    params: {
+                      ...stockParams,
+                      operation: 'portion',
+                      operationId: portionId,
+                      returnTo: 'back',
+                    },
+                  } as any)
+                }
+              />
+            )}
             <Button
               label="Saída"
               style={[styles.action, styles.exitAction]}
@@ -286,6 +341,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'right',
   },
+  notice: {
+    alignItems: 'center',
+    backgroundColor: colors.answerNotApplicable,
+    borderRadius: 7,
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 16,
+    padding: 12,
+  },
+  noticeText: { color: colors.textDark, flex: 1, fontSize: 13 },
   actions: { flexDirection: 'row', gap: 14, marginTop: 16 },
   action: { flex: 1 },
   exitAction: { backgroundColor: colors.danger },
