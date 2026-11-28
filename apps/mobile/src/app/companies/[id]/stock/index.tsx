@@ -21,6 +21,7 @@ import { ChecklistHeader } from '@/components/checklist-header';
 import { CompanyBottomNav } from '@/components/company-bottom-nav';
 import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
 import { ProductDeleteModal } from '@/components/product-delete-modal';
+import { StockLotExitModal } from '@/components/stock-lot-exit-modal';
 import { Toast } from '@/components/toast';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
@@ -63,6 +64,7 @@ export default function StockScreen() {
     created,
     lotCreated,
     portionCreated,
+    lotExited,
     updated,
     deleted,
   } = useLocalSearchParams<{
@@ -72,6 +74,7 @@ export default function StockScreen() {
     created?: string;
     lotCreated?: string;
     portionCreated?: string;
+    lotExited?: string;
     updated?: string;
     deleted?: string;
   }>();
@@ -86,8 +89,11 @@ export default function StockScreen() {
   const [filterOpen, setFilterOpen] = useState<'group' | 'order' | null>(null);
   const requestId = useRef(0);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-  const toastKey = portionCreated ?? lotCreated ?? created ?? updated ?? deleted;
-  const toastMessage = portionCreated
+  const [lotToExit, setLotToExit] = useState<StockLot | null>(null);
+  const toastKey = lotExited ?? portionCreated ?? lotCreated ?? created ?? updated ?? deleted;
+  const toastMessage = lotExited
+    ? 'Saída registrada com sucesso.'
+    : portionCreated
     ? 'Porção criada com sucesso.'
     : lotCreated
     ? 'Lote registrado com sucesso.'
@@ -133,19 +139,34 @@ export default function StockScreen() {
     }
   }, [companyId, loadStock]);
 
-  const handleRefresh = useCallback(async () => {
+  const reloadStock = useCallback(async () => {
     if (!companyId) return;
     const currentRequest = ++requestId.current;
-    setIsRefreshing(true);
     try {
       const nextState = await loadStock();
       if (currentRequest === requestId.current) setState(nextState);
-    } catch {
-      // Keep the current list visible when a refresh fails.
+    } catch {}
+  }, [companyId, loadStock]);
+
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await reloadStock();
     } finally {
       setIsRefreshing(false);
     }
-  }, [companyId, loadStock]);
+  }, [reloadStock]);
+
+  const lotForExit =
+    lotToExit && state.status === 'success'
+      ? state.lots.find((lot) => lot.id === lotToExit.id) ?? { ...lotToExit, availableQuantity: 0 }
+      : lotToExit;
+
+  const handleLotExited = useCallback(() => {
+    setLotToExit(null);
+    router.setParams({ lotExited: Date.now().toString() });
+    void reloadStock();
+  }, [reloadStock, router]);
 
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -276,26 +297,30 @@ export default function StockScreen() {
       <View style={styles.card}>
         <View style={styles.cardContent}>
           <View style={styles.lotHeader}>
-            <View style={styles.cardContent}>
-              <Text style={styles.cardName}>{lot.product.name}</Text>
-              <Text style={styles.cardSubtitle}>{getProductGroupLabel(lot.product.group)} · {formatQuantity(lot.availableQuantity)} {lot.product.unitOfMeasure}</Text>
-            </View>
-            {lot.availableQuantity > 0 ? (
+            <Text style={[styles.cardName, styles.lotName]}>{lot.product.name}</Text>
+            <Text style={[styles.expiration, { color: EXPIRATION_COLORS[expiration.tone] }]}>{expiration.label}</Text>
+          </View>
+          <Text style={styles.cardSubtitle}>{getProductGroupLabel(lot.product.group)} · {formatQuantity(lot.availableQuantity)} {lot.product.unitOfMeasure}</Text>
+          <Text style={[styles.cardMeta, styles.lotEntry]}>Entrada: {entryDate}</Text>
+          {lot.availableQuantity > 0 ? (
+            <View style={styles.lotActions}>
               <Button
                 label="Porcionar"
-                style={styles.portionButton}
+                style={[styles.lotAction, styles.portionAction]}
                 icon={<MaterialCommunityIcons name="chart-pie" size={15} color={colors.brandDeep} />}
                 onPress={() => router.push({
                   pathname: `/companies/${companyId}/stock/lots/${lot.id}/portion` as any,
                   params: { ...(companyName ? { companyName } : {}), ...(isEmployee ? { role: 'EMPLOYEE' } : {}) },
                 } as any)}
               />
-            ) : null}
-          </View>
-          <View style={styles.lotFooter}>
-            <Text style={styles.cardMeta}>Entrada: {entryDate}</Text>
-            <Text style={[styles.expiration, { color: EXPIRATION_COLORS[expiration.tone] }]}>{expiration.label}</Text>
-          </View>
+              <Button
+                label="Saída"
+                style={[styles.lotAction, styles.exitAction]}
+                icon={<MaterialCommunityIcons name="arrow-top-right" size={15} color={colors.brandDeep} />}
+                onPress={() => setLotToExit(lot)}
+              />
+            </View>
+          ) : null}
         </View>
       </View>
     );
@@ -460,6 +485,14 @@ export default function StockScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      <StockLotExitModal
+        key={lotToExit?.id ?? 'closed'}
+        companyId={companyId}
+        lot={lotForExit}
+        onCancel={() => setLotToExit(null)}
+        onRegistered={handleLotExited}
+        onBalanceChanged={() => void reloadStock()}
+      />
       <ProductDeleteModal
         visible={Boolean(productToDelete)}
         companyId={companyId}
@@ -489,6 +522,7 @@ export default function StockScreen() {
             created: undefined,
             lotCreated: undefined,
             portionCreated: undefined,
+            lotExited: undefined,
             updated: undefined,
             deleted: undefined,
           })
@@ -521,8 +555,13 @@ const styles = StyleSheet.create({
   cardSubtitle: { color: colors.textDarkMuted, fontSize: 13, marginTop: 4 },
   cardMeta: { color: colors.textDarkMuted, fontSize: 13, flexShrink: 1 },
   lotFooter: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 4 },
-  lotHeader: { alignItems: 'flex-start', flexDirection: 'row', gap: 8 },
-  portionButton: { gap: 6, minHeight: 30, paddingHorizontal: 12, paddingVertical: 5 },
+  lotHeader: { alignItems: 'flex-start', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
+  lotName: { flex: 1 },
+  lotEntry: { marginTop: 2 },
+  lotActions: { flexDirection: 'row', gap: 12, marginTop: 12 },
+  lotAction: { flex: 1, gap: 6, minHeight: 34, paddingHorizontal: 12, paddingVertical: 6 },
+  portionAction: { backgroundColor: colors.answerNotApplicable },
+  exitAction: { backgroundColor: colors.danger },
   portionDates: { flexShrink: 1, gap: 4 },
   portionExpiration: { alignSelf: 'flex-start' },
   portionsTitle: { marginTop: 26 },

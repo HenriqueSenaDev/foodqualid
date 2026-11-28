@@ -9,6 +9,7 @@ import { DashboardModule } from './domain/dashboard/module';
 import { EmployeesModule } from './domain/employees/module';
 import { MonthlyReportsModule } from './domain/monthly-reports/module';
 import { ProductsModule } from './domain/products/module';
+import { StockLotExitsModule } from './domain/stock-lot-exits/module';
 import { StockLotsModule } from './domain/stock-lots/module';
 import { StockPortionsModule } from './domain/stock-portions/module';
 import { TrainingsModule } from './domain/trainings/module';
@@ -27,6 +28,7 @@ import { StorageModule } from './shared/storage/storage.module';
     MonthlyReportsModule,
     ProductsModule,
     StockLotsModule,
+    StockLotExitsModule,
     StockPortionsModule,
     TrainingsModule,
     StorageModule,

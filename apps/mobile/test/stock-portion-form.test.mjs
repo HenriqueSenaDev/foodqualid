@@ -8,6 +8,7 @@ import {
   formatTimestampShort,
   parsePortionQuantity,
   remainingAfterPortion,
+  validateLotExitQuantity,
   validatePortionQuantity,
 } from '../src/lib/stock-portion-form.ts';
 
@@ -40,6 +41,23 @@ describe('quantidade a porcionar', () => {
     assert.equal(parsePortionQuantity(' 2,5 '), 2.5);
     assert.equal(remainingAfterPortion(0.3, 0.1), 0.2);
     assert.equal(remainingAfterPortion(12, 12), 0);
+  });
+});
+
+describe('quantidade de saída do lote', () => {
+  it('pede a quantidade de saída e aplica as mesmas regras do saldo', () => {
+    assert.equal(validateLotExitQuantity('', 12), 'Informe a quantidade de saída.');
+    assert.equal(
+      validateLotExitQuantity('2,345', 12),
+      'Informe uma quantidade positiva com até duas casas decimais.',
+    );
+    assert.equal(validateLotExitQuantity('0', 12), 'A quantidade deve ser maior que zero.');
+    assert.equal(
+      validateLotExitQuantity('12,01', 12),
+      'A quantidade informada é maior que a disponível.',
+    );
+    assert.equal(validateLotExitQuantity('12', 12), undefined);
+    assert.equal(validateLotExitQuantity('0,5', 12), undefined);
   });
 });
 
