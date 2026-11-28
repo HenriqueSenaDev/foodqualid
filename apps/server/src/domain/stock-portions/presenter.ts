@@ -8,6 +8,7 @@ export const stockPortionInclude = {
   lot: {
     select: { id: true, enteredAt: true, originalExpirationDate: true },
   },
+  label: { select: { id: true } },
 } satisfies Prisma.StockPortionInclude;
 
 export type StockPortionWithRelations = Prisma.StockPortionGetPayload<{
@@ -30,6 +31,7 @@ export interface StockPortionResponse {
   createdById: string;
   exitedAt: Date | null;
   exitedById: string | null;
+  labelId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -53,6 +55,7 @@ export function presentStockPortion(
     createdById: portion.createdById,
     exitedAt: portion.exitedAt,
     exitedById: portion.exitedById,
+    labelId: portion.label?.id ?? null,
     createdAt: portion.createdAt,
     updatedAt: portion.updatedAt,
   };
