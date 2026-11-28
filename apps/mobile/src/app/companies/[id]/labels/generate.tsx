@@ -70,6 +70,7 @@ export default function GenerateLabelsScreen() {
     operationId,
     companyName,
     role,
+    returnTo,
     returnToast,
   } = useLocalSearchParams<{
     id: string;
@@ -77,6 +78,7 @@ export default function GenerateLabelsScreen() {
     operationId: string;
     companyName?: string;
     role?: string;
+    returnTo?: 'stock' | 'labels' | 'back';
     returnToast?: string;
   }>();
   const isEmployee = role === 'EMPLOYEE';
@@ -100,14 +102,18 @@ export default function GenerateLabelsScreen() {
 
   const goBack = useCallback(() => {
     if (!companyId) return;
+    if (returnTo === 'back' && router.canGoBack()) {
+      router.back();
+      return;
+    }
     router.dismissTo({
-      pathname: `/companies/${companyId}/stock` as any,
+      pathname: `/companies/${companyId}/${returnTo === 'labels' ? 'labels' : 'stock'}` as any,
       params: {
         ...stockParams,
         ...(returnToast ? { [returnToast]: Date.now().toString() } : {}),
       },
     } as any);
-  }, [companyId, returnToast, router, stockParams]);
+  }, [companyId, returnTo, returnToast, router, stockParams]);
 
   useFocusEffect(
     useCallback(() => {
@@ -229,7 +235,7 @@ export default function GenerateLabelsScreen() {
           />
           <Text style={styles.mutedText}>{labelState.message}</Text>
           <Button
-            label="Voltar ao estoque"
+            label={returnTo === 'labels' ? 'Voltar às etiquetas' : returnTo === 'back' ? 'Voltar' : 'Voltar ao estoque'}
             variant="outline-dark"
             onPress={goBack}
           />
