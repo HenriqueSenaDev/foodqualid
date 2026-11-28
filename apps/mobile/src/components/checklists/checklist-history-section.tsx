@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { checklistSectionStyles as styles } from './checklist-section-styles';
@@ -41,6 +41,16 @@ export const ChecklistHistorySection = forwardRef<ChecklistSectionHandle, Props>
     }, [companyId]);
 
     useImperativeHandle(ref, () => ({ refresh: load }), [load]);
+
+    const openChecklist = (checklistId: string, mode?: 'edit') => router.push({
+      pathname: `/companies/${companyId}/checklists/${checklistId}` as any,
+      params: {
+        role: 'CONSULTANT',
+        ...(mode ? { mode } : {}),
+        ...(companyName ? { companyName } : {}),
+      },
+    } as any);
+
     useFocusEffect(useCallback(() => {
       void load();
       return () => { requestId.current += 1; };
@@ -68,16 +78,42 @@ export const ChecklistHistorySection = forwardRef<ChecklistSectionHandle, Props>
             <MaterialCommunityIcons name="clipboard-text-outline" size={48} color={colors.textDarkMuted} />
             <Text style={styles.emptyText}>Nenhum checklist registrado.</Text>
           </View>
-        ) : state.items.map((checklist) => (
-          <View key={checklist.id} style={styles.card}>
-            <Text style={styles.cardName}>Checklist operacional da unidade</Text>
-            <Text style={styles.cardCount}>
-              {formatChecklistDate(checklist.createdAt)} · {checklist.categoriesCount}{' '}
-              {checklist.categoriesCount === 1 ? 'categoria' : 'categorias'}
-            </Text>
-          </View>
-        ))}
+        ) : state.items.map((checklist) => {
+          const date = formatChecklistDate(checklist.createdAt);
+          return (
+            <View key={checklist.id} style={[styles.card, localStyles.card]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Visualizar checklist de ${date}`}
+                onPress={() => openChecklist(checklist.id)}
+                style={({ pressed }) => [localStyles.cardContent, pressed && localStyles.pressed]}
+              >
+                <Text style={styles.cardName}>Checklist operacional da unidade</Text>
+                <Text style={styles.cardCount}>
+                  {date} · {checklist.categoriesCount}{' '}
+                  {checklist.categoriesCount === 1 ? 'categoria' : 'categorias'}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Editar checklist de ${date}`}
+                hitSlop={10}
+                onPress={() => openChecklist(checklist.id, 'edit')}
+                style={localStyles.actionButton}
+              >
+                <MaterialCommunityIcons name="square-edit-outline" size={22} color={colors.brandDeep} />
+              </Pressable>
+            </View>
+          );
+        })}
       </View>
     );
   },
 );
+
+const localStyles = StyleSheet.create({
+  card: { alignItems: 'center', flexDirection: 'row', gap: 4 },
+  cardContent: { flex: 1 },
+  actionButton: { alignItems: 'center', justifyContent: 'center', minHeight: 40, minWidth: 36 },
+  pressed: { opacity: 0.75 },
+});
