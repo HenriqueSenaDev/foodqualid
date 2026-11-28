@@ -28,6 +28,8 @@ export interface StockPortionResponse {
   status: StockPortionStatus;
   portionedAt: Date;
   createdById: string;
+  exitedAt: Date | null;
+  exitedById: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -49,6 +51,8 @@ export function presentStockPortion(
     status: portion.status,
     portionedAt: portion.portionedAt,
     createdById: portion.createdById,
+    exitedAt: portion.exitedAt,
+    exitedById: portion.exitedById,
     createdAt: portion.createdAt,
     updatedAt: portion.updatedAt,
   };
