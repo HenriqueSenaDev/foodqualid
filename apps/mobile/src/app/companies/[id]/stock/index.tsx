@@ -552,7 +552,7 @@ export default function StockScreen() {
         </Pressable>
       </Modal>
       <StockLotExitModal
-        key={lotToExit?.id ?? 'closed'}
+        key={lotToExit?.id ?? 'lot-exit-closed'}
         companyId={companyId}
         lot={lotForExit}
         onCancel={() => setLotToExit(null)}
@@ -560,7 +560,7 @@ export default function StockScreen() {
         onBalanceChanged={() => void reloadStock()}
       />
       <StockPortionExitModal
-        key={portionToExit?.id ?? 'closed'}
+        key={portionToExit?.id ?? 'portion-exit-closed'}
         companyId={companyId}
         portion={portionToExit}
         onCancel={() => setPortionToExit(null)}
