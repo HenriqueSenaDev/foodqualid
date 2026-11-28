@@ -93,7 +93,7 @@ export default function StockScreen() {
   const [filterOpen, setFilterOpen] = useState<'group' | 'order' | null>(null);
   const requestId = useRef(0);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-  const [exitLotId, setExitLotId] = useState<string | null>(null);
+  const [lotToExit, setLotToExit] = useState<StockLot | null>(null);
   const [portionToExit, setPortionToExit] = useState<StockPortion | null>(null);
   const toastKey = portionExited ?? lotExited ?? portionCreated ?? lotCreated ?? created ?? updated ?? deleted;
   const toastMessage = portionExited || lotExited
@@ -163,12 +163,12 @@ export default function StockScreen() {
   }, [reloadStock]);
 
   const lotForExit =
-    exitLotId && state.status === 'success'
-      ? state.lots.find((lot) => lot.id === exitLotId) ?? null
-      : null;
+    lotToExit && state.status === 'success'
+      ? state.lots.find((lot) => lot.id === lotToExit.id) ?? { ...lotToExit, availableQuantity: 0 }
+      : lotToExit;
 
   const handleLotExited = useCallback((exit: StockLotExit) => {
-    setExitLotId(null);
+    setLotToExit(null);
     void reloadStock();
     router.push({
       pathname: `/companies/${companyId}/labels/generate` as any,
@@ -354,7 +354,7 @@ export default function StockScreen() {
                 label="Saída"
                 style={[styles.lotAction, styles.exitAction]}
                 icon={<MaterialCommunityIcons name="arrow-top-right" size={15} color={colors.brandDeep} />}
-                onPress={() => setExitLotId(lot.id)}
+                onPress={() => setLotToExit(lot)}
               />
             </View>
           ) : null}
@@ -552,10 +552,10 @@ export default function StockScreen() {
         </Pressable>
       </Modal>
       <StockLotExitModal
-        key={exitLotId ?? 'closed'}
+        key={lotToExit?.id ?? 'closed'}
         companyId={companyId}
         lot={lotForExit}
-        onCancel={() => setExitLotId(null)}
+        onCancel={() => setLotToExit(null)}
         onRegistered={handleLotExited}
         onBalanceChanged={() => void reloadStock()}
       />
