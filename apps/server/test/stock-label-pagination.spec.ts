@@ -31,7 +31,14 @@ describe('paginating the labels', () => {
     expect(toStockLabelPage([1, 2], 1, 2).hasMore).toBe(false);
   });
 
-  it.each([{ page: 0 }, { page: 1.5 }, { pageSize: 0 }, { pageSize: 51 }])(
+  it.each([
+    { page: 0 },
+    { page: 1.5 },
+    { page: 10001 },
+    { page: '1000000000000000000' },
+    { pageSize: 0 },
+    { pageSize: 51 },
+  ])(
     'rejects %p',
     async (query) => {
       const dto = plainToInstance(StockLabelPageQuery, query);
@@ -41,10 +48,10 @@ describe('paginating the labels', () => {
 
   it('accepts page values sent as text', async () => {
     const dto = plainToInstance(StockLabelPageQuery, {
-      page: '2',
+      page: '10000',
       pageSize: '50',
     });
     expect(await validate(dto)).toHaveLength(0);
-    expect(dto).toMatchObject({ page: 2, pageSize: 50 });
+    expect(dto).toMatchObject({ page: 10000, pageSize: 50 });
   });
 });

@@ -3,12 +3,16 @@ import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
 export const DEFAULT_STOCK_LABEL_PAGE_SIZE = 20;
 export const MAX_STOCK_LABEL_PAGE_SIZE = 50;
+export const MAX_STOCK_LABEL_PAGE = 10000;
 
 export class StockLabelPageQuery {
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'A página deve ser um número inteiro' })
   @Min(1, { message: 'A página deve ser no mínimo 1' })
+  @Max(MAX_STOCK_LABEL_PAGE, {
+    message: `A página deve ser no máximo ${MAX_STOCK_LABEL_PAGE}`,
+  })
   page?: number;
 
   @IsOptional()
