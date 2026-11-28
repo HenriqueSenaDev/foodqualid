@@ -1,20 +1,22 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, ImageSourcePropType, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/colors';
 
-export type OwnerTab = 'home' | 'employees' | 'checklists' | 'trainings' | 'reports';
-type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+import agendaIcon from '../../assets/images/nav/tab-agenda.png';
+import homeIcon from '../../assets/images/nav/tab-home.png';
+import reportsIcon from '../../assets/images/nav/tab-reports.png';
+import teamIcon from '../../assets/images/nav/tab-team.png';
+import trainingsIcon from '../../assets/images/nav/tab-trainings.png';
 
-const TABS: { key: OwnerTab; label: string; icon: IconName; activeIcon: IconName }[] = [
-  { key: 'employees', label: 'Equipe', icon: 'account-group-outline', activeIcon: 'account-group' },
-  { key: 'trainings', label: 'Treinamentos', icon: 'school-outline', activeIcon: 'school' },
-  { key: 'home', label: 'Início', icon: 'home-outline', activeIcon: 'home' },
-  { key: 'reports', label: 'Relatórios', icon: 'file-document-outline', activeIcon: 'file-document' },
-  { key: 'checklists', label: 'Checklists', icon: 'clock-outline', activeIcon: 'clock' },
+export type OwnerTab = 'home' | 'employees' | 'checklists' | 'trainings' | 'reports';
+const TABS: { key: OwnerTab; label: string; icon: ImageSourcePropType }[] = [
+  { key: 'employees', label: 'Equipe', icon: teamIcon },
+  { key: 'trainings', label: 'Treinamentos', icon: trainingsIcon },
+  { key: 'home', label: 'Início', icon: homeIcon },
+  { key: 'reports', label: 'Relatórios', icon: reportsIcon },
+  { key: 'checklists', label: 'Checklists', icon: agendaIcon },
 ];
 
 export type OwnerBottomNavProps = {
@@ -59,7 +61,7 @@ export function OwnerBottomNav({ activeTab = 'trainings', companyId, companyName
               accessibilityState={{ selected }} hitSlop={8} onPress={() => handleTabPress(tab.key)}
               style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
               <View style={[styles.highlight, selected && styles.highlightActive]}>
-                <MaterialCommunityIcons name={selected ? tab.activeIcon : tab.icon} size={24} color={colors.brandDeep} />
+                <Image source={tab.icon} resizeMode="contain" style={styles.icon} tintColor={colors.brandDeep} />
               </View>
             </Pressable>
           );
@@ -76,5 +78,6 @@ const styles = StyleSheet.create({
   tab: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   highlight: { alignItems: 'center', borderRadius: 20, height: 40, justifyContent: 'center', width: 40 },
   highlightActive: { backgroundColor: colors.brandLime },
+  icon: { height: 24, width: 24 },
   pressed: { opacity: 0.6 },
 });
