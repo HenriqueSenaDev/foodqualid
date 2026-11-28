@@ -275,7 +275,7 @@ export default function ChecklistDetailScreen() {
                 notes={draft.notes}
                 photo={draftPhoto(item, draft)}
                 style={styles.editItemCard}
-                onSelectType={(type) => updateDraft(item.id, (current) => selectDraftAnswerType(current, type))}
+                onSelectType={(type) => updateDraft(item.id, (current) => selectDraftAnswerType(current, type, item.answer))}
                 onChangeNotes={(notes) => updateDraft(item.id, (current) => ({ ...current, notes }))}
                 onPickPhoto={() => void pickPhoto(item.id)}
                 onRemovePhoto={() => updateDraft(item.id, (current) => ({

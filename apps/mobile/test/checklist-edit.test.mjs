@@ -54,6 +54,24 @@ describe('edição do checklist pela consultora', () => {
     ]);
   });
 
+  it('voltar para "Não conforme" recupera a observação e a foto salvas', () => {
+    const drafts = createChecklistDrafts(checklist);
+    const saved = checklist.categories[0].items[0].answer;
+    const compliant = selectDraftAnswerType(drafts['item-a'], 'COMPLIANT', saved);
+    drafts['item-a'] = selectDraftAnswerType(compliant, 'NON_COMPLIANT', saved);
+
+    assert.deepEqual(drafts['item-a'], { type: 'NON_COMPLIANT', notes: 'Suja', keepsCurrentPhoto: true });
+    assert.deepEqual(collectChecklistChanges(checklist, drafts), []);
+  });
+
+  it('manter "Não conforme" preserva o que já foi editado', () => {
+    const drafts = createChecklistDrafts(checklist);
+    const saved = checklist.categories[0].items[0].answer;
+    const edited = { ...drafts['item-a'], notes: 'Muito suja' };
+
+    assert.equal(selectDraftAnswerType(edited, 'NON_COMPLIANT', saved), edited);
+  });
+
   it('substitui ou remove a foto salva', () => {
     const newPhoto = { uri: 'file://nova.jpg', name: 'nova.jpg', mimeType: 'image/jpeg' };
     const replaced = createChecklistDrafts(checklist);

@@ -2,6 +2,7 @@ import type {
   ChecklistAnswerChange,
   ChecklistAnswerType,
   ChecklistDetail,
+  ChecklistItemDetail,
   ChecklistPhoto,
 } from './checklists';
 
@@ -45,12 +46,21 @@ export function createChecklistDrafts(checklist: ChecklistDetail): ChecklistDraf
 export function selectDraftAnswerType(
   draft: ChecklistAnswerDraft,
   type: ChecklistAnswerType,
+  saved?: ChecklistItemDetail['answer'],
 ): ChecklistAnswerDraft {
-  if (type === 'NON_COMPLIANT') {
-    return { ...draft, type };
+  if (type !== 'NON_COMPLIANT') {
+    return { type, notes: '', keepsCurrentPhoto: false };
   }
 
-  return { type, notes: '', keepsCurrentPhoto: false };
+  if (draft.type === 'NON_COMPLIANT') {
+    return draft;
+  }
+
+  return {
+    type,
+    notes: saved?.notes ?? '',
+    keepsCurrentPhoto: Boolean(saved?.photo),
+  };
 }
 
 /** Lista apenas as respostas que mudaram em relação ao checklist salvo. */
