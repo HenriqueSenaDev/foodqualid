@@ -252,7 +252,7 @@ export default function GenerateLabelsScreen() {
             }}
           />
           <Button
-            label="Voltar ao estoque"
+            label={returnTo === 'labels' ? 'Voltar às etiquetas' : returnTo === 'back' ? 'Voltar' : 'Voltar ao estoque'}
             variant="outline-dark"
             onPress={goBack}
           />
