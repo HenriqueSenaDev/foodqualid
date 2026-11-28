@@ -19,6 +19,7 @@ export type StockPortion = {
   createdById: string;
   exitedAt: string | null;
   exitedById: string | null;
+  labelId: string | null;
   createdAt: string;
   updatedAt: string;
 };

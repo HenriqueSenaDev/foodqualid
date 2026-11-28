@@ -1,5 +1,5 @@
 import { httpClient, toApiError } from './http-client';
-import type { LabelDocumentContent } from './stock-label-document';
+import { describeLabelCount, type LabelDocumentContent } from './stock-label-document';
 import type { StockLotProduct } from './stock-lots';
 import {
   formatDateOnlyShort,
@@ -31,6 +31,22 @@ export type StockLabel = {
   responsible: { id: string; fullName: string };
   createdAt: string | null;
 };
+
+export type StockLabelPage = {
+  items: StockLabel[];
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+};
+
+export function labelOperationOf(label: StockLabel): {
+  operation: StockLabelOperation;
+  operationId: string;
+} {
+  return label.portionId
+    ? { operation: 'portion', operationId: label.portionId }
+    : { operation: 'lot-exit', operationId: label.lotExitId ?? '' };
+}
 
 function labelPath(
   companyId: string,
@@ -72,6 +88,82 @@ export async function createStockLabel(
   } catch (error) {
     throw toApiError(error, 'Não foi possível gerar a etiqueta.');
   }
+}
+
+export async function listPendingStockLabels(
+  companyId: string,
+  page = 1,
+): Promise<StockLabelPage> {
+  try {
+    const response = await httpClient.get<StockLabelPage>(
+      `/companies/${companyId}/stock/pending-labels`,
+      { params: { page } },
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível carregar as etiquetas pendentes.');
+  }
+}
+
+export async function listStockLabelHistory(
+  companyId: string,
+  page = 1,
+): Promise<StockLabelPage> {
+  try {
+    const response = await httpClient.get<StockLabelPage>(
+      `/companies/${companyId}/stock/labels`,
+      { params: { page } },
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível carregar o histórico de etiquetas.');
+  }
+}
+
+export async function getStockLabelById(
+  companyId: string,
+  labelId: string,
+): Promise<StockLabel> {
+  try {
+    const response = await httpClient.get<StockLabel>(
+      `/companies/${companyId}/stock/labels/${labelId}`,
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Não foi possível carregar a etiqueta.');
+  }
+}
+
+export function describePendingLabel(label: StockLabel): {
+  title: string;
+  detail: string;
+  origin: string;
+} {
+  const quantity = formatStockQuantity(label.quantity, label.product.unitOfMeasure);
+  const operationDate = formatTimestampShort(label.operationAt);
+  return {
+    title: label.product.name,
+    detail:
+      label.source === 'PORTIONING'
+        ? `${quantity} · porcionado em ${operationDate}`
+        : `${quantity} · aberto em ${operationDate}`,
+    origin: `Lote de ${formatTimestampShort(label.lot.enteredAt)}`,
+  };
+}
+
+export function describeLabelHistory(label: StockLabel): {
+  title: string;
+  detail: string;
+  validity: string;
+} {
+  const quantity = formatStockQuantity(label.quantity, label.product.unitOfMeasure);
+  return {
+    title: label.product.name,
+    detail: `${quantity} · ${describeLabelCount(label.copies ?? 1)}`,
+    validity: label.newExpirationDate
+      ? `Nova validade: ${formatDateOnlyShort(label.newExpirationDate)}`
+      : `Validade original: ${formatDateOnlyShort(label.originalExpirationDate)}`,
+  };
 }
 
 export function toLabelDocumentContent(

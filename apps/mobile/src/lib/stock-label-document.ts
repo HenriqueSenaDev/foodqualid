@@ -17,6 +17,15 @@ export function clampLabelCopies(value: number): number {
   return Math.min(MAX_LABEL_COPIES, Math.max(MIN_LABEL_COPIES, Math.trunc(value)));
 }
 
+export function appendUniqueItems<T>(
+  current: T[],
+  next: T[],
+  keyOf: (item: T) => string,
+): T[] {
+  const seen = new Set(current.map(keyOf));
+  return [...current, ...next.filter((item) => !seen.has(keyOf(item)))];
+}
+
 export function describeLabelCount(copies: number): string {
   return `${copies} ${copies === 1 ? 'etiqueta' : 'etiquetas'}`;
 }
