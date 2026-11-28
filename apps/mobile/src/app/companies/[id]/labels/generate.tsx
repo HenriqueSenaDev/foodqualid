@@ -16,6 +16,10 @@ import { AppHeader } from '@/components/app-header';
 import { Button, ButtonGroup } from '@/components/button';
 import { ChecklistHeader } from '@/components/checklist-header';
 import { EmployeeBottomNav } from '@/components/employee-bottom-nav';
+import {
+  StockLabelFileCard,
+  StockLabelPreview,
+} from '@/components/stock-label-preview';
 import { colors } from '@/constants/colors';
 import { ApiError } from '@/lib/http-client';
 import {
@@ -202,27 +206,6 @@ export default function GenerateLabelsScreen() {
     }
   };
 
-  const fields = content
-    ? [
-        { label: 'Quantidade', value: content.quantity },
-        { label: content.operationLabel, value: content.operationDate },
-        { label: 'Validade original', value: content.originalExpiration },
-        ...(content.newExpiration
-          ? [
-              {
-                label: 'Nova validade',
-                value: content.newExpiration,
-                highlighted: true,
-              },
-            ]
-          : []),
-        ...(content.openingValidity
-          ? [{ label: 'Validade após abertura', value: content.openingValidity }]
-          : []),
-        { label: 'Responsável', value: content.responsible },
-      ]
-    : [];
-
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
@@ -297,42 +280,10 @@ export default function GenerateLabelsScreen() {
           {isGenerated ? null : (
             <Text style={styles.sectionTitle}>PRÉ-VISUALIZAÇÃO DA ETIQUETA</Text>
           )}
-          <View style={styles.preview}>
-            <Text style={styles.productName}>{content?.productName}</Text>
-            <View style={styles.fields}>
-              {fields.map((item) => (
-                <View
-                  key={item.label}
-                  style={[
-                    styles.field,
-                    'highlighted' in item &&
-                      item.highlighted &&
-                      styles.highlightedField,
-                  ]}
-                >
-                  <Text style={styles.fieldLabel}>
-                    {item.label.toUpperCase()}
-                  </Text>
-                  <Text style={styles.fieldValue}>{item.value}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
+          {content ? <StockLabelPreview content={content} /> : null}
 
           {isGenerated ? (
-            <View style={styles.fileCard}>
-              <MaterialCommunityIcons
-                name="file-document-outline"
-                size={20}
-                color={colors.brandDeep}
-              />
-              <View style={styles.fileText}>
-                <Text style={styles.fileName}>{fileName}</Text>
-                <Text style={styles.fileMeta}>
-                  {describeLabelCount(copies)} · pronto para imprimir
-                </Text>
-              </View>
-            </View>
+            <StockLabelFileCard fileName={fileName} copies={copies} />
           ) : (
             <>
               <Text style={[styles.sectionTitle, styles.copiesTitle]}>
@@ -463,25 +414,6 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   noticeText: { color: colors.textDark, flex: 1, fontSize: 13, lineHeight: 18 },
-  preview: {
-    backgroundColor: colors.white,
-    borderColor: colors.brandDeep,
-    borderRadius: 8,
-    borderStyle: 'dashed',
-    borderWidth: 1,
-    padding: 14,
-  },
-  productName: {
-    color: colors.brandDeep,
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 12,
-  },
-  fields: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
-  field: { paddingHorizontal: 8, paddingVertical: 4, width: '50%' },
-  highlightedField: { backgroundColor: colors.brandLime, borderRadius: 6 },
-  fieldLabel: { color: colors.textDark, fontSize: 10 },
-  fieldValue: { color: colors.textDark, fontSize: 13, marginTop: 2 },
   copiesTitle: { marginTop: 22 },
   copiesCard: {
     alignItems: 'center',
@@ -507,23 +439,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   copiesHint: { color: colors.textDark, fontSize: 11 },
-  fileCard: {
-    alignItems: 'center',
-    backgroundColor: colors.white,
-    borderRadius: 7,
-    elevation: 2,
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 16,
-    padding: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-  },
-  fileText: { flex: 1 },
-  fileName: { color: colors.textDark, fontSize: 13 },
-  fileMeta: { color: colors.textDark, fontSize: 11, marginTop: 2 },
   errorBox: {
     alignItems: 'center',
     backgroundColor: '#FDECEC',
