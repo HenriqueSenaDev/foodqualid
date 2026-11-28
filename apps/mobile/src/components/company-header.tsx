@@ -11,10 +11,22 @@ export type CompanyHeaderProps = {
   onArchive?: () => void;
 };
 
-export function CompanyHeader({ name, address, onEdit, onArchive }: CompanyHeaderProps) {
+export function CompanyHeader({ name, address, onBack, onEdit, onArchive }: CompanyHeaderProps) {
   return (
     <View style={styles.container}>
       <View style={styles.contentRow}>
+        {onBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
+            hitSlop={12}
+            onPress={onBack}
+            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          >
+            <MaterialCommunityIcons name="arrow-left" size={24} color={colors.brandDeep} />
+          </Pressable>
+        ) : null}
+
         <View style={styles.titleContainer}>
           <Text style={styles.companyName} numberOfLines={1}>
             {name}
@@ -90,6 +102,13 @@ const styles = StyleSheet.create({
     color: colors.textDarkMuted,
     fontSize: 13,
     marginTop: 2,
+  },
+  backButton: {
+    alignItems: 'center',
+    borderRadius: 20,
+    justifyContent: 'center',
+    marginLeft: -6,
+    padding: 6,
   },
   actionButton: {
     alignItems: 'center',
