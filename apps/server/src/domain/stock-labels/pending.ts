@@ -20,28 +20,33 @@ const lotSelect = {
 
 const responsibleSelect = { select: { id: true, fullName: true } } as const;
 
+export const pendingPortionInclude = {
+  product: productSelect,
+  lot: lotSelect,
+  createdBy: responsibleSelect,
+} satisfies Prisma.StockPortionInclude;
+
+export const pendingLotExitInclude = {
+  product: productSelect,
+  lot: lotSelect,
+  createdBy: responsibleSelect,
+} satisfies Prisma.StockLotExitInclude;
+
+type PortionForLabel = Prisma.StockPortionGetPayload<{
+  include: typeof pendingPortionInclude;
+}>;
+
+type LotExitForLabel = Prisma.StockLotExitGetPayload<{
+  include: typeof pendingLotExitInclude;
+}>;
+
 export type PendingPortionLabel = PendingStockLabel & {
   portionStatus: StockPortionStatus;
 };
 
-export async function findPendingPortionLabel(
-  client: StockLabelClient,
-  companyId: string,
-  portionId: string,
-): Promise<PendingPortionLabel | null> {
-  const portion = await client.stockPortion.findFirst({
-    where: { id: portionId, companyId },
-    include: {
-      product: productSelect,
-      lot: lotSelect,
-      createdBy: responsibleSelect,
-    },
-  });
-
-  if (!portion) {
-    return null;
-  }
-
+export function toPendingPortionLabel(
+  portion: PortionForLabel,
+): PendingPortionLabel {
   return {
     source: StockLabelSource.PORTIONING,
     companyId: portion.companyId,
@@ -63,24 +68,9 @@ export async function findPendingPortionLabel(
   };
 }
 
-export async function findPendingLotExitLabel(
-  client: StockLabelClient,
-  companyId: string,
-  lotExitId: string,
-): Promise<PendingStockLabel | null> {
-  const exit = await client.stockLotExit.findFirst({
-    where: { id: lotExitId, companyId },
-    include: {
-      product: productSelect,
-      lot: lotSelect,
-      createdBy: responsibleSelect,
-    },
-  });
-
-  if (!exit) {
-    return null;
-  }
-
+export function toPendingLotExitLabel(
+  exit: LotExitForLabel,
+): PendingStockLabel {
   return {
     source: StockLabelSource.OPENING,
     companyId: exit.companyId,
@@ -99,4 +89,30 @@ export async function findPendingLotExitLabel(
     }),
     responsible: exit.createdBy,
   };
+}
+
+export async function findPendingPortionLabel(
+  client: StockLabelClient,
+  companyId: string,
+  portionId: string,
+): Promise<PendingPortionLabel | null> {
+  const portion = await client.stockPortion.findFirst({
+    where: { id: portionId, companyId },
+    include: pendingPortionInclude,
+  });
+
+  return portion ? toPendingPortionLabel(portion) : null;
+}
+
+export async function findPendingLotExitLabel(
+  client: StockLabelClient,
+  companyId: string,
+  lotExitId: string,
+): Promise<PendingStockLabel | null> {
+  const exit = await client.stockLotExit.findFirst({
+    where: { id: lotExitId, companyId },
+    include: pendingLotExitInclude,
+  });
+
+  return exit ? toPendingLotExitLabel(exit) : null;
 }
