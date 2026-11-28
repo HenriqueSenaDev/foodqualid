@@ -105,6 +105,20 @@ export default function EmployeesScreen() {
     companyNameParam ??
     (state.status === 'success' ? state.data.company.name : undefined);
   const canManage = state.status === 'success' && state.data.canManage;
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace({
+      pathname: '/home',
+      params: {
+        role: 'OWNER',
+        ...(currentCompanyName ? { companyName: currentCompanyName } : {}),
+      },
+    });
+  };
+
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
@@ -112,7 +126,7 @@ export default function EmployeesScreen() {
       <SecondaryHeader
         companyName={currentCompanyName}
         title="Funcionários"
-        onBack={() => router.back()}
+        onBack={handleBack}
       />
       <View style={styles.heading}>
         <Text style={styles.title}>LISTA DE FUNCIONÁRIOS</Text>
