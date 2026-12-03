@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/button";
 import { Spinner } from "@/components/spinner";
 import { colors } from "@/constants/colors";
@@ -24,54 +25,75 @@ export function CompanyAlertsPanel({
   const [data, setData] = useState<AlertsResponse | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
-  const load = useCallback(() => {
-    let active = true;
+  const requestId = useRef(0);
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => { onLoadedRef.current = onLoaded; }, [onLoaded]);
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
     setLoading(true);
     setError(false);
-    onLoaded?.(null);
-    getCompanyAlerts(companyId)
-      .then((result) => {
-        if (active) {
-          setData(result);
-          onLoaded?.(result);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setData(null);
-          setError(true);
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [companyId, onLoaded]);
-  const [attempt, setAttempt] = useState(0);
-  useFocusEffect(useCallback(() => load(), [load, attempt]));
+    const minimumLoadingTime = new Promise<void>((resolve) => setTimeout(resolve, 600));
+    try {
+      const result = await getCompanyAlerts(companyId);
+      if (id === requestId.current) {
+        setData(result);
+        onLoadedRef.current?.(result);
+      }
+    } catch {
+      if (id === requestId.current) {
+        setData(null);
+        setError(true);
+      }
+    } finally {
+      await minimumLoadingTime;
+      if (id === requestId.current) setLoading(false);
+    }
+  }, [companyId]);
+  useFocusEffect(useCallback(() => {
+    void load();
+    return () => { requestId.current += 1; };
+  }, [load]));
 
   return (
     <View style={styles.section}>
-      <Text style={styles.heading}>ALERTAS</Text>
+      <View style={styles.headingRow}>
+        <Text style={styles.heading}>ALERTAS</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Atualizar alertas"
+          accessibilityState={{ disabled: loading }}
+          disabled={loading}
+          hitSlop={8}
+          onPress={() => void load()}
+          style={styles.refresh}
+        >
+          <MaterialCommunityIcons name="refresh" size={22} color={colors.brandDeep} />
+        </Pressable>
+      </View>
       {linkCompanies && !loading && !error && data && data.totalAlerts > 0 ? (
         <Text style={styles.summary}>
           {data.totalAlerts} alertas em suas empresas
         </Text>
       ) : null}
       {loading ? (
-        <Spinner />
+        <View accessibilityRole="progressbar" accessibilityLabel="Atualizando alertas" style={styles.loading}>
+          <Spinner size="large" />
+          <Text style={styles.emptySubtitle}>Atualizando alertas...</Text>
+        </View>
       ) : error ? (
         <>
           <Text>Não foi possível carregar os alertas.</Text>
           <Button
             label="Tentar novamente"
-            onPress={() => setAttempt((value) => value + 1)}
+            onPress={() => void load()}
           />
         </>
       ) : data?.totalAlerts === 0 ? (
-        <Text>Nenhum alerta ativo.</Text>
+        <View style={styles.emptyCard}>
+          <MaterialCommunityIcons name="check-circle-outline" size={36} color={colors.brandDeep} />
+          <Text style={styles.emptyTitle}>Tudo certo!</Text>
+          <Text style={styles.emptySubtitle}>Nenhum alerta no momento.</Text>
+        </View>
       ) : (
         data?.companies
           .filter((item) => item.alerts.length > 0)
@@ -112,10 +134,17 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     padding: 16,
     color: colors.brandDeep,
-    fontSize: 11,
+    fontSize: 13,
+    lineHeight: 19,
   },
   section: { padding: 20, gap: 12 },
-  heading: { fontSize: 11, fontWeight: "500", color: colors.brandDeep },
-  company: { fontSize: 13, fontWeight: "600", color: colors.brandDeep },
+  headingRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  heading: { fontSize: 13, fontWeight: "600", color: colors.brandDeep },
+  refresh: { alignItems: "center", justifyContent: "center", width: 32, height: 32 },
+  loading: { alignItems: "center", backgroundColor: colors.white, borderRadius: 7, gap: 12, padding: 24 },
+  emptyCard: { alignItems: "center", backgroundColor: colors.white, borderRadius: 7, gap: 6, padding: 24 },
+  emptyTitle: { color: colors.textDark, fontSize: 15, fontWeight: "600" },
+  emptySubtitle: { color: colors.textDarkMuted, fontSize: 13, lineHeight: 19, textAlign: "center" },
+  company: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: colors.brandDeep },
   group: { gap: 8 },
 });

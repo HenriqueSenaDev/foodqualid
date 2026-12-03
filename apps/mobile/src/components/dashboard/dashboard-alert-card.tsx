@@ -76,6 +76,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   dot: { borderRadius: 6, height: 12, width: 12 },
   texts: { flex: 1, gap: 4 },
-  title: { color: colors.textDark, fontSize: 11, fontWeight: '500' },
-  subtitle: { color: colors.textDark, fontSize: 10 },
+  title: { color: colors.textDark, fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  subtitle: { color: colors.textDark, fontSize: 12, lineHeight: 18 },
 });

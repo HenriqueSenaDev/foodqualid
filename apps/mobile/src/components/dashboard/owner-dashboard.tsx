@@ -17,6 +17,7 @@ import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/button';
 import { DashboardAlertCard } from '@/components/dashboard/dashboard-alert-card';
 import { OwnerBottomNav } from '@/components/owner-bottom-nav';
+import { SecondaryHeader } from '@/components/secondary-header';
 import { colors } from '@/constants/colors';
 import { getOwnerDashboard } from '@/lib/dashboard';
 import {
@@ -126,16 +127,10 @@ export function OwnerDashboardScreen({ companyId, companyName }: OwnerDashboardS
     <View style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader />
-      <View style={styles.companyHeader}>
-        <Text style={styles.companyName} numberOfLines={2}>
-          {resolvedCompanyName ?? 'Minha empresa'}
-        </Text>
-        {company ? (
-          <Text style={styles.companySubtitle} numberOfLines={2}>
-            {describeCompanySubtitle(company)}
-          </Text>
-        ) : null}
-      </View>
+      <SecondaryHeader
+        title={resolvedCompanyName ?? 'Minha empresa'}
+        subtitle={company ? describeCompanySubtitle(company) : undefined}
+      />
 
       {state.status === 'loading' ? (
         <View style={styles.centered}>
@@ -191,12 +186,8 @@ export function OwnerDashboardScreen({ companyId, companyName }: OwnerDashboardS
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.surface, flex: 1 },
-  // Figma "Gestor|Header": verde principal com 20% de preto por cima.
-  companyHeader: { backgroundColor: '#0E2F2A', gap: 3, paddingHorizontal: 20, paddingVertical: 24 },
-  companyName: { color: colors.white, fontSize: 20, fontWeight: '600' },
-  companySubtitle: { color: colors.surface, fontSize: 10 },
   content: { gap: 7, padding: 20 },
-  sectionTitle: { color: colors.textDark, fontSize: 11, fontWeight: '500', marginBottom: 4 },
+  sectionTitle: { color: colors.textDark, fontSize: 13, fontWeight: '600', marginBottom: 4 },
   centered: { alignItems: 'center', flex: 1, gap: 12, justifyContent: 'center', paddingHorizontal: 28 },
   emptyCard: {
     alignItems: 'center',
@@ -206,7 +197,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 24,
   },
-  emptyTitle: { color: colors.textDark, fontSize: 14, fontWeight: '600' },
-  mutedText: { color: colors.textDarkMuted, fontSize: 12, textAlign: 'center' },
-  errorText: { color: colors.danger, fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  emptyTitle: { color: colors.textDark, fontSize: 15, fontWeight: '600' },
+  mutedText: { color: colors.textDarkMuted, fontSize: 13, lineHeight: 19, textAlign: 'center' },
+  errorText: { color: colors.danger, fontSize: 13, lineHeight: 19, textAlign: 'center' },
 });
