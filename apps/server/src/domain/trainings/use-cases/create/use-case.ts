@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,7 +7,7 @@ import { TokenPayload } from '../../../../common/auth/jwt.service';
 import { PrismaService } from '../../../../common/database/prisma.service';
 import { StorageService } from '../../../../shared/storage/storage.service';
 import { ensurePdfMaterial, uploadMaterial } from '../../material';
-import { fromDateOnly, todayInSaoPaulo } from '../../schedule';
+import { fromDateOnly } from '../../schedule';
 import { GetTrainingUseCase, TrainingDetails } from '../get/use-case';
 import { CreateTrainingDto } from './dto';
 
@@ -33,12 +32,6 @@ export class CreateTrainingUseCase {
 
     if (!company) {
       throw new NotFoundException('Empresa não encontrada');
-    }
-
-    if (dto.scheduledDate < todayInSaoPaulo()) {
-      throw new BadRequestException(
-        'A data do treinamento não pode estar no passado',
-      );
     }
 
     if (file) {

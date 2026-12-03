@@ -48,7 +48,7 @@ export default function NewTrainingScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const titleError = validateTitle(title);
-  const dateError = validateScheduledDate(scheduledDate, today);
+  const dateError = validateScheduledDate(scheduledDate, today, { allowPast: true });
 
   const goToList = useCallback(
     (params: Record<string, string> = {}) => {
@@ -145,7 +145,6 @@ export default function NewTrainingScreen() {
           value={scheduledDate}
           onChange={setScheduledDate}
           today={today}
-          minDate={today}
           error={submitted ? dateError : undefined}
           disabled={isSubmitting}
         />
