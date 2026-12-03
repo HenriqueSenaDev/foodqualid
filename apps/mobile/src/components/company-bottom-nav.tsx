@@ -1,12 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { ComponentProps } from 'react';
 import { useRouter } from 'expo-router';
+import { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/colors';
 
-export type CompanyTab = 'checklists' | 'trainings' | 'home' | 'reports' | 'calendar';
+export type CompanyTab = 'checklists' | 'trainings' | 'home' | 'reports';
 export const COMPANY_BOTTOM_NAV_HEIGHT = 64;
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -25,15 +25,14 @@ const TABS: TabConfig[] = [
     icon: 'checkbox-marked-outline',
     activeIcon: 'checkbox-marked',
   },
-  { key: 'trainings', label: 'Treinamentos', icon: 'school-outline', activeIcon: 'school' },
   { key: 'home', label: 'Início', icon: 'home-outline', activeIcon: 'home' },
+  { key: 'trainings', label: 'Treinamentos', icon: 'school-outline', activeIcon: 'school' },
   {
     key: 'reports',
     label: 'Relatórios',
     icon: 'file-document-outline',
     activeIcon: 'file-document',
   },
-  { key: 'calendar', label: 'Agenda', icon: 'calendar-month-outline', activeIcon: 'calendar-month' },
 ];
 
 export type CompanyBottomNavProps = {
