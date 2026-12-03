@@ -1,3 +1,4 @@
+import { CompanyAlertsPanel } from '@/components/dashboard/company-alerts';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -96,6 +97,7 @@ export default function ConsultantHomeScreen() {
         {renderTab('active', 'Empresas ativas')}
         {renderTab('archived', 'Empresas arquivadas')}
       </View>
+      {tab === 'active' ? <CompanyAlertsPanel linkCompanies /> : null}
       <View style={styles.titleRow}>
         <Text style={styles.title}>{tab === 'active' ? 'EMPRESAS' : 'EMPRESAS ARQUIVADAS'}</Text>
         {tab === 'active' ? (
