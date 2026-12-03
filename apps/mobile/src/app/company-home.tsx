@@ -1,7 +1,8 @@
+import { CompanyAlertsPanel } from '@/components/dashboard/company-alerts';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
 import { ArchiveCompanyModal } from '@/components/archive-company-modal';
@@ -106,7 +107,9 @@ export default function CompanyHomeScreen() {
         onArchive={() => setArchiveVisible(true)}
       />
 
-      <View style={styles.content} />
+      <ScrollView style={styles.content}>
+        <CompanyAlertsPanel companyId={id} />
+      </ScrollView>
 
       <CompanyBottomNav
         activeTab="home"

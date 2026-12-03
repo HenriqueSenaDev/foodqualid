@@ -400,10 +400,10 @@ integration('HTTP + PostgreSQL: treinamentos', () => {
       title: 'Boas práticas',
       scheduledDate: shiftDate(-1),
     });
-    expect(past.status).toBe(400);
-    expect(past.body.message).toBe(
-      'A data do treinamento não pode estar no passado',
-    );
+    expect(past.status).toBe(201);
+    expect(past.body.scheduledDate).toBe(shiftDate(-1));
+    const reloaded = await request(`${trainingsPath()}/${past.body.id}`, consultantToken);
+    expect(reloaded.body.scheduledDate).toBe(shiftDate(-1));
 
     const invalid = await request(trainingsPath(), consultantToken, 'POST', {
       title: 'ab',

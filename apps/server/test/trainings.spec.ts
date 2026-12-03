@@ -308,16 +308,14 @@ describe('agendar treinamento', () => {
     });
   });
 
-  it('não permite agendar em data passada', async () => {
+  it('persiste a data passada ao agendar', async () => {
     const { prisma, db, files, getTraining } = setup();
-
-    await expect(
-      new CreateTrainingUseCase(db, files, getTraining).execute(companyId, {
-        title: 'Boas práticas',
-        scheduledDate: shiftDate(-1),
-      }),
-    ).rejects.toThrow('A data do treinamento não pode estar no passado');
-    expect(prisma.training.create).not.toHaveBeenCalled();
+    const scheduledDate = shiftDate(-1);
+    await new CreateTrainingUseCase(db, files, getTraining).execute(companyId, {
+      title: 'Boas práticas', scheduledDate,
+    });
+    expect(prisma.training.create.mock.calls[0][0].data.scheduledDate)
+      .toEqual(new Date(`${scheduledDate}T00:00:00.000Z`));
   });
 
   it('responde 404 para empresa inexistente', async () => {
@@ -617,16 +615,14 @@ describe('editar treinamento', () => {
     expect(prisma.user.findMany).not.toHaveBeenCalled();
   });
 
-  it('não permite reagendar um treinamento não realizado para data passada', async () => {
-    const { db, files, getTraining } = setup();
-
-    await expect(
-      new UpdateTrainingUseCase(db, files, getTraining).execute(
-        companyId,
-        trainingId,
-        { realized: false, scheduledDate: shiftDate(-1) },
-      ),
-    ).rejects.toThrow('A data do treinamento não pode estar no passado');
+  it('persiste a data passada ao reagendar', async () => {
+    const { prisma, db, files, getTraining } = setup();
+    const scheduledDate = shiftDate(-1);
+    await new UpdateTrainingUseCase(db, files, getTraining).execute(
+      companyId, trainingId, { realized: false, scheduledDate },
+    );
+    expect(prisma.training.update.mock.calls[0][0].data.scheduledDate)
+      .toEqual(new Date(`${scheduledDate}T00:00:00.000Z`));
   });
 
   it('mantém a data passada de um treinamento atrasado ao editar outros dados', async () => {

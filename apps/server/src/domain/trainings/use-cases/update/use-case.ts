@@ -51,16 +51,6 @@ export class UpdateTrainingUseCase {
     const currentDate = toDateOnly(training.scheduledDate);
     const scheduledDate = dto.scheduledDate ?? currentDate;
 
-    if (
-      !dto.realized &&
-      scheduledDate !== currentDate &&
-      scheduledDate < today
-    ) {
-      throw new BadRequestException(
-        'A data do treinamento não pode estar no passado',
-      );
-    }
-
     const employeeIds = dto.realized
       ? await this.ensureFeedbackFromAllEmployees(companyId, dto.participants)
       : [];

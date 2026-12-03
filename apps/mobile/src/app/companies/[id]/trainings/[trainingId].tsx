@@ -163,7 +163,7 @@ export default function EditTrainingScreen() {
   const participants = training?.participants ?? [];
   const titleError = validateTitle(title);
   const dateError = validateScheduledDate(scheduledDate, today, {
-    allowPast: realized || scheduledDate === training?.scheduledDate,
+    allowPast: true,
   });
   const commentErrors = Object.fromEntries(
     participants.map((participant) => [
